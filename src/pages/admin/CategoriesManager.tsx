@@ -160,57 +160,61 @@ export default function CategoriesManager() {
   const set = (key: keyof Category, val: unknown) => setForm(f => ({ ...f, [key]: val }));
 
   return (
-    <div className="min-h-screen p-6 sm:p-8" style={{ backgroundColor: 'var(--color-bg, #f8fafc)' }}>
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6 hide-scrollbar">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed top-6 right-6 z-[200] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl text-sm font-semibold transition-all animate-in slide-in-from-top-4 ${toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-          {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-          {toast.msg}
+        <div className={`fixed top-6 right-6 z-[200] flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold bg-slate-900 text-white border border-slate-700 animate-fadeIn`}>
+          {toast.type === 'success' ? <CheckCircle size={16} className="text-emerald-400" /> : <AlertCircle size={16} className="text-rose-400" />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
       {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight" style={{ color: 'var(--color-brand, #0f172a)' }}>Product Categories</h1>
-          <p className="text-sm md:text-base mt-2 opacity-70 font-medium max-w-xl" style={{ color: 'var(--color-brand, #334155)' }}>
-            Direct table grid with instant inline edit &amp; toggle for fast management.
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Categories</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+              {categories.length} Total
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+            Organize products into showroom collections and storefront departments.
           </p>
         </div>
         
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* View Mode Toggle */}
-          <div className="flex items-center p-1 bg-slate-200/80 rounded-xl">
+          <div className="flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/80">
             <button
               onClick={() => setViewMode('table')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'table' ? 'bg-white text-indigo-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'}`}
             >
-              <Table size={15} /> Table (Direct Edit)
+              <Table size={14} /> Table View
             </button>
             <button
               onClick={() => setViewMode('cards')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'cards' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-bold transition-all ${viewMode === 'cards' ? 'bg-white text-indigo-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'}`}
             >
-              <LayoutGrid size={15} /> Card View
+              <LayoutGrid size={14} /> Card View
             </button>
           </div>
 
-          <div className="relative flex-1 md:w-64">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-40" style={{ color: 'var(--color-brand, #0f172a)' }} />
+          <div className="relative w-full sm:w-60">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium shadow-sm border focus:outline-none focus:ring-2 transition-all"
-              style={{ 
-                backgroundColor: 'var(--color-surface, #ffffff)', 
-                borderColor: 'var(--color-border, #e2e8f0)', 
-                color: 'var(--color-brand, #0f172a)' 
-              }}
+              className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
               placeholder="Search categories..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
           </div>
-          <button onClick={openCreate} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 whitespace-nowrap" style={{ backgroundColor: 'var(--color-brand, #4f46e5)' }}>
-            <Plus size={18} strokeWidth={2.5} /> Add Category
+
+          <button 
+            onClick={openCreate} 
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm shadow-indigo-100 transition-all cursor-pointer whitespace-nowrap"
+          >
+            <Plus size={16} strokeWidth={2.5} /> Add Category
           </button>
         </div>
       </div>

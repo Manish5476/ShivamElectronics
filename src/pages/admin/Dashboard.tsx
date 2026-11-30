@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom';
 import { 
   Package, FolderOpen, Layers, MessageCircle, 
   ArrowUpRight, AlertCircle, TrendingUp, Clock, 
-  ShoppingBag, Plus, Tag, CheckCircle, Ticket
+  ShoppingBag, Plus, Tag, CheckCircle, Ticket, 
+  Sparkles, Warehouse, Calendar, ArrowRight
 } from 'lucide-react';
 import { dashboardApi, enquiriesApi, productsApi } from '../../services/electronicsApi';
 import { purchaseTokenService } from '../../services/purchaseTokenService';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { DashboardStats, Enquiry, Product } from '../../types/electronics';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 export default function Dashboard() {
+  const { theme, mode } = useAdminTheme();
   const [stats, setStats] = useState<DashboardStats>({
     totalProducts: 0,
     activeProducts: 0,
@@ -29,11 +32,18 @@ export default function Dashboard() {
   const [recentProducts, setRecentProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Time-aware greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
+
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     try {
-      // Load local and persisted purchase tokens stats
       const tokens = purchaseTokenService.getAllTokens();
       setOrderTokensCount(tokens.length);
       const activeGmv = tokens
@@ -49,7 +59,7 @@ export default function Dashboard() {
         setRecentEnquiries(enqRes.data.slice(0, 5));
       }
 
-      const prodRes = await productsApi.getAll({ limit: 4 });
+      const prodRes = await productsApi.getAll({ limit: 5 });
       if (prodRes.success && prodRes.data) {
         setRecentProducts(prodRes.data);
       }
@@ -60,21 +70,25 @@ export default function Dashboard() {
     }
   };
 
-  const enquiryStatusColor: Record<string, string> = {
-    NEW: 'text-blue-600 bg-blue-50',
-    CONTACTED: 'text-amber-600 bg-amber-50',
-    FOLLOW_UP: 'text-purple-600 bg-purple-50',
-    CONVERTED: 'text-emerald-600 bg-emerald-50',
-    CLOSED: 'text-slate-500 bg-slate-100'
-  };
-
   if (!isSupabaseConfigured()) {
     return (
-      <div className="max-w-4xl mx-auto py-12 px-6">
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] p-8 text-center rounded-lg shadow-sm">
+      <div className="flex-1 min-h-0 overflow-y-auto p-8 flex items-center justify-center">
+        <div 
+          className="p-8 text-center rounded-2xl shadow-sm border max-w-md"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
           <AlertCircle size={40} className="text-amber-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold mb-2">Supabase Connection Required</h2>
-          <p className="text-[var(--color-text-muted)] mb-6">Please connect your Supabase project using the "Connect to Supabase" button in the top right to enable the admin dashboard.</p>
+          <h2 className="text-base font-bold mb-2">Supabase Connection Required</h2>
+          <p className="text-xs opacity-60 mb-6">
+            Configure your Supabase credentials in your .env file to enable live dashboard metrics.
+          </p>
+          <Link
+            to="/admin/setup"
+            className="inline-flex items-center gap-2 px-4 py-2 text-white text-xs font-bold rounded-lg shadow-sm"
+            style={{ backgroundColor: theme.colors.brand }}
+          >
+            Go to Setup Guide
+          </Link>
         </div>
       </div>
     );
@@ -82,193 +96,391 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="w-8 h-8 border-4 border-[var(--color-primary)]/20 border-t-[var(--color-primary)] rounded-full animate-spin"></div>
+      <div className="flex-1 min-h-0 flex flex-col justify-center items-center h-64 gap-3">
+        <div 
+          className="w-8 h-8 border-3 border-t-transparent rounded-full animate-spin"
+          style={{ borderColor: theme.colors.border, borderTopColor: theme.colors.brand }}
+        />
+        <p className="text-xs font-semibold opacity-60">Loading dashboard metrics...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto pb-12 space-y-12">
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5 hide-scrollbar">
       
-      {/* 1. WELCOME / OVERVIEW */}
-      <section className="border-b border-[var(--color-border)] pb-8 pt-2">
-        <h1 className="text-xs font-bold uppercase tracking-widest text-[var(--color-text-muted)] mb-2">Overview</h1>
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      {/* 1. WELCOME HEADER */}
+      <div 
+        className="border rounded-2xl p-5 sm:p-6 shadow-2xs"
+        style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-[var(--color-text)] tracking-tight mb-2">Good morning, Admin.</h2>
-            <p className="text-lg text-[var(--color-text-muted)] max-w-2xl">Monitor your catalogue performance, review recent customer enquiries, and manage your storefront.</p>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
+                Storefront Active &amp; Live
+              </span>
+            </div>
+            <h1 
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight"
+              style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit' }}
+            >
+              {getGreeting()}, Admin.
+            </h1>
+            <p className="text-xs sm:text-sm opacity-65 mt-1 max-w-xl">
+              Monitor catalogue performance, review incoming purchase tokens, and manage showroom appointments.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link to="/admin/orders" className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-sm">
-              <ShoppingBag size={15} /> Orders &amp; Tokens
-            </Link>
-            <Link to="/admin/products" className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--color-primary)] text-white text-xs font-bold rounded-xl hover:opacity-90 transition-all shadow-sm">
-              <Plus size={15} /> Add Product
-            </Link>
-            <Link to="/admin/inventory" className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-bold rounded-xl hover:bg-[var(--color-surface-soft)] transition-colors">
-              <Package size={15} /> Stock Ledger
-            </Link>
-            <Link to="/admin/bookings" className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-bold rounded-xl hover:bg-[var(--color-surface-soft)] transition-colors">
-              <Clock size={15} /> Showroom Bookings
-            </Link>
-            <Link to="/admin/enquiries" className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-bold rounded-xl hover:bg-[var(--color-surface-soft)] transition-colors">
-              <MessageCircle size={15} /> Enquiries
-            </Link>
-          </div>
-        </div>
-      </section>
 
-      {/* 2. BUSINESS SNAPSHOT - Glassmorphic Metric Panels */}
-      <section>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <Link to="/admin/orders" className="glass-card p-5 rounded-2xl border border-[var(--color-border)] hover:border-indigo-400 transition-colors group block">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 mb-1 flex items-center justify-between">
+          {/* Quick Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link 
+              to="/admin/products" 
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-white text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95 cursor-pointer"
+              style={{ backgroundColor: theme.colors.brand }}
+            >
+              <Plus size={15} strokeWidth={2.5} />
+              <span>+ Add Product</span>
+            </Link>
+            
+            <Link 
+              to="/admin/orders" 
+              className="inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-bold rounded-xl transition-colors"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <Ticket size={14} style={{ color: theme.colors.brand }} />
               <span>Orders &amp; Tokens</span>
-              <Ticket size={12} className="text-indigo-500" />
-            </div>
-            <div className="flex items-end gap-2">
-              <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{orderTokensCount}</div>
-              <div className="text-xs font-bold text-indigo-600 mb-0.5">₹{orderTokensGmv.toLocaleString('en-IN')}</div>
-            </div>
-          </Link>
-          <div className="glass-card p-5 rounded-2xl border border-[var(--color-border)]">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">Products</div>
-            <div className="flex items-end gap-2">
-              <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{stats.totalProducts}</div>
-              <div className="text-xs font-bold text-[var(--color-success)] flex items-center mb-0.5"><TrendingUp size={12} className="mr-0.5" /> Active</div>
-            </div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-[var(--color-border)]">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">Pending CRM</div>
-            <div className="flex items-end gap-2">
-              <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{stats.pendingEnquiries}</div>
-              <div className="text-xs font-bold text-amber-600 mb-0.5">Enquiries</div>
-            </div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-[var(--color-border)]">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">Categories</div>
-            <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{stats.totalCategories}</div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-[var(--color-border)]">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">Brands</div>
-            <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{stats.totalBrands}</div>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-[var(--color-border)]">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-text-muted)] mb-1">Active Offers</div>
-            <div className="text-3xl font-extrabold text-[var(--color-text)] leading-none">{stats.activeOffers}</div>
+            </Link>
+
+            <Link 
+              to="/admin/inventory" 
+              className="inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-bold rounded-xl transition-colors"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <Warehouse size={14} className="opacity-60" />
+              <span>Stock Ledger</span>
+            </Link>
+
+            <Link 
+              to="/admin/bookings" 
+              className="inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-bold rounded-xl transition-colors"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <Calendar size={14} className="opacity-60" />
+              <span>Bookings</span>
+            </Link>
+
+            <Link 
+              to="/admin/enquiries" 
+              className="inline-flex items-center gap-1.5 px-3 py-2 border text-xs font-bold rounded-xl transition-colors"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <MessageCircle size={14} className="opacity-60" />
+              <span>Enquiries</span>
+            </Link>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* 3. MAIN BUSINESS AREA (Two-column layout, asymmetric) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      {/* 2. CORE KPI METRICS GRID */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         
-        {/* Left: Catalogue Overview (7 columns) */}
-        <section className="lg:col-span-7">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-[var(--color-text)]">Recent Catalogue Additions</h3>
-            <Link to="/admin/products" className="text-sm font-semibold text-[var(--color-accent)] hover:underline inline-flex items-center gap-1">
-              View all <ArrowUpRight size={14} />
-            </Link>
+        {/* Orders & Tokens */}
+        <Link 
+          to="/admin/orders" 
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all group block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Tokens &amp; GMV</span>
+            <Ticket size={14} style={{ color: theme.colors.brand }} />
           </div>
-          
-          <div className="space-y-4">
-            {recentProducts.length > 0 ? recentProducts.map(product => (
-              <div key={product.id} className="group flex items-start gap-4 p-4 rounded hover:bg-[var(--color-surface)] transition-colors border border-transparent hover:border-[var(--color-border)]">
-                <div className="w-16 h-16 bg-white border border-[var(--color-border)] p-1 rounded shrink-0 flex items-center justify-center overflow-hidden">
-                  {product.images?.[0]?.imageUrl ? (
-                    <img src={product.images[0].imageUrl} alt={product.name} className="max-w-full max-h-full object-contain" />
-                  ) : (
-                    <Package size={20} className="text-[var(--color-text-muted)] opacity-50" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-bold tracking-wider text-[var(--color-text-muted)] uppercase truncate">
-                      {(product as any).brand?.name || 'Brand'} • {(product as any).category?.name || 'Category'}
-                    </span>
-                  </div>
-                  <h4 className="text-base font-bold text-[var(--color-text)] truncate">{product.name}</h4>
-                  <div className="flex items-center gap-3 mt-1.5 text-sm">
-                    {product.sellingPrice ? (
-                      <span className="font-semibold">₹{product.sellingPrice.toLocaleString()}</span>
-                    ) : (
-                      <span className="text-[var(--color-text-muted)]">Price unset</span>
-                    )}
-                    {product.status === 'ACTIVE' ? (
-                      <span className="flex items-center gap-1 text-[var(--color-success)] text-xs font-bold uppercase"><CheckCircle size={12} /> Active</span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs font-bold uppercase"><Clock size={12} /> Draft</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )) : (
-              <div className="py-12 px-6 border-2 border-dashed border-[var(--color-border)] rounded text-center">
-                <h4 className="font-bold text-[var(--color-text)] mb-2">Your catalogue is empty</h4>
-                <p className="text-sm text-[var(--color-text-muted)] mb-4">Start building your retail inventory.</p>
-                <Link to="/admin/products" className="inline-flex px-4 py-2 bg-[var(--color-primary)] text-white text-sm font-semibold rounded hover:opacity-90 transition-opacity">Add First Product</Link>
-              </div>
-            )}
+          <div className="text-2xl font-extrabold leading-tight">
+            {orderTokensCount}
           </div>
-        </section>
+          <div className="text-xs font-bold mt-1 truncate" style={{ color: theme.colors.brand }}>
+            ₹{orderTokensGmv.toLocaleString('en-IN')}
+          </div>
+        </Link>
 
-        {/* Right: Recent Enquiries (5 columns) */}
-        <section className="lg:col-span-5">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-[var(--color-text)]">Recent Enquiries</h3>
-            <Link to="/admin/enquiries" className="text-sm font-semibold text-[var(--color-accent)] hover:underline inline-flex items-center gap-1">
-              Manage CRM <ArrowUpRight size={14} />
+        {/* Total Products */}
+        <Link 
+          to="/admin/products"
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Products</span>
+            <Package size={14} className="opacity-50" />
+          </div>
+          <div className="text-2xl font-extrabold leading-tight">
+            {stats.totalProducts}
+          </div>
+          <div className="text-xs font-bold text-emerald-600 mt-1 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>{stats.activeProducts} Active</span>
+          </div>
+        </Link>
+
+        {/* Pending CRM Enquiries */}
+        <Link 
+          to="/admin/enquiries"
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Pending CRM</span>
+            <MessageCircle size={14} className="text-amber-500" />
+          </div>
+          <div className="text-2xl font-extrabold leading-tight">
+            {stats.pendingEnquiries}
+          </div>
+          <div className="text-xs font-bold text-amber-600 mt-1">
+            {stats.newEnquiries} New today
+          </div>
+        </Link>
+
+        {/* Categories */}
+        <Link 
+          to="/admin/categories"
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Categories</span>
+            <FolderOpen size={14} className="text-sky-500" />
+          </div>
+          <div className="text-2xl font-extrabold leading-tight">
+            {stats.totalCategories}
+          </div>
+          <div className="text-xs opacity-50 mt-1">In Catalogue</div>
+        </Link>
+
+        {/* Brands */}
+        <Link 
+          to="/admin/brands"
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Brands</span>
+            <Layers size={14} className="text-purple-500" />
+          </div>
+          <div className="text-2xl font-extrabold leading-tight">
+            {stats.totalBrands}
+          </div>
+          <div className="text-xs opacity-50 mt-1">Partners</div>
+        </Link>
+
+        {/* Active Offers */}
+        <Link 
+          to="/admin/appearance"
+          className="border rounded-xl p-3.5 hover:shadow-xs transition-all block"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Offers &amp; Deals</span>
+            <Sparkles size={14} className="text-rose-500" />
+          </div>
+          <div className="text-2xl font-extrabold leading-tight">
+            {stats.activeOffers}
+          </div>
+          <div className="text-xs opacity-50 mt-1">Promotions</div>
+        </Link>
+
+      </div>
+
+      {/* 3. MAIN SECTION: 2 COLUMNS */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        {/* Left (7 cols): Recent Catalogue Additions */}
+        <div 
+          className="lg:col-span-7 border rounded-2xl p-5 shadow-2xs flex flex-col"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between pb-3.5 border-b mb-3.5" style={{ borderColor: theme.colors.borderSoft }}>
+            <div>
+              <h2 className="text-sm font-bold">Recent Catalogue Additions</h2>
+              <p className="text-xs opacity-50">Newly registered products</p>
+            </div>
+            <Link 
+              to="/admin/products" 
+              className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
+              style={{ color: theme.colors.brand }}
+            >
+              View all products <ArrowRight size={13} />
             </Link>
           </div>
-          
-          <div className="border-l-2 border-[var(--color-border)] ml-3 space-y-6">
-            {recentEnquiries.length > 0 ? recentEnquiries.map(enquiry => (
-              <div key={enquiry.id} className="relative pl-6">
-                <div className="absolute w-3 h-3 bg-white border-2 border-[var(--color-primary)] rounded-full -left-[7px] top-1.5"></div>
-                
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <h4 className="text-sm font-bold text-[var(--color-text)]">{enquiry.customerName}</h4>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${enquiryStatusColor[enquiry.status]}`}>
-                    {enquiry.status}
-                  </span>
-                </div>
-                
-                <p className="text-sm text-[var(--color-text-muted)] mb-2 line-clamp-2 leading-relaxed">
-                  {enquiry.message || 'No message provided.'}
-                </p>
-                
-                {enquiry.product ? (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)]">
-                    <ShoppingBag size={12} />
-                    <span>{enquiry.product.name}</span>
-                  </div>
-                ) : enquiry.message && enquiry.message.includes('[PURCHASE TOKEN:') ? (() => {
-                  const tokenMatch = enquiry.message.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
-                  const tokenCode = tokenMatch ? tokenMatch[1].trim() : '';
-                  const itemsMatch = enquiry.message.match(/Items:\s*\n([^\n]+)/);
-                  const firstItem = itemsMatch ? itemsMatch[1].trim() : 'Cart Reservation';
-                  return (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2 py-1 rounded-lg">
-                      <Ticket size={12} className="text-indigo-600 shrink-0" />
-                      <span className="font-mono font-bold">{tokenCode}</span>
-                      <span className="text-slate-600 truncate">· {firstItem}</span>
+
+          <div className="divide-y flex-1" style={{ borderColor: theme.colors.borderSoft }}>
+            {recentProducts.length > 0 ? (
+              recentProducts.map(product => {
+                const primaryImg = product.images?.[0]?.imageUrl;
+                const brandName = (product as any).brand?.name || 'Brand';
+                const categoryName = (product as any).category?.name || 'Category';
+
+                return (
+                  <div key={product.id} className="py-2.5 flex items-center justify-between gap-3 group">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div 
+                        className="w-10 h-10 rounded-lg border p-1 shrink-0 overflow-hidden flex items-center justify-center bg-white"
+                        style={{ borderColor: theme.colors.border }}
+                      >
+                        {primaryImg ? (
+                          <img 
+                            src={primaryImg} 
+                            alt={product.name} 
+                            className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform" 
+                          />
+                        ) : (
+                          <Package size={16} className="opacity-30" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider block opacity-50 truncate">
+                          {brandName} • {categoryName}
+                        </span>
+                        <h3 className="text-xs font-bold truncate group-hover:underline">
+                          {product.name}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="font-mono text-[10px] px-1 rounded border opacity-70" style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}>
+                            {product.sku || 'NO-SKU'}
+                          </span>
+                          {product.sellingPrice ? (
+                            <span className="font-bold text-xs">
+                              ₹{product.sellingPrice.toLocaleString('en-IN')}
+                            </span>
+                          ) : (
+                            <span className="opacity-40 text-[11px]">Price unset</span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  );
-                })() : null}
-                
-                <div className="text-xs text-[var(--color-text-muted)] mt-2 font-medium">
-                  {new Date(enquiry.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                </div>
-              </div>
-            )) : (
-              <div className="pl-6 text-sm text-[var(--color-text-muted)]">
-                <p>No customer enquiries yet.</p>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        product.status === 'ACTIVE'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {product.status || 'DRAFT'}
+                      </span>
+                      <Link
+                        to="/admin/products"
+                        className="p-1.5 rounded-lg border opacity-60 hover:opacity-100"
+                        style={{ borderColor: theme.colors.border }}
+                        title="Edit in Products Manager"
+                      >
+                        <ArrowUpRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-8 text-center opacity-60">
+                <Package size={32} className="mx-auto mb-2 opacity-30" />
+                <p className="text-xs font-bold">No products added yet.</p>
               </div>
             )}
           </div>
-        </section>
+        </div>
+
+        {/* Right (5 cols): Recent Customer Enquiries */}
+        <div 
+          className="lg:col-span-5 border rounded-2xl p-5 shadow-2xs flex flex-col"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div className="flex items-center justify-between pb-3.5 border-b mb-3.5" style={{ borderColor: theme.colors.borderSoft }}>
+            <div>
+              <h2 className="text-sm font-bold">Customer Requests</h2>
+              <p className="text-xs opacity-50">Enquiries &amp; tokens</p>
+            </div>
+            <Link 
+              to="/admin/enquiries" 
+              className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
+              style={{ color: theme.colors.brand }}
+            >
+              CRM Inbox <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="space-y-3 flex-1">
+            {recentEnquiries.length > 0 ? (
+              recentEnquiries.map(enquiry => {
+                const isToken = enquiry.message && enquiry.message.includes('[PURCHASE TOKEN:');
+                let tokenCode = '';
+                if (isToken) {
+                  const match = enquiry.message.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
+                  tokenCode = match ? match[1].trim() : '';
+                }
+
+                return (
+                  <div 
+                    key={enquiry.id} 
+                    className="p-3 border rounded-xl"
+                    style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div 
+                          className="w-6 h-6 rounded-full font-bold text-[10px] flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}
+                        >
+                          {enquiry.customerName?.charAt(0)?.toUpperCase() || 'C'}
+                        </div>
+                        <span className="font-bold text-xs truncate">
+                          {enquiry.customerName}
+                        </span>
+                      </div>
+                      
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800">
+                        {enquiry.status}
+                      </span>
+                    </div>
+
+                    {isToken && tokenCode && (
+                      <div 
+                        className="flex items-center gap-1.5 my-1.5 px-2 py-1 rounded-md text-[11px] font-semibold border"
+                        style={{ backgroundColor: theme.colors.brandLight, borderColor: theme.colors.border, color: theme.colors.brand }}
+                      >
+                        <Ticket size={12} className="shrink-0" />
+                        <span className="font-mono font-bold">{tokenCode}</span>
+                        <span className="opacity-70 truncate">· Token Reservation</span>
+                      </div>
+                    )}
+
+                    <p className="text-xs opacity-75 line-clamp-2 my-1 leading-relaxed">
+                      {enquiry.message || 'Customer requested contact.'}
+                    </p>
+
+                    <div className="flex items-center justify-between text-[10px] opacity-60 pt-1 border-t mt-1.5" style={{ borderColor: theme.colors.border }}>
+                      <span>
+                        {new Date(enquiry.createdAt).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                      <Link to="/admin/enquiries" className="font-bold hover:underline" style={{ color: theme.colors.brand }}>
+                        Reply &rarr;
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-8 text-center opacity-60">
+                <MessageCircle size={32} className="mx-auto mb-2 opacity-30" />
+                <p className="text-xs font-bold">No customer requests yet.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
       </div>
 
     </div>

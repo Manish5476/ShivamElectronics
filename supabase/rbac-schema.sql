@@ -86,70 +86,41 @@ CREATE POLICY "Authenticated can view roles" ON roles FOR SELECT USING (auth.rol
 CREATE POLICY "Authenticated can view permissions" ON permissions FOR SELECT USING (auth.role() = 'authenticated');
 CREATE POLICY "Authenticated can view role_permissions" ON role_permissions FOR SELECT USING (auth.role() = 'authenticated');
 
+-- SECURITY DEFINER helper to prevent infinite recursion on users table (Error 42P17)
+CREATE OR REPLACE FUNCTION public.is_super_admin()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.users u
+    JOIN public.roles r ON u.role_id = r.id
+    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
+  );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_super_admin() TO authenticated;
+
 -- Users can only view their own profile, admins can view all
 CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Admins can view all users" ON users FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
+CREATE POLICY "Admins can view all users" ON users FOR SELECT USING (public.is_super_admin());
 
 -- Audit logs: users can view their own, admins can view all
 CREATE POLICY "Users can view own audit logs" ON audit_logs FOR SELECT USING (user_id = auth.uid());
-CREATE POLICY "Admins can view all audit logs" ON audit_logs FOR SELECT USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
+CREATE POLICY "Admins can view all audit logs" ON audit_logs FOR SELECT USING (public.is_super_admin());
 
 -- Sessions: users can only manage their own
 CREATE POLICY "Users can view own sessions" ON sessions FOR SELECT USING (user_id = auth.uid());
 CREATE POLICY "Users can delete own sessions" ON sessions FOR DELETE USING (user_id = auth.uid());
 
 -- Admin management (only super admins)
-CREATE POLICY "Super admins can manage roles" ON roles FOR ALL USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
-
-CREATE POLICY "Super admins can manage permissions" ON permissions FOR ALL USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
-
-CREATE POLICY "Super admins can manage role_permissions" ON role_permissions FOR ALL USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
-
-CREATE POLICY "Super admins can manage users" ON users FOR ALL USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
-
-CREATE POLICY "Super admins can view all audit logs" ON audit_logs FOR ALL USING (
-  EXISTS (
-    SELECT 1 FROM users u
-    JOIN roles r ON u.role_id = r.id
-    WHERE u.id = auth.uid() AND r.name = 'SUPER_ADMIN'
-  )
-);
+CREATE POLICY "Super admins can manage roles" ON roles FOR ALL USING (public.is_super_admin());
+CREATE POLICY "Super admins can manage permissions" ON permissions FOR ALL USING (public.is_super_admin());
+CREATE POLICY "Super admins can manage role_permissions" ON role_permissions FOR ALL USING (public.is_super_admin());
+CREATE POLICY "Super admins can manage users" ON users FOR ALL USING (public.is_super_admin());
+CREATE POLICY "Super admins can view all audit logs" ON audit_logs FOR ALL USING (public.is_super_admin());
 
 -- ============================================
 -- SEED DATA: ROLES

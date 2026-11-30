@@ -1,13 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Plus, Pencil, Trash2, Search, X, AlertCircle, CheckCircle, 
-  Star, Zap, TrendingUp, Package, Grid, List, Table as TableIcon, 
-  MoreVertical, Image as ImageIcon, Check, Calendar, Tag
+  Star, Zap, TrendingUp, Package, LayoutGrid, Table as TableIcon, 
+  Tag, ChevronLeft, ChevronRight, Upload, Download, Eye, ExternalLink
 } from 'lucide-react';
 import { productsApi, brandsApi, categoriesApi } from '../../services/electronicsApi';
 import { mediaApi } from '../../services/cmsApi';
 import type { Product, Brand, Category } from '../../types/electronics';
 import LocalizedFieldsEditor from '../../components/admin/LocalizedFieldsEditor';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -21,18 +23,42 @@ const EMPTY_FORM: Partial<Product> = {
   warranty: '', status: 'ACTIVE', tags: [],
 };
 
+type SortField = 'createdAt' | 'name' | 'price' | 'stock';
+type SortOrder = 'asc' | 'desc';
+
 export default function ProductsManager() {
+  const { theme, mode } = useAdminTheme();
   const [products, setProducts] = useState<Product[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'table'>('list');
   
+  // View & Filters
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [selectedStock, setSelectedStock] = useState<string>('ALL');
+  
+  // Sorting
+  const [sortField, setSortField] = useState<SortField>('createdAt');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
+
+  // Modal create/edit
   const [showModal, setShowModal] = useState(false);
+  const [modalTab, setModalTab] = useState<'general' | 'pricing' | 'media' | 'merchandising' | 'localization'>('general');
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<Partial<Product>>(EMPTY_FORM);
   const [imageUrl, setImageUrl] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
   
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
@@ -62,6 +88,8 @@ export default function ProductsManager() {
     setEditing(null);
     setForm(EMPTY_FORM);
     setImageUrl('');
+    setTagsInput('');
+    setModalTab('general');
     setShowModal(true);
   };
 
@@ -69,6 +97,8 @@ export default function ProductsManager() {
     setEditing(p);
     setForm({ ...p });
     setImageUrl(p.images?.[0]?.imageUrl || '');
+    setTagsInput(p.tags ? p.tags.join(', ') : '');
+    setModalTab('general');
     setShowModal(true);
   };
 
@@ -77,6 +107,7 @@ export default function ProductsManager() {
     setEditing(null); 
     setForm(EMPTY_FORM); 
     setImageUrl(''); 
+    setTagsInput('');
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,8 +128,14 @@ export default function ProductsManager() {
     if (!form.name?.trim()) return showToast('error', 'Product name is required');
     setSaving(true);
     
+    const parsedTags = tagsInput
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean);
+
     const payload = {
       ...form,
+      tags: parsedTags,
       slug: form.slug || slugify(form.name || ''),
       images: imageUrl ? [{ 
         imageUrl, 
@@ -117,21 +154,26 @@ export default function ProductsManager() {
       : await productsApi.create(payload);
       
     if (res.success) {
-      showToast('success', editing ? 'Product updated!' : 'Product created!');
+      showToast('success', editing ? 'Product updated successfully!' : 'Product created successfully!');
       closeModal();
       load();
     } else {
-      showToast('error', res.error || 'Failed to save');
+      showToast('error', res.error || 'Failed to save product');
     }
     setSaving(false);
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this product?')) return;
+    if (!confirm('Are you sure you want to delete this product?')) return;
     setDeleting(id);
     const res = await productsApi.delete(id);
     if (res.success) { 
-      showToast('success', 'Product deleted'); 
+      showToast('success', 'Product deleted');
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
       load(); 
     } else {
       showToast('error', res.error || 'Delete failed');
@@ -139,571 +181,1122 @@ export default function ProductsManager() {
     setDeleting(null);
   };
 
-  const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    (p.sku || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const handleToggleStatus = async (p: Product) => {
+    const newStatus = p.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
+    const res = await productsApi.update(p.id, { status: newStatus });
+    if (res.success) {
+      setProducts(prev => prev.map(item => item.id === p.id ? { ...item, status: newStatus } : item));
+      showToast('success', `Status updated to ${newStatus}`);
+    } else {
+      showToast('error', 'Failed to toggle status');
+    }
+  };
+
+  // Bulk actions
+  const toggleSelectAllCurrent = () => {
+    const currentIds = paginatedProducts.map(p => p.id);
+    const allSelected = currentIds.every(id => selectedIds.has(id));
+    
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (allSelected) {
+        currentIds.forEach(id => next.delete(id));
+      } else {
+        currentIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBulkStatus = async (status: 'ACTIVE' | 'DRAFT') => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    setSaving(true);
+    let successCount = 0;
+    for (const id of ids) {
+      const res = await productsApi.update(id, { status });
+      if (res.success) successCount++;
+    }
+    showToast('success', `Updated ${successCount} product(s) to ${status}`);
+    setSelectedIds(new Set());
+    load();
+    setSaving(false);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Are you sure you want to delete ${selectedIds.size} product(s)?`)) return;
+    const ids = Array.from(selectedIds);
+    setSaving(true);
+    let deletedCount = 0;
+    for (const id of ids) {
+      const res = await productsApi.delete(id);
+      if (res.success) deletedCount++;
+    }
+    showToast('success', `Deleted ${deletedCount} product(s)`);
+    setSelectedIds(new Set());
+    load();
+    setSaving(false);
+  };
+
+  // Export CSV
+  const handleExportCSV = () => {
+    const headers = ['ID', 'Name', 'SKU', 'Brand', 'Category', 'Selling Price', 'MRP', 'Stock', 'Status'];
+    const rows = filteredProducts.map(p => [
+      p.id,
+      `"${p.name.replace(/"/g, '""')}"`,
+      p.sku || '',
+      `"${((p as any).brand?.name || '').replace(/"/g, '""')}"`,
+      `"${((p as any).category?.name || '').replace(/"/g, '""')}"`,
+      p.sellingPrice || 0,
+      p.mrp || 0,
+      p.stockQuantity || 0,
+      p.status || 'DRAFT'
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `shivam_products_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('success', 'Exported products to CSV');
+  };
+
+  // Filtering & Sorting
+  const filteredProducts = useMemo(() => {
+    return products.filter(p => {
+      const q = search.toLowerCase().trim();
+      const matchSearch = !q || 
+        p.name.toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        (p.tags || []).some(t => t.toLowerCase().includes(q));
+
+      const matchCategory = selectedCategory === 'ALL' || p.categoryId === selectedCategory;
+      const matchBrand = selectedBrand === 'ALL' || p.brandId === selectedBrand;
+      const matchStatus = selectedStatus === 'ALL' || p.status === selectedStatus;
+
+      let matchStock = true;
+      if (selectedStock === 'IN_STOCK') matchStock = (p.stockQuantity ?? 0) > 0;
+      else if (selectedStock === 'LOW_STOCK') matchStock = (p.stockQuantity ?? 0) > 0 && (p.stockQuantity ?? 0) <= 5;
+      else if (selectedStock === 'OUT_OF_STOCK') matchStock = (p.stockQuantity ?? 0) <= 0;
+
+      return matchSearch && matchCategory && matchBrand && matchStatus && matchStock;
+    }).sort((a, b) => {
+      let comparison = 0;
+      if (sortField === 'name') {
+        comparison = a.name.localeCompare(b.name);
+      } else if (sortField === 'price') {
+        comparison = (a.sellingPrice || 0) - (b.sellingPrice || 0);
+      } else if (sortField === 'stock') {
+        comparison = (a.stockQuantity || 0) - (b.stockQuantity || 0);
+      } else {
+        comparison = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      }
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
+  }, [products, search, selectedCategory, selectedBrand, selectedStatus, selectedStock, sortField, sortOrder]);
+
+  // Pagination calculation
+  const totalItems = filteredProducts.length;
+  const totalPages = Math.ceil(totalItems / pageSize) || 1;
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + pageSize);
+
+  // Quick stats
+  const activeCount = useMemo(() => products.filter(p => p.status === 'ACTIVE').length, [products]);
+  const lowStockCount = useMemo(() => products.filter(p => (p.stockQuantity ?? 0) <= 5).length, [products]);
+  const featuredCount = useMemo(() => products.filter(p => p.featured).length, [products]);
 
   const set = (key: keyof Product, val: unknown) => setForm(f => ({ ...f, [key]: val }));
 
-  const statusColor: Record<string, string> = {
-    ACTIVE: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    DRAFT: 'bg-amber-100 text-amber-700 border-amber-200',
-    ARCHIVED: 'bg-slate-100 text-slate-500 border-slate-200',
-  };
-
-  const renderGrid = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      {filtered.map(p => (
-        <div key={p.id} className="group flex flex-col bg-[var(--color-surface,#fff)] border border-[var(--color-border,#e2e8f0)] rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-          <div className="relative aspect-square bg-slate-50 flex items-center justify-center p-6 border-b border-[var(--color-border,#e2e8f0)]">
-            {p.images?.[0]?.imageUrl ? (
-              <img src={p.images[0].imageUrl} alt={p.name} className="w-full h-full object-contain mix-blend-multiply transition-transform group-hover:scale-105" />
-            ) : (
-              <Package size={48} className="text-slate-300" />
-            )}
-            <div className="absolute top-3 left-3 flex flex-col gap-1">
-              <span className={`px-2.5 py-1 text-[10px] uppercase tracking-wider font-bold rounded-full border ${statusColor[p.status || 'DRAFT']}`}>
-                {p.status}
-              </span>
-            </div>
-            <div className="absolute top-3 right-3 flex gap-1">
-              {p.featured && <div className="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-amber-500"><Star size={12} fill="currentColor" /></div>}
-              {p.newArrival && <div className="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-blue-500"><Zap size={12} fill="currentColor" /></div>}
-            </div>
-          </div>
-          <div className="p-5 flex flex-col flex-1">
-            <div className="text-xs font-semibold text-[var(--color-brand,#0f172a)]/50 mb-1 tracking-wide uppercase">
-              {(p as any).brand?.name || brands.find(b => b.id === p.brandId)?.name || 'Unknown Brand'}
-            </div>
-            <h3 className="font-semibold text-slate-800 text-lg leading-tight mb-2 line-clamp-2 group-hover:text-[var(--color-brand,#0f172a)] transition-colors">{p.name}</h3>
-            
-            <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
-              <div>
-                {p.sellingPrice ? (
-                  <div className="font-bold text-lg text-slate-900">₹{p.sellingPrice.toLocaleString()}</div>
-                ) : <div className="text-slate-400 font-medium text-sm">Price unlisted</div>}
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => openEdit(p)} className="p-2 text-slate-400 hover:text-[var(--color-brand,#0f172a)] hover:bg-slate-100 rounded-full transition-colors">
-                  <Pencil size={16} />
-                </button>
-                <button onClick={() => handleDelete(p.id)} disabled={deleting === p.id} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors">
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderList = () => (
-    <div className="flex flex-col gap-4">
-      {filtered.map(p => (
-        <div key={p.id} className="group flex flex-col sm:flex-row items-start sm:items-center gap-6 p-4 bg-[var(--color-surface,#fff)] border border-[var(--color-border,#e2e8f0)] rounded-2xl hover:shadow-lg transition-all duration-300">
-          <div className="w-full sm:w-24 h-40 sm:h-24 rounded-xl bg-slate-50 flex-shrink-0 flex items-center justify-center p-2 border border-slate-100 relative">
-             {p.images?.[0]?.imageUrl ? (
-              <img src={p.images[0].imageUrl} alt={p.name} className="w-full h-full object-contain mix-blend-multiply" />
-            ) : (
-              <Package size={24} className="text-slate-300" />
-            )}
-            <div className="absolute top-2 right-2 sm:hidden flex gap-1">
-              {p.featured && <Star size={14} className="text-amber-500 drop-shadow-md" fill="currentColor" />}
-            </div>
-          </div>
-          
-          <div className="flex-1 min-w-0 w-full">
-            <div className="flex items-center gap-2 mb-1">
-              <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-bold rounded-full border ${statusColor[p.status || 'DRAFT']}`}>
-                {p.status}
-              </span>
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                <Tag size={10} /> {(p as any).category?.name || categories.find(c => c.id === p.categoryId)?.name || 'Uncategorized'}
-              </span>
-            </div>
-            <h3 className="font-semibold text-slate-900 text-lg truncate pr-4">{p.name}</h3>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-1 text-sm text-slate-500">
-              <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{p.sku || 'NO-SKU'}</span>
-              <span>{(p as any).brand?.name || brands.find(b => b.id === p.brandId)?.name || 'Unknown Brand'}</span>
-              
-              <div className="hidden sm:flex items-center gap-1 ml-2">
-                {p.featured && <Star size={14} className="text-amber-500" fill="currentColor" />}
-                {p.newArrival && <Zap size={14} className="text-blue-500" fill="currentColor" />}
-                {p.popular && <TrendingUp size={14} className="text-emerald-500" />}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-row sm:flex-col items-center justify-between w-full sm:w-auto mt-4 sm:mt-0 px-2 sm:px-6 sm:border-l sm:border-r border-slate-100">
-            <div className="text-xs text-slate-500 font-medium mb-0 sm:mb-1">Selling Price</div>
-            {p.sellingPrice ? (
-              <div className="font-bold text-xl text-slate-900">₹{p.sellingPrice.toLocaleString()}</div>
-            ) : <div className="text-slate-400 font-medium">—</div>}
-          </div>
-
-          <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto mt-4 sm:mt-0 pl-2">
-             <button onClick={() => openEdit(p)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-slate-50 hover:bg-[var(--color-brand,#0f172a)] hover:text-white rounded-lg transition-colors">
-               <Pencil size={14} /> Edit
-             </button>
-             <button onClick={() => handleDelete(p.id)} disabled={deleting === p.id} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-lg transition-colors">
-               <Trash2 size={14} /> Delete
-             </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderTable = () => (
-    <div className="bg-[var(--color-surface,#fff)] border border-[var(--color-border,#e2e8f0)] rounded-2xl overflow-hidden shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-slate-50/80 border-b border-[var(--color-border,#e2e8f0)] text-slate-500 text-xs uppercase tracking-wider font-semibold">
-            <tr>
-              <th className="px-6 py-4">Product</th>
-              <th className="px-6 py-4 hidden md:table-cell">Brand & Category</th>
-              <th className="px-6 py-4">Price</th>
-              <th className="px-6 py-4 hidden sm:table-cell">Status</th>
-              <th className="px-6 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-border,#e2e8f0)]">
-            {filtered.map(p => (
-              <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-lg bg-white border border-slate-100 flex-shrink-0 flex items-center justify-center p-1">
-                      {p.images?.[0]?.imageUrl ? (
-                        <img src={p.images[0].imageUrl} alt={p.name} className="w-full h-full object-contain" />
-                      ) : <Package size={16} className="text-slate-300" />}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">{p.name}</div>
-                      <div className="font-mono text-xs text-slate-400 mt-0.5">{p.sku || 'N/A'}</div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 hidden md:table-cell">
-                  <div className="text-slate-900 font-medium truncate">{(p as any).brand?.name || brands.find(b => b.id === p.brandId)?.name || '—'}</div>
-                  <div className="text-slate-500 text-xs mt-0.5 truncate">{(p as any).category?.name || categories.find(c => c.id === p.categoryId)?.name || '—'}</div>
-                </td>
-                <td className="px-6 py-4">
-                  {p.sellingPrice ? (
-                    <span className="font-semibold text-slate-900 whitespace-nowrap">₹{p.sellingPrice.toLocaleString()}</span>
-                  ) : <span className="text-slate-400">—</span>}
-                </td>
-                <td className="px-6 py-4 hidden sm:table-cell">
-                  <span className={`px-2.5 py-1 text-xs uppercase tracking-wider font-bold rounded-full border whitespace-nowrap ${statusColor[p.status || 'DRAFT']}`}>
-                    {p.status}
-                  </span>
-                </td>
-                <td className="px-6 py-4 text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <button onClick={() => openEdit(p)} className="p-2 text-slate-400 hover:text-[var(--color-brand,#0f172a)] hover:bg-slate-100 transition-colors rounded-lg">
-                      <Pencil size={16} />
-                    </button>
-                    <button onClick={() => handleDelete(p.id)} disabled={deleting === p.id} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors rounded-lg">
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-[var(--color-bg,#f8fafc)] text-slate-900 p-4 sm:p-6 lg:p-10">
+    <div className="flex-1 min-h-0 overflow-hidden flex flex-col p-4 sm:p-6 space-y-3.5">
       {/* Toast */}
       {toast && (
-        <div className="fixed top-6 right-6 z-[200] animate-in slide-in-from-top-4 fade-in flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl text-sm font-semibold bg-slate-900 text-white">
-          {toast.type === 'success' ? <CheckCircle size={18} className="text-emerald-400" /> : <AlertCircle size={18} className="text-red-400" />}
-          {toast.msg}
+        <div className="fixed top-6 right-6 z-[200] animate-fadeIn flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold bg-slate-900 text-white border border-slate-700">
+          {toast.type === 'success' ? <CheckCircle size={16} className="text-emerald-400" /> : <AlertCircle size={16} className="text-rose-400" />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-1 sm:mb-2">Product Catalog</h1>
-            <p className="text-sm sm:text-base text-slate-500 font-medium">Manage your products, pricing, and inventory across the platform.</p>
+      {/* ================== FIXED TOP HEADER ================== */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg">📦</span>
+            <h1 
+              className="text-xl sm:text-2xl font-extrabold tracking-tight"
+              style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit' }}
+            >
+              Product Catalog
+            </h1>
+            <span 
+              className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
+              style={{ 
+                backgroundColor: theme.colors.brandLight, 
+                color: theme.colors.brand,
+                borderColor: theme.colors.border
+              }}
+            >
+              {products.length} Items
+            </span>
           </div>
-          <button onClick={openCreate} className="group relative inline-flex items-center justify-center gap-2 bg-[var(--color-brand,#0f172a)] text-white px-5 sm:px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all overflow-hidden w-full sm:w-auto">
-            <div className="absolute inset-0 w-full h-full bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <Plus size={18} />
-            <span>Add New Product</span>
+          <p className="text-xs font-medium opacity-65 mt-0.5">
+            Manage catalogue records, pricing, inventory stock, and storefront status.
+          </p>
+        </div>
+
+        {/* Action Buttons (Styled like Reference Image 2!) */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border hover:opacity-80 transition-all cursor-pointer shadow-2xs"
+            style={{ 
+              backgroundColor: theme.colors.surface, 
+              borderColor: theme.colors.border,
+              color: theme.colors.text 
+            }}
+          >
+            <Download size={14} />
+            <span>Excel / CSV Export</span>
+          </button>
+
+          <button
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+            style={{ 
+              backgroundColor: theme.colors.brand, 
+              color: theme.colors.brandText 
+            }}
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            <span>+ Add Product</span>
           </button>
         </div>
+      </div>
 
-        {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-[var(--color-surface,#fff)] p-3 sm:p-4 rounded-2xl border border-[var(--color-border,#e2e8f0)] shadow-sm">
-          <div className="relative w-full sm:max-w-md group">
-            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--color-brand,#0f172a)] transition-colors" />
-            <input
-              className="w-full pl-11 pr-4 py-2.5 sm:py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 focus:border-[var(--color-brand,#0f172a)] transition-all placeholder:text-slate-400"
-              placeholder="Search products by name or SKU..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+      {/* ================== MINI KPI METRICS (Compact) ================== */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+        <div 
+          className="border rounded-xl p-2.5 flex items-center justify-between shadow-2xs"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">All Products</div>
+            <div className="text-lg font-extrabold leading-tight">{products.length}</div>
           </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto bg-slate-100 p-1 rounded-xl">
-            {(['grid', 'list', 'table'] as const).map(mode => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`flex-1 sm:flex-none p-2 sm:p-2.5 rounded-lg flex items-center justify-center transition-all ${
-                  viewMode === mode 
-                    ? 'bg-white text-[var(--color-brand,#0f172a)] shadow-sm font-bold' 
-                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
-                }`}
-                title={`${mode.charAt(0).toUpperCase() + mode.slice(1)} View`}
-              >
-                {mode === 'grid' && <Grid size={18} />}
-                {mode === 'list' && <List size={18} />}
-                {mode === 'table' && <TableIcon size={18} />}
-              </button>
-            ))}
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center opacity-80" style={{ backgroundColor: theme.colors.surfaceSoft }}>
+            <Package size={16} />
           </div>
         </div>
 
-        {/* Content */}
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 sm:py-32 space-y-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 border-4 border-slate-200 border-t-[var(--color-brand,#0f172a)] rounded-full animate-spin"></div>
-            <p className="text-slate-500 font-medium">Loading catalog...</p>
+        <div 
+          className="border rounded-xl p-2.5 flex items-center justify-between shadow-2xs"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">Active Live</div>
+            <div className="text-lg font-extrabold text-emerald-600 leading-tight">{activeCount}</div>
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 sm:py-32 px-6 bg-[var(--color-surface,#fff)] border border-dashed border-[var(--color-border,#e2e8f0)] rounded-3xl text-center">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-slate-50 rounded-full flex items-center justify-center mb-6">
-              <Package size={28} className="text-slate-400" />
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <CheckCircle size={16} />
+          </div>
+        </div>
+
+        <div 
+          className="border rounded-xl p-2.5 flex items-center justify-between shadow-2xs"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">Low / Out Stock</div>
+            <div className="text-lg font-extrabold text-amber-600 leading-tight">{lowStockCount}</div>
+          </div>
+          <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <Zap size={16} />
+          </div>
+        </div>
+
+        <div 
+          className="border rounded-xl p-2.5 flex items-center justify-between shadow-2xs"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">Featured Showcase</div>
+            <div className="text-lg font-extrabold leading-tight" style={{ color: theme.colors.brand }}>{featuredCount}</div>
+          </div>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}>
+            <Star size={16} />
+          </div>
+        </div>
+      </div>
+
+      {/* ================== FIXED FILTER TOOLBAR (Pill Design like Image 2) ================== */}
+      <div 
+        className="border rounded-2xl p-2.5 sm:p-3 shadow-2xs shrink-0 space-y-2.5"
+        style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+      >
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          
+          {/* Pill Search input (like in Image 2) */}
+          <div className="relative flex-1 max-w-md">
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
+            <input
+              type="text"
+              className="w-full pl-9 pr-8 py-2 rounded-full text-xs font-medium border outline-none transition-all"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+              placeholder="Live search by product name, SKU or tags..."
+              value={search}
+              onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+            />
+            {search && (
+              <button 
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          {/* Filter dropdowns & View switchers */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            
+            {/* Category Filter */}
+            <select
+              value={selectedCategory}
+              onChange={e => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
+              className="px-2.5 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+            >
+              <option value="ALL">All Categories ({categories.length})</option>
+              {categories.map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+
+            {/* Brand Filter */}
+            <select
+              value={selectedBrand}
+              onChange={e => { setSelectedBrand(e.target.value); setCurrentPage(1); }}
+              className="px-2.5 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+            >
+              <option value="ALL">All Brands ({brands.length})</option>
+              {brands.map(b => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+
+            {/* Status Filter */}
+            <select
+              value={selectedStatus}
+              onChange={e => { setSelectedStatus(e.target.value); setCurrentPage(1); }}
+              className="px-2.5 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="DRAFT">Draft</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+
+            {/* Stock Filter */}
+            <select
+              value={selectedStock}
+              onChange={e => { setSelectedStock(e.target.value); setCurrentPage(1); }}
+              className="px-2.5 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+            >
+              <option value="ALL">All Stock</option>
+              <option value="IN_STOCK">In Stock</option>
+              <option value="LOW_STOCK">Low Stock (≤5)</option>
+              <option value="OUT_OF_STOCK">Out of Stock</option>
+            </select>
+
+            {/* Sort Field */}
+            <select
+              value={`${sortField}-${sortOrder}`}
+              onChange={e => {
+                const [f, o] = e.target.value.split('-') as [SortField, SortOrder];
+                setSortField(f);
+                setSortOrder(o);
+              }}
+              className="px-2.5 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer"
+              style={{
+                backgroundColor: theme.colors.surfaceSoft,
+                borderColor: theme.colors.border,
+                color: theme.colors.text,
+              }}
+            >
+              <option value="createdAt-desc">Newest Added</option>
+              <option value="createdAt-asc">Oldest Added</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="stock-asc">Stock: Low to High</option>
+              <option value="name-asc">Name: A to Z</option>
+            </select>
+
+            {/* View toggle */}
+            <div 
+              className="flex items-center p-0.5 rounded-full border"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <button
+                onClick={() => setViewMode('table')}
+                title="Table View"
+                className={`p-1.5 rounded-full transition-all ${
+                  viewMode === 'table' ? 'shadow-2xs font-bold' : 'opacity-50 hover:opacity-100'
+                }`}
+                style={{
+                  backgroundColor: viewMode === 'table' ? theme.colors.brand : 'transparent',
+                  color: viewMode === 'table' ? theme.colors.brandText : theme.colors.text,
+                }}
+              >
+                <TableIcon size={14} />
+              </button>
+              <button
+                onClick={() => setViewMode('grid')}
+                title="Grid View"
+                className={`p-1.5 rounded-full transition-all ${
+                  viewMode === 'grid' ? 'shadow-2xs font-bold' : 'opacity-50 hover:opacity-100'
+                }`}
+                style={{
+                  backgroundColor: viewMode === 'grid' ? theme.colors.brand : 'transparent',
+                  color: viewMode === 'grid' ? theme.colors.brandText : theme.colors.text,
+                }}
+              >
+                <LayoutGrid size={14} />
+              </button>
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">No products found</h3>
-            <p className="text-sm sm:text-base text-slate-500 mb-8 max-w-md">We couldn't find any products matching your search criteria. Try adjusting your filters or add a new product.</p>
-            <button onClick={openCreate} className="px-6 py-2.5 bg-[var(--color-brand,#0f172a)] text-white rounded-xl font-medium hover:bg-slate-800 transition-colors">
-              Add your first product
-            </button>
           </div>
-        ) : (
-          <div className="animate-in fade-in duration-500">
-            {viewMode === 'grid' && renderGrid()}
-            {viewMode === 'list' && renderList()}
-            {viewMode === 'table' && renderTable()}
+        </div>
+
+        {/* Bulk Actions Banner */}
+        {selectedIds.size > 0 && (
+          <div 
+            className="flex flex-wrap items-center justify-between gap-2.5 p-2 rounded-xl text-xs font-bold border"
+            style={{ backgroundColor: theme.colors.brandLight, borderColor: theme.colors.border }}
+          >
+            <div className="flex items-center gap-2">
+              <span style={{ color: theme.colors.brand }}>
+                {selectedIds.size} of {totalItems} items selected
+              </span>
+              <button 
+                onClick={() => setSelectedIds(new Set())}
+                className="underline opacity-70 hover:opacity-100 cursor-pointer text-[11px]"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => handleBulkStatus('ACTIVE')}
+                disabled={saving}
+                className="px-2.5 py-1 text-[11px] rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                Mark Active
+              </button>
+              <button
+                onClick={() => handleBulkStatus('DRAFT')}
+                disabled={saving}
+                className="px-2.5 py-1 text-[11px] rounded-lg bg-amber-600 text-white hover:bg-amber-700"
+              >
+                Mark Draft
+              </button>
+              <button
+                onClick={handleBulkDelete}
+                disabled={saving}
+                className="px-2.5 py-1 text-[11px] rounded-lg bg-rose-600 text-white hover:bg-rose-700"
+              >
+                Delete Selected
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Editor Modal */}
+      {/* ================== FIXED-HEIGHT SCROLLABLE CONTAINER ================== */}
+      {/* THIS CONTAINER HAS FIXED HEIGHT AND ONLY ITS INTERNAL ROWS SCROLL! */}
+      <div 
+        className="flex-1 min-h-0 border rounded-2xl overflow-hidden flex flex-col shadow-xs"
+        style={{
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+        }}
+      >
+        {loading ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3">
+            <div 
+              className="w-8 h-8 border-3 border-t-transparent rounded-full animate-spin"
+              style={{ borderColor: theme.colors.border, borderTopColor: theme.colors.brand }}
+            />
+            <p className="text-xs font-semibold opacity-60">Loading products...</p>
+          </div>
+        ) : paginatedProducts.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <Package size={36} className="opacity-20 mb-2" />
+            <p className="text-sm font-bold mb-1">No products found</p>
+            <p className="text-xs opacity-60 max-w-sm mb-4">Try adjusting your search criteria or add a new product.</p>
+            <button
+              onClick={openCreate}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm"
+              style={{ backgroundColor: theme.colors.brand }}
+            >
+              + Add Product
+            </button>
+          </div>
+        ) : viewMode === 'table' ? (
+          /* ================== INTERNAL SCROLLING TABLE ================== */
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto relative hide-scrollbar">
+            <table className="w-full text-left text-xs border-collapse">
+              {/* Sticky thead - stays pinned at top during row scroll */}
+              <thead 
+                className="sticky top-0 z-10 border-b text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-xs shadow-2xs"
+                style={{ 
+                  backgroundColor: theme.colors.surfaceSoft,
+                  borderColor: theme.colors.border,
+                  color: theme.colors.textMuted
+                }}
+              >
+                <tr>
+                  <th className="py-3 px-3.5 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={paginatedProducts.length > 0 && paginatedProducts.every(p => selectedIds.has(p.id))}
+                      onChange={toggleSelectAllCurrent}
+                      className="rounded cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-4 min-w-[240px]">Product</th>
+                  <th className="py-3 px-4 min-w-[120px]">Product Code</th>
+                  <th className="py-3 px-4 min-w-[150px]">Department / Brand</th>
+                  <th className="py-3 px-4 min-w-[120px]">Pricing</th>
+                  <th className="py-3 px-4 min-w-[110px]">Stock</th>
+                  <th className="py-3 px-4 text-center min-w-[90px]">Status</th>
+                  <th className="py-3 px-4 text-right min-w-[140px]">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: theme.colors.borderSoft }}>
+                {paginatedProducts.map(p => {
+                  const isSelected = selectedIds.has(p.id);
+                  const brandName = (p as any).brand?.name || brands.find(b => b.id === p.brandId)?.name || '—';
+                  const categoryName = (p as any).category?.name || categories.find(c => c.id === p.categoryId)?.name || '—';
+                  const stock = p.stockQuantity ?? 0;
+                  const primaryImg = p.images?.[0]?.imageUrl;
+
+                  return (
+                    <tr 
+                      key={p.id}
+                      className="transition-colors hover:bg-black/5"
+                      style={{
+                        backgroundColor: isSelected ? theme.colors.brandLight : 'transparent',
+                      }}
+                    >
+                      {/* Checkbox */}
+                      <td className="py-2.5 px-3.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(p.id)}
+                          className="rounded cursor-pointer"
+                        />
+                      </td>
+
+                      {/* Product Name & Image */}
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div 
+                            className="w-10 h-10 rounded-xl border shrink-0 overflow-hidden flex items-center justify-center p-1 bg-white"
+                            style={{ borderColor: theme.colors.border }}
+                          >
+                            {primaryImg ? (
+                              <img 
+                                src={primaryImg} 
+                                alt={p.name} 
+                                className="w-full h-full object-contain mix-blend-multiply" 
+                              />
+                            ) : (
+                              <Package size={16} className="opacity-30" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <span 
+                              onClick={() => openEdit(p)}
+                              className="font-bold hover:underline cursor-pointer line-clamp-1 text-xs block leading-snug"
+                              title={p.name}
+                            >
+                              {p.name}
+                            </span>
+                            <span className="text-[10px] opacity-60 truncate block mt-0.5">
+                              {p.shortDescription || categoryName}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Product Code / SKU */}
+                      <td className="py-2.5 px-4">
+                        <span 
+                          className="font-mono text-[10px] font-bold px-2 py-0.5 rounded border"
+                          style={{
+                            backgroundColor: theme.colors.surfaceSoft,
+                            borderColor: theme.colors.border,
+                            color: theme.colors.textMuted,
+                          }}
+                        >
+                          {p.sku || 'EMP-101'}
+                        </span>
+                      </td>
+
+                      {/* Category & Brand */}
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-xs truncate">{categoryName}</div>
+                        <div className="text-[10px] opacity-60 truncate mt-0.5">{brandName}</div>
+                      </td>
+
+                      {/* Pricing */}
+                      <td className="py-2.5 px-4">
+                        {p.sellingPrice ? (
+                          <div>
+                            <span className="font-bold text-xs block">
+                              ₹{p.sellingPrice.toLocaleString('en-IN')}
+                            </span>
+                            {p.mrp && p.mrp > p.sellingPrice && (
+                              <span className="text-[10px] opacity-50 line-through">
+                                ₹{p.mrp.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="opacity-40">—</span>
+                        )}
+                      </td>
+
+                      {/* Stock Level */}
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-1.5 font-semibold text-[11px]">
+                          <span className={`w-2 h-2 rounded-full ${
+                            stock > 5 ? 'bg-emerald-500' : stock > 0 ? 'bg-amber-500' : 'bg-rose-500'
+                          }`}></span>
+                          <span>{stock} units</span>
+                        </div>
+                      </td>
+
+                      {/* Status (Styled like Reference Image 2 pill!) */}
+                      <td className="py-2.5 px-4 text-center">
+                        <button
+                          onClick={() => handleToggleStatus(p)}
+                          className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                            p.status === 'ACTIVE'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-amber-100 text-amber-800 border border-amber-300'
+                          }`}
+                        >
+                          {p.status || 'ACTIVE'}
+                        </button>
+                      </td>
+
+                      {/* Actions (Styled like Reference Image 2!) */}
+                      <td className="py-2.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Quick View Button (Exactly like Image 2!) */}
+                          <button
+                            onClick={() => openEdit(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg border hover:bg-black/5 transition-colors cursor-pointer"
+                            style={{ 
+                              borderColor: theme.colors.border,
+                              color: theme.colors.text 
+                            }}
+                          >
+                            <span>Quick View</span>
+                            <span>&gt;</span>
+                          </button>
+
+                          {/* External link / view */}
+                          <Link
+                            to={`/products/${p.slug}`}
+                            target="_blank"
+                            className="p-1.5 rounded-lg border opacity-60 hover:opacity-100 hover:bg-black/5 transition-opacity"
+                            style={{ borderColor: theme.colors.border }}
+                            title="View on Storefront"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+
+                          {/* Delete */}
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            disabled={deleting === p.id}
+                            className="p-1.5 rounded-lg border text-rose-500 hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                            style={{ borderColor: theme.colors.border }}
+                            title="Delete"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          /* ================== INTERNAL SCROLLING GRID ================== */
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 hide-scrollbar">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              {paginatedProducts.map(p => {
+                const isSelected = selectedIds.has(p.id);
+                const brandName = (p as any).brand?.name || brands.find(b => b.id === p.brandId)?.name || '—';
+                const categoryName = (p as any).category?.name || categories.find(c => c.id === p.categoryId)?.name || '—';
+                const stock = p.stockQuantity ?? 0;
+                const primaryImg = p.images?.[0]?.imageUrl;
+
+                return (
+                  <div 
+                    key={p.id}
+                    className="border rounded-2xl overflow-hidden transition-all duration-200 hover:shadow-md flex flex-col group"
+                    style={{
+                      backgroundColor: theme.colors.surface,
+                      borderColor: isSelected ? theme.colors.brand : theme.colors.border,
+                      boxShadow: isSelected ? `0 0 0 2px ${theme.colors.brand}` : undefined,
+                    }}
+                  >
+                    {/* Square Image container with badges */}
+                    <div 
+                      className="relative aspect-square flex items-center justify-center p-4 border-b overflow-hidden"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                    >
+                      {primaryImg ? (
+                        <img 
+                          src={primaryImg} 
+                          alt={p.name} 
+                          className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200" 
+                        />
+                      ) : (
+                        <Package size={36} className="opacity-30" />
+                      )}
+
+                      <div className="absolute top-2 left-2 z-10">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(p.id)}
+                          className="rounded cursor-pointer w-4 h-4"
+                        />
+                      </div>
+
+                      <div className="absolute top-2 right-2 z-10 flex flex-col gap-1 items-end">
+                        <button
+                          onClick={() => handleToggleStatus(p)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
+                            p.status === 'ACTIVE'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-amber-600 text-white'
+                          }`}
+                        >
+                          {p.status || 'DRAFT'}
+                        </button>
+                      </div>
+
+                      <div className="absolute bottom-2 left-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-black/75 text-white">
+                          {stock} in stock
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Content */}
+                    <div className="p-3.5 flex flex-col flex-1">
+                      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1">
+                        <span className="truncate">{brandName}</span>
+                        <span className="font-mono">{p.sku || 'N/A'}</span>
+                      </div>
+
+                      <h3 
+                        onClick={() => openEdit(p)}
+                        className="font-bold text-xs leading-snug line-clamp-2 hover:underline cursor-pointer mb-2"
+                      >
+                        {p.name}
+                      </h3>
+
+                      <div className="text-[10px] opacity-60 flex items-center gap-1 mb-3">
+                        <Tag size={10} />
+                        <span className="truncate">{categoryName}</span>
+                      </div>
+
+                      <div className="mt-auto pt-2.5 border-t flex items-center justify-between" style={{ borderColor: theme.colors.borderSoft }}>
+                        <div>
+                          {p.sellingPrice ? (
+                            <span className="font-bold text-xs block">
+                              ₹{p.sellingPrice.toLocaleString('en-IN')}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] opacity-40">Price unset</span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => openEdit(p)}
+                            className="px-2 py-1 text-[11px] font-bold rounded-lg border hover:bg-black/5"
+                            style={{ borderColor: theme.colors.border }}
+                          >
+                            Quick View &gt;
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            disabled={deleting === p.id}
+                            className="p-1 rounded-lg border text-rose-500 hover:bg-rose-50"
+                            style={{ borderColor: theme.colors.border }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================== PINNED PAGINATION FOOTER ================== */}
+        <div 
+          className="h-12 px-4 border-t flex items-center justify-between shrink-0 text-xs"
+          style={{
+            backgroundColor: theme.colors.surfaceSoft,
+            borderColor: theme.colors.border,
+          }}
+        >
+          <div className="flex items-center gap-2 opacity-70">
+            <span>
+              Showing <strong style={{ color: theme.colors.text }}>{totalItems > 0 ? startIndex + 1 : 0}</strong> of <strong style={{ color: theme.colors.text }}>{totalItems}</strong> records | Page <strong style={{ color: theme.colors.text }}>{currentPage}</strong> of <strong style={{ color: theme.colors.text }}>{totalPages}</strong>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-2.5 py-1 rounded-lg border font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black/5 transition-all"
+              style={{ borderColor: theme.colors.border }}
+            >
+              Prev
+            </button>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-2.5 py-1 rounded-lg border font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black/5 transition-all"
+              style={{ borderColor: theme.colors.border }}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      {/* ================== PRODUCT MODAL ================== */}
       {showModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-4 lg:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full h-full sm:h-[95vh] sm:max-w-7xl bg-[var(--color-surface,#fff)] sm:rounded-[2rem] shadow-2xl flex flex-col overflow-hidden transform animate-in zoom-in-95 duration-200">
-            
-            {/* Editor Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 sm:px-8 py-4 sm:py-5 border-b border-[var(--color-border,#e2e8f0)] bg-white z-10">
-              <div className="flex items-center gap-4">
-                <button onClick={closeModal} className="sm:hidden p-2 -ml-2 text-slate-500 hover:text-slate-700">
-                  <X size={24} />
-                </button>
-                <div className="hidden sm:flex w-10 h-10 rounded-full bg-slate-100 items-center justify-center">
-                  <Package size={20} className="text-slate-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={closeModal} />
+          
+          <div 
+            className="relative rounded-2xl shadow-2xl border w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn"
+            style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+          >
+            {/* Modal Header */}
+            <div 
+              className="h-16 px-6 border-b flex items-center justify-between shrink-0"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <div className="flex items-center gap-3">
+                <div 
+                  className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shadow-xs"
+                  style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+                >
+                  <Package size={16} />
                 </div>
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-none">{editing ? 'Edit Product' : 'Create New Product'}</h2>
-                  <p className="text-slate-500 text-xs sm:text-sm mt-1">{editing ? `Editing SKU: ${form.sku || 'N/A'}` : 'Add a new product to your catalog'}</p>
+                  <h2 className="text-base font-extrabold leading-tight">
+                    {editing ? 'Edit Product Record' : 'Create New Product'}
+                  </h2>
+                  <p className="text-xs opacity-60">
+                    {editing ? `Record ID: ${editing.id}` : 'Fill in product specs, pricing, and media'}
+                  </p>
                 </div>
               </div>
-              <div className="flex items-center justify-end gap-3 w-full sm:w-auto">
-                <button onClick={closeModal} className="hidden sm:block px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Discard</button>
-                <button onClick={handleSave} disabled={saving} className="w-full sm:w-auto px-6 py-2.5 text-sm font-semibold bg-[var(--color-brand,#0f172a)] text-white hover:bg-[var(--color-brand,#0f172a)]/90 rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-2">
-                  {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Check size={16} />}
-                  {saving ? 'Saving...' : 'Save Product'}
-                </button>
-              </div>
+              <button 
+                onClick={closeModal}
+                className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/5"
+              >
+                <X size={18} />
+              </button>
             </div>
 
-            {/* Editor Body */}
-            <div className="flex flex-1 overflow-hidden flex-col lg:flex-row">
-              
-              {/* Left Panel (Top on Mobile): Media */}
-              <div className="w-full lg:w-[350px] xl:w-[450px] bg-slate-50/50 border-b lg:border-b-0 lg:border-r border-[var(--color-border,#e2e8f0)] flex flex-col p-6 lg:p-8 overflow-y-auto shrink-0">
-                <div className="mb-6 hidden lg:block">
-                  <h3 className="text-lg font-bold text-slate-900">Product Media</h3>
-                  <p className="text-sm text-slate-500 mt-1">Add primary images and thumbnails.</p>
+            {/* Modal Tabs */}
+            <div 
+              className="flex items-center px-6 border-b gap-2 shrink-0 overflow-x-auto hide-scrollbar"
+              style={{ borderColor: theme.colors.border }}
+            >
+              {(['general', 'pricing', 'media', 'merchandising', 'localization'] as const).map((tab, idx) => {
+                const labels = ['1. General Info', '2. Pricing & Stock', '3. Images & Media', '4. Showcase & Tags', '5. Localization'];
+                const isActive = modalTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => setModalTab(tab)}
+                    className="py-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap"
+                    style={{
+                      borderColor: isActive ? theme.colors.brand : 'transparent',
+                      color: isActive ? theme.colors.brand : theme.colors.textMuted,
+                    }}
+                  >
+                    {labels[idx]}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {modalTab === 'general' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">Product Name *</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        placeholder="e.g. 55-inch 4K Ultra HD Smart LED TV"
+                        value={form.name || ''}
+                        onChange={e => {
+                          set('name', e.target.value);
+                          if (!editing) set('slug', slugify(e.target.value));
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">URL Slug</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.slug || ''}
+                        onChange={e => set('slug', e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">SKU Code</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-mono font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        placeholder="e.g. TV-SAM-55-4K"
+                        value={form.sku || ''}
+                        onChange={e => set('sku', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">Category</label>
+                      <select
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none cursor-pointer"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.categoryId || ''}
+                        onChange={e => set('categoryId', e.target.value)}
+                      >
+                        <option value="">Select Category</option>
+                        {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">Brand</label>
+                      <select
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none cursor-pointer"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.brandId || ''}
+                        onChange={e => set('brandId', e.target.value)}
+                      >
+                        <option value="">Select Brand</option>
+                        {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold mb-1 opacity-80">Short Subtitle</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                      placeholder="e.g. 5 Years Wood Warranty"
+                      value={form.shortDescription || ''}
+                      onChange={e => set('shortDescription', e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold mb-1 opacity-80">Full Description</label>
+                    <textarea
+                      rows={4}
+                      className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                      value={form.description || ''}
+                      onChange={e => set('description', e.target.value)}
+                    />
+                  </div>
                 </div>
-                
-                <div className="w-full aspect-square bg-white border-2 border-dashed border-slate-300 rounded-3xl overflow-hidden flex flex-col items-center justify-center p-6 relative group transition-colors hover:border-slate-400 max-h-48 lg:max-h-none">
-                  {imageUrl ? (
-                    <img src={imageUrl} alt="Preview" className="w-full h-full object-contain" />
-                  ) : (
-                  <div className="text-center text-slate-400 flex flex-col items-center w-full">
-                      <ImageIcon size={32} className="mb-2 lg:mb-4 lg:w-12 lg:h-12 text-slate-300 mx-auto" />
-                      <p className="font-medium text-sm lg:text-base text-slate-600">No Image Provided</p>
-                      <label className="mt-4 px-4 py-2 bg-[var(--color-brand,#0f172a)] text-white text-sm rounded-lg cursor-pointer hover:bg-[var(--color-brand,#0f172a)]/90 transition-colors shadow-sm inline-block">
-                        Upload Image
-                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={saving} />
-                      </label>
+              )}
+
+              {modalTab === 'pricing' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">Selling Price (₹) *</label>
+                      <input
+                        type="number"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.sellingPrice ?? ''}
+                        onChange={e => set('sellingPrice', e.target.value ? Number(e.target.value) : undefined)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">MRP (₹)</label>
+                      <input
+                        type="number"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.mrp ?? ''}
+                        onChange={e => set('mrp', e.target.value ? Number(e.target.value) : undefined)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1 opacity-80">Stock Quantity</label>
+                      <input
+                        type="number"
+                        className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                        style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                        value={form.stockQuantity ?? 0}
+                        onChange={e => set('stockQuantity', Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {modalTab === 'media' && (
+                <div className="space-y-4">
+                  <label className="block text-xs font-bold mb-1 opacity-80">Image URL or Upload</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      className="flex-1 px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                      placeholder="https://..."
+                      value={imageUrl}
+                      onChange={e => setImageUrl(e.target.value)}
+                    />
+                    <label className="px-3 py-2 rounded-lg text-xs font-bold border cursor-pointer flex items-center gap-1.5" style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}>
+                      <Upload size={14} />
+                      <span>Upload</span>
+                      <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                    </label>
+                  </div>
+                  {imageUrl && (
+                    <div className="w-24 h-24 rounded-lg border p-1 bg-white overflow-hidden" style={{ borderColor: theme.colors.border }}>
+                      <img src={imageUrl} alt="" className="w-full h-full object-contain" />
                     </div>
                   )}
                 </div>
+              )}
 
-                <div className="mt-6 lg:mt-8 space-y-4">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Primary Image URL</label>
-                      {imageUrl && (
-                        <label className="text-xs font-semibold text-[var(--color-brand,#0f172a)] hover:underline cursor-pointer">
-                          Change Image
-                          <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={saving} />
-                        </label>
-                      )}
-                    </div>
-                    <input 
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 lg:py-3 text-sm focus:outline-none focus:border-[var(--color-brand,#0f172a)] focus:ring-1 focus:ring-[var(--color-brand,#0f172a)] transition-all shadow-sm"
-                      placeholder="https://example.com/image.png" 
-                      value={imageUrl} 
-                      onChange={e => setImageUrl(e.target.value)} 
-                    />
-                  </div>
-                  <div className="hidden lg:block bg-blue-50 text-blue-800 p-4 rounded-xl text-sm leading-relaxed border border-blue-100">
-                    <p className="font-semibold mb-1 flex items-center gap-2"><AlertCircle size={16}/> Media Tip</p>
-                    Use high-resolution images with a transparent or white background for best results on the storefront.
-                  </div>
+              {modalTab === 'merchandising' && (
+                <div className="space-y-3">
+                  <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" checked={form.featured || false} onChange={e => set('featured', e.target.checked)} />
+                    <span>Featured Showcase Item</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" checked={form.newArrival || false} onChange={e => set('newArrival', e.target.checked)} />
+                    <span>New Arrival Badge</span>
+                  </label>
                 </div>
-              </div>
+              )}
 
-              {/* Right Panel: Details */}
-              <div className="flex-1 overflow-y-auto bg-white p-6 lg:p-10">
-                <div className="max-w-3xl mx-auto space-y-12 lg:space-y-16 pb-20 lg:pb-12">
-                  
-                  {/* Section: Basic Info */}
-                  <section>
-                    <h3 className="text-lg lg:text-xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                      <span className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-lg bg-slate-100 text-slate-500 text-xs lg:text-sm">1</span>
-                      Basic Information
-                    </h3>
-                    <div className="space-y-6 lg:space-y-8 pl-10 lg:pl-11">
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Product Name *</label>
-                        <input 
-                          className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-lg lg:text-xl font-semibold text-slate-900 focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors placeholder:text-slate-300"
-                          placeholder="e.g. Sony WH-1000XM5 Wireless Headphones"
-                          value={form.name || ''} 
-                          onChange={e => { set('name', e.target.value); if (!editing) set('slug', slugify(e.target.value)); }} 
-                        />
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                        <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">URL Slug</label>
-                          <input 
-                            className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-sm font-mono text-slate-700 focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors"
-                            value={form.slug || ''} 
-                            onChange={e => set('slug', e.target.value)} 
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">SKU / Barcode</label>
-                          <input 
-                            className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-sm font-mono text-slate-700 focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors uppercase"
-                            placeholder="e.g. SNY-WH1000XM5-BLK"
-                            value={form.sku || ''} 
-                            onChange={e => set('sku', e.target.value)} 
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                        <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Category</label>
-                          <select 
-                            className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 cursor-pointer"
-                            value={form.categoryId || ''} onChange={e => set('categoryId', e.target.value)}>
-                            <option value="">Select category...</option>
-                            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Brand</label>
-                          <select 
-                            className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 cursor-pointer"
-                            value={form.brandId || ''} onChange={e => set('brandId', e.target.value)}>
-                            <option value="">Select brand...</option>
-                            {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  <hr className="border-slate-100" />
-
-                  {/* Section: Pricing */}
-                  <section>
-                    <h3 className="text-lg lg:text-xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                      <span className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-lg bg-slate-100 text-slate-500 text-xs lg:text-sm">2</span>
-                      Pricing & Value
-                    </h3>
-                    <div className="pl-10 lg:pl-11 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">MRP (₹)</label>
-                        <input 
-                          type="number" 
-                          className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-lg text-slate-900 focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors"
-                          placeholder="0.00"
-                          value={form.mrp || ''} 
-                          onChange={e => set('mrp', parseFloat(e.target.value) || undefined)} 
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Selling Price (₹)</label>
-                        <input 
-                          type="number" 
-                          className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-lg font-bold text-[var(--color-brand,#0f172a)] focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors"
-                          placeholder="0.00"
-                          value={form.sellingPrice || ''} 
-                          onChange={e => set('sellingPrice', parseFloat(e.target.value) || undefined)} 
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Offer Price (₹)</label>
-                        <input 
-                          type="number" 
-                          className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-lg text-amber-600 focus:outline-none focus:border-amber-500 transition-colors"
-                          placeholder="Optional"
-                          value={form.offerPrice || ''} 
-                          onChange={e => set('offerPrice', parseFloat(e.target.value) || undefined)} 
-                        />
-                      </div>
-                    </div>
-                  </section>
-
-                  <hr className="border-slate-100" />
-
-                  {/* Section: Inventory & Status */}
-                  <section>
-                    <h3 className="text-lg lg:text-xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                      <span className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-lg bg-slate-100 text-slate-500 text-xs lg:text-sm">3</span>
-                      Inventory & Display
-                    </h3>
-                    <div className="pl-10 lg:pl-11 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Status</label>
-                        <select 
-                          className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 cursor-pointer"
-                          value={form.status || 'DRAFT'} onChange={e => set('status', e.target.value)}>
-                          <option value="ACTIVE">Active - Visible</option>
-                          <option value="DRAFT">Draft - Hidden</option>
-                          <option value="ARCHIVED">Archived</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Availability</label>
-                        <select 
-                          className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 cursor-pointer"
-                          value={form.availability || 'IN_STOCK'} onChange={e => set('availability', e.target.value)}>
-                          <option value="IN_STOCK">In Stock</option>
-                          <option value="OUT_OF_STOCK">Out of Stock</option>
-                          <option value="COMING_SOON">Coming Soon</option>
-                          <option value="ON_REQUEST">On Request</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Price Display</label>
-                        <select 
-                          className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 cursor-pointer"
-                          value={form.priceDisplayMode || 'SHOW_PRICE'} onChange={e => set('priceDisplayMode', e.target.value)}>
-                          <option value="SHOW_PRICE">Show Price</option>
-                          <option value="CONTACT_FOR_PRICE">Contact for Price</option>
-                          <option value="CALL_US">Call Us</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="pl-10 lg:pl-11 mt-8">
-                       <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4 block">Product Highlights</label>
-                       <div className="flex flex-wrap items-center gap-4">
-                         {(['featured', 'newArrival', 'popular'] as const).map(flag => (
-                           <label key={flag} className={`flex items-center gap-2 px-4 py-3 rounded-xl border-2 cursor-pointer transition-all ${form[flag] ? 'border-[var(--color-brand,#0f172a)] bg-[var(--color-brand,#0f172a)]/5 text-[var(--color-brand,#0f172a)]' : 'border-slate-100 hover:border-slate-200 text-slate-600'}`}>
-                             <input type="checkbox" className="hidden" checked={!!form[flag]} onChange={e => set(flag, e.target.checked)} />
-                             <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${form[flag] ? 'bg-[var(--color-brand,#0f172a)] border-[var(--color-brand,#0f172a)] text-white' : 'border-slate-300'}`}>
-                               {form[flag] && <Check size={12} strokeWidth={3} />}
-                             </div>
-                             <span className="text-sm font-semibold">
-                               {flag === 'newArrival' ? 'New Arrival' : flag.charAt(0).toUpperCase() + flag.slice(1)}
-                             </span>
-                           </label>
-                         ))}
-                       </div>
-                    </div>
-                  </section>
-
-                  <hr className="border-slate-100" />
-
-                  {/* Section: Description & Extras */}
-                  <section>
-                    <h3 className="text-lg lg:text-xl font-bold text-slate-900 mb-6 flex items-center gap-3">
-                      <span className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-lg bg-slate-100 text-slate-500 text-xs lg:text-sm">4</span>
-                      Content & Specs
-                    </h3>
-                    <div className="space-y-6 lg:space-y-8 pl-10 lg:pl-11">
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Warranty Information</label>
-                        <input 
-                          className="w-full bg-transparent border-b-2 border-slate-200 py-2 text-sm text-slate-900 focus:outline-none focus:border-[var(--color-brand,#0f172a)] transition-colors"
-                          placeholder="e.g. 1 Year Manufacturer Warranty"
-                          value={form.warranty || ''} 
-                          onChange={e => set('warranty', e.target.value)} 
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Short Description</label>
-                        <textarea 
-                          rows={2} 
-                          className="w-full bg-slate-50 border-none rounded-xl px-4 py-3 text-sm text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 resize-none transition-shadow"
-                          placeholder="A brief summary for listings and SEO..."
-                          value={form.shortDescription || ''} 
-                          onChange={e => set('shortDescription', e.target.value)} 
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 block">Full Description</label>
-                        <textarea 
-                          rows={6} 
-                          className="w-full bg-slate-50 border-none rounded-2xl px-5 py-4 text-sm text-slate-700 focus:ring-2 focus:ring-[var(--color-brand,#0f172a)]/20 resize-none transition-shadow leading-relaxed"
-                          placeholder="Detailed product information, specifications, features, and marketing copy..."
-                          value={form.description || ''} 
-                          onChange={e => set('description', e.target.value)} 
-                        />
-                      </div>
-
-                      <LocalizedFieldsEditor
-                        fields={[
-                          { key: 'name', label: 'Product name' },
-                          { key: 'shortDescription', label: 'Short description', multiline: true },
-                          { key: 'description', label: 'Full description', multiline: true },
-                          { key: 'warranty', label: 'Warranty information' },
-                        ]}
-                        value={form.translations}
-                        onChange={value => set('translations', value)}
-                      />
-                    </div>
-                  </section>
-
-                </div>
-              </div>
+              {modalTab === 'localization' && (
+                <LocalizedFieldsEditor
+                  translations={form.translations || {}}
+                  onChange={t => set('translations', t)}
+                />
+              )}
             </div>
 
+            {/* Modal Footer */}
+            <div 
+              className="h-16 px-6 border-t flex items-center justify-between shrink-0"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
+              <button
+                type="button"
+                onClick={closeModal}
+                className="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100"
+              >
+                Cancel
+              </button>
+              
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving}
+                className="px-5 py-2 rounded-xl text-xs font-bold text-white shadow-sm disabled:opacity-50"
+                style={{ backgroundColor: theme.colors.brand }}
+              >
+                {saving ? 'Saving...' : editing ? 'Update Product' : 'Create Product'}
+              </button>
+            </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }

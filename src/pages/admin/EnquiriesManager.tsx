@@ -1,21 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search, MessageCircle, AlertCircle, CheckCircle, Phone, Mail,
   Package, Clock, ChevronDown, Calendar, User, FileText, Activity,
-  X, ShoppingBag, ExternalLink, Ticket
+  X, ShoppingBag, ExternalLink, Ticket, LayoutGrid, Table as TableIcon,
+  Download, RefreshCw, ChevronLeft, ChevronRight, MessageSquare, Trash2
 } from 'lucide-react';
 import { enquiriesApi } from '../../services/electronicsApi';
 import type { Enquiry } from '../../types/electronics';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 const STATUS_OPTIONS = ['NEW', 'CONTACTED', 'FOLLOW_UP', 'CONVERTED', 'CLOSED'];
 
 const statusStyles: Record<string, { bg: string, text: string, border: string }> = {
-  NEW: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-  CONTACTED: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-  FOLLOW_UP: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-  CONVERTED: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' },
-  CLOSED: { bg: 'bg-gray-50', text: 'text-gray-600', border: 'border-gray-200' },
+  NEW: { bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-300' },
+  CONTACTED: { bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-300' },
+  FOLLOW_UP: { bg: 'bg-purple-100', text: 'text-purple-800', border: 'border-purple-300' },
+  CONVERTED: { bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300' },
+  CLOSED: { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-300' },
 };
 
 function timeAgo(dateStr: string) {
@@ -28,34 +30,41 @@ function timeAgo(dateStr: string) {
 }
 
 function getEnquiryProductsInfo(e: Enquiry) {
-  if ((e as any).product?.name) {
+  if (e.product) {
     return {
       isToken: false,
       tokenCode: null,
-      title: (e as any).product.name,
-      items: [(e as any).product.name],
+      title: e.product.name,
+      items: [{ name: e.product.name, qty: 1 }],
     };
   }
-
-  if (e.message && e.message.includes('[PURCHASE TOKEN:')) {
-    const tokenMatch = e.message.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
-    const tokenCode = tokenMatch ? tokenMatch[1].trim() : null;
-
-    const itemsMatch = e.message.match(/Items:\s*\n([\s\S]+)$/);
-    const itemsList: string[] = [];
-    if (itemsMatch) {
-      const lines = itemsMatch[1].split('\n').map(l => l.trim()).filter(Boolean);
-      itemsList.push(...lines);
+  const msg = e.message || '';
+  const tokenMatch = msg.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
+  if (tokenMatch) {
+    const tokenCode = tokenMatch[1].trim();
+    const items: { name: string; qty: number }[] = [];
+    const lines = msg.split('\n');
+    let readingItems = false;
+    for (const line of lines) {
+      if (line.includes('Items:')) {
+        readingItems = true;
+        continue;
+      }
+      if (readingItems) {
+        if (line.trim().startsWith('- ')) {
+          items.push({ name: line.trim().substring(2), qty: 1 });
+        } else if (line.includes('Total:')) {
+          break;
+        }
+      }
     }
-
     return {
       isToken: true,
       tokenCode,
-      title: itemsList.length > 0 ? itemsList[0] : `Showroom Cart Order (${tokenCode})`,
-      items: itemsList,
+      title: items.length > 0 ? items[0].name : 'Showroom Order',
+      items,
     };
   }
-
   return {
     isToken: false,
     tokenCode: null,
@@ -65,15 +74,22 @@ function getEnquiryProductsInfo(e: Enquiry) {
 }
 
 export default function EnquiriesManager() {
+  const { theme, mode } = useAdminTheme();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  
+  // Detail Drawer / Modal
   const [selected, setSelected] = useState<Enquiry | null>(null);
   const [notes, setNotes] = useState('');
   const [savingStatus, setSavingStatus] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => { load(); }, []);
 
@@ -92,479 +108,632 @@ export default function EnquiriesManager() {
   const openDetail = (e: Enquiry) => {
     setSelected(e);
     setNotes(e.notes || '');
-    setIsDrawerOpen(true);
   };
 
-  const closeDrawer = () => {
-    setIsDrawerOpen(false);
-    setTimeout(() => setSelected(null), 300);
+  const closeDetail = () => {
+    setSelected(null);
   };
 
-  const updateEnquiry = async (id: string, updates: Partial<Enquiry>) => {
+  const updateStatus = async (id: string, status: any) => {
     setSavingStatus(true);
-    const res = await enquiriesApi.update(id, updates);
+    const res = await enquiriesApi.updateStatus(id, status);
     if (res.success) {
-      showToast('success', 'Enquiry updated successfully');
-      load();
+      setEnquiries(prev => prev.map(e => e.id === id ? { ...e, status } : e));
       if (selected?.id === id) {
-        setSelected(prev => prev ? { ...prev, ...updates } : null);
+        setSelected(prev => prev ? { ...prev, status } : null);
       }
+      showToast('success', `Status updated to ${status}`);
     } else {
-      showToast('error', res.error || 'Update failed');
+      showToast('error', res.error || 'Failed to update');
     }
     setSavingStatus(false);
   };
 
-  const filtered = enquiries.filter(e => {
-    const matchSearch = !search || 
-      e.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      (e.customerPhone || '').includes(search) ||
-      (e.customerEmail || '').toLowerCase().includes(search.toLowerCase());
-    const matchStatus = !filterStatus || e.status === filterStatus;
-    return matchSearch && matchStatus;
-  });
+  const saveNotes = async () => {
+    if (!selected) return;
+    setSavingStatus(true);
+    const res = await enquiriesApi.update(selected.id, { notes });
+    if (res.success) {
+      setEnquiries(prev => prev.map(e => e.id === selected.id ? { ...e, notes } : e));
+      setSelected(prev => prev ? { ...prev, notes } : null);
+      showToast('success', 'Notes saved successfully');
+    } else {
+      showToast('error', res.error || 'Failed to save notes');
+    }
+    setSavingStatus(false);
+  };
 
-  const counts = STATUS_OPTIONS.reduce((acc, s) => {
-    acc[s] = enquiries.filter(e => e.status === s).length;
-    return acc;
-  }, {} as Record<string, number>);
+  const filtered = useMemo(() => {
+    return enquiries.filter(e => {
+      const matchSearch = !search ||
+        e.customerName.toLowerCase().includes(search.toLowerCase()) ||
+        (e.customerPhone || '').includes(search) ||
+        (e.customerEmail || '').toLowerCase().includes(search.toLowerCase()) ||
+        (e.message || '').toLowerCase().includes(search.toLowerCase());
+      const matchStatus = !filterStatus || e.status === filterStatus;
+      return matchSearch && matchStatus;
+    });
+  }, [enquiries, search, filterStatus]);
+
+  // Counts for top bar
+  const counts = useMemo(() => {
+    return STATUS_OPTIONS.reduce((acc, s) => {
+      acc[s] = enquiries.filter(e => e.status === s).length;
+      return acc;
+    }, {} as Record<string, number>);
+  }, [enquiries]);
+
+  // Pagination calculation
+  const totalItems = filtered.length;
+  const totalPages = Math.ceil(totalItems / pageSize) || 1;
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedEnquiries = filtered.slice(startIndex, startIndex + pageSize);
+
+  // Export CSV
+  const handleExportCSV = () => {
+    const headers = ['Customer Name', 'Phone', 'Email', 'Status', 'Message', 'Created At'];
+    const rows = filtered.map(e => [
+      `"${e.customerName.replace(/"/g, '""')}"`,
+      e.customerPhone || '',
+      e.customerEmail || '',
+      e.status,
+      `"${(e.message || '').replace(/"/g, '""')}"`,
+      e.createdAt
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `shivam_enquiries_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('success', 'Exported enquiries to CSV');
+  };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--color-bg, #f3f4f6)' }}>
+    <div className="flex-1 min-h-0 overflow-hidden flex flex-col p-4 sm:p-6 space-y-3.5">
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed bottom-4 right-4 z-[200] flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all transform translate-y-0 ${toast.type === 'success' ? 'bg-white border-green-200 text-green-800' : 'bg-white border-red-200 text-red-800'}`}>
-          {toast.type === 'success' ? <CheckCircle size={18} className="text-green-500" /> : <AlertCircle size={18} className="text-red-500" />}
-          {toast.msg}
+        <div className="fixed top-6 right-6 z-[200] animate-fadeIn flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-semibold bg-slate-900 text-white border border-slate-700">
+          {toast.type === 'success' ? <CheckCircle size={16} className="text-emerald-400" /> : <AlertCircle size={16} className="text-rose-400" />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-          <div>
-            <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brand, #111827)' }}>CRM Pipeline</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage and track your customer enquiries</p>
+      {/* ================== FIXED TOP HEADER ================== */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg">💬</span>
+            <h1 
+              className="text-xl sm:text-2xl font-extrabold tracking-tight"
+              style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit' }}
+            >
+              CRM Pipeline
+            </h1>
+            <span 
+              className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
+              style={{ 
+                backgroundColor: theme.colors.brandLight, 
+                color: theme.colors.brand,
+                borderColor: theme.colors.border
+              }}
+            >
+              {enquiries.length} Inquiries
+            </span>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                className="w-full md:w-64 pl-10 pr-4 py-2 border rounded-lg text-sm shadow-sm focus:ring-2 focus:ring-[var(--color-brand)] focus:border-transparent transition-all outline-none"
-                style={{ backgroundColor: 'var(--color-surface, #ffffff)', borderColor: 'var(--color-border, #e5e7eb)' }}
-                placeholder="Search customers..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
+          <p className="text-xs font-medium opacity-65 mt-0.5">
+            Manage customer showroom enquiries, callback requests, and order reservations.
+          </p>
         </div>
 
-        {/* Status Metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
-          <div 
-            onClick={() => setFilterStatus('')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all ${!filterStatus ? 'ring-2 ring-[var(--color-brand)] shadow-md' : 'hover:shadow-md'}`}
-            style={{ backgroundColor: 'var(--color-surface, #ffffff)', borderColor: 'var(--color-border, #e5e7eb)' }}
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border hover:opacity-80 transition-all cursor-pointer shadow-2xs"
+            style={{ 
+              backgroundColor: theme.colors.surface, 
+              borderColor: theme.colors.border,
+              color: theme.colors.text 
+            }}
           >
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</p>
-            <p className="text-2xl font-bold mt-1" style={{ color: 'var(--color-brand, #111827)' }}>{enquiries.length}</p>
-          </div>
-          {STATUS_OPTIONS.map(s => {
-            const style = statusStyles[s];
-            return (
-              <div
-                key={s}
-                onClick={() => setFilterStatus(s === filterStatus ? '' : s)}
-                className={`p-4 rounded-xl border cursor-pointer transition-all ${filterStatus === s ? 'ring-2 ring-[var(--color-brand)] shadow-md' : 'hover:shadow-md'}`}
-                style={{ backgroundColor: 'var(--color-surface, #ffffff)', borderColor: 'var(--color-border, #e5e7eb)' }}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{s.replace('_', ' ')}</p>
-                  <div className={`w-2 h-2 rounded-full ${style.bg.replace('bg-', 'bg-').replace('50', '400')}`}></div>
-                </div>
-                <p className="text-2xl font-bold mt-1" style={{ color: 'var(--color-brand, #111827)' }}>{counts[s] || 0}</p>
-              </div>
-            );
-          })}
-        </div>
+            <Download size={14} />
+            <span>Export CSV</span>
+          </button>
 
-        {/* Data List */}
-        <div className="rounded-xl border overflow-hidden shadow-sm" style={{ backgroundColor: 'var(--color-surface, #ffffff)', borderColor: 'var(--color-border, #e5e7eb)' }}>
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-24 text-gray-400">
-              <Activity className="animate-spin mb-4" size={32} />
-              <p className="text-sm font-medium">Loading enquiries...</p>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center">
-              <div className="bg-gray-50 p-4 rounded-full mb-4">
-                <MessageCircle size={32} className="text-gray-400" />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-1">No enquiries found</h3>
-              <p className="text-sm text-gray-500 max-w-sm">We couldn't find any enquiries matching your current search and filter criteria.</p>
-              {(search || filterStatus) && (
-                <button 
-                  onClick={() => { setSearch(''); setFilterStatus(''); }}
-                  className="mt-4 text-sm font-medium"
-                  style={{ color: 'var(--color-brand, #4f46e5)' }}
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b text-xs uppercase tracking-wider text-gray-500 bg-gray-50/50" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                    <th className="px-6 py-4 font-medium">Customer</th>
-                    <th className="px-6 py-4 font-medium">Contact</th>
-                    <th className="px-6 py-4 font-medium">Product / Message</th>
-                    <th className="px-6 py-4 font-medium">Status</th>
-                    <th className="px-6 py-4 font-medium text-right">Received</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                  {filtered.map(e => {
-                    const statusStyle = statusStyles[e.status || 'NEW'];
-                    return (
-                      <tr 
-                        key={e.id} 
-                        onClick={() => openDetail(e)}
-                        className="group hover:bg-gray-50/50 cursor-pointer transition-colors"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm" style={{ backgroundColor: 'var(--color-brand, #4f46e5)', color: 'white' }}>
-                              {e.customerName.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium text-gray-900 group-hover:text-[var(--color-brand)] transition-colors">{e.customerName}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                              <Phone size={14} className="text-gray-400" />
-                              <span>{e.customerPhone}</span>
-                            </div>
-                            {e.customerEmail && (
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Mail size={14} className="text-gray-400" />
-                                <span>{e.customerEmail}</span>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 max-w-sm">
-                          {(() => {
-                            const info = getEnquiryProductsInfo(e);
-                            if (info.isToken) {
-                              return (
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-black bg-slate-900 text-amber-300">
-                                      {info.tokenCode}
-                                    </span>
-                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                      Cart Order ({info.items.length} items)
-                                    </span>
-                                  </div>
-                                  <p className="text-xs font-bold text-slate-900 line-clamp-1">
-                                    {info.title}
-                                  </p>
-                                  {info.items.length > 1 && (
-                                    <p className="text-[11px] text-slate-500 font-medium">
-                                      + {info.items.length - 1} more items in order
-                                    </p>
-                                  )}
-                                </div>
-                              );
-                            }
-                            if ((e as any).product?.name) {
-                              return (
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                                    <Package size={14} className="text-indigo-600" />
-                                    <span className="truncate">{(e as any).product.name}</span>
-                                  </div>
-                                  {e.message && (
-                                    <p className="text-xs text-slate-500 truncate">{e.message}</p>
-                                  )}
-                                </div>
-                              );
-                            }
-                            return (
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                                  <Package size={14} className="text-slate-400" />
-                                  <span>General Showroom Enquiry</span>
-                                </div>
-                                {e.message && (
-                                  <p className="text-xs text-slate-500 truncate">{e.message}</p>
-                                )}
-                              </div>
-                            );
-                          })()}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}>
-                            {(e.status || 'NEW').replace('_', ' ')}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="text-sm text-gray-900">{new Date(e.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
-                          <div className="text-xs text-gray-500 mt-1">{timeAgo(e.createdAt)}</div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <button
+            onClick={load}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border hover:opacity-80 transition-all cursor-pointer shadow-2xs"
+            style={{ 
+              backgroundColor: theme.colors.surface, 
+              borderColor: theme.colors.border,
+              color: theme.colors.text 
+            }}
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
-      {/* Side Drawer Backdrop */}
-      {isDrawerOpen && (
-        <div 
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity"
-          onClick={closeDrawer}
-        />
-      )}
+      {/* ================== MINI STATUS METRICS (Like Reference Image 2!) ================== */}
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-2 shrink-0">
+        <button 
+          onClick={() => { setFilterStatus(''); setCurrentPage(1); }}
+          className={`border rounded-xl p-2.5 text-left transition-all cursor-pointer ${
+            !filterStatus ? 'ring-2 shadow-xs' : 'opacity-85 hover:opacity-100'
+          }`}
+          style={{ 
+            backgroundColor: theme.colors.surface, 
+            borderColor: !filterStatus ? theme.colors.brand : theme.colors.border 
+          }}
+        >
+          <span className="text-[10px] font-bold uppercase tracking-wider opacity-60 block">Total</span>
+          <span className="text-lg font-extrabold leading-tight block">{enquiries.length}</span>
+        </button>
 
-      {/* Side Drawer */}
+        {STATUS_OPTIONS.map(s => {
+          const isSelected = filterStatus === s;
+          const count = counts[s] || 0;
+          return (
+            <button
+              key={s}
+              onClick={() => { setFilterStatus(s); setCurrentPage(1); }}
+              className={`border rounded-xl p-2.5 text-left transition-all cursor-pointer ${
+                isSelected ? 'ring-2 shadow-xs' : 'opacity-85 hover:opacity-100'
+              }`}
+              style={{ 
+                backgroundColor: theme.colors.surface, 
+                borderColor: isSelected ? theme.colors.brand : theme.colors.border 
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider opacity-60 block">{s}</span>
+                {s === 'NEW' && count > 0 && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                )}
+              </div>
+              <span className="text-lg font-extrabold leading-tight block">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ================== FIXED FILTER TOOLBAR ================== */}
       <div 
-        className={`fixed inset-y-0 right-0 max-w-md w-full shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
-        style={{ backgroundColor: 'var(--color-surface, #ffffff)', borderLeft: '1px solid var(--color-border, #e5e7eb)' }}
+        className="border rounded-2xl p-2.5 sm:p-3 shadow-2xs shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5"
+        style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
       >
-        {selected && (
-          <>
-            {/* Drawer Header */}
-            <div className="px-6 py-4 border-b flex items-center justify-between bg-gray-50/50" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
+        <div className="relative flex-1 max-w-md">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
+          <input
+            type="text"
+            className="w-full pl-9 pr-8 py-2 rounded-full text-xs font-medium border outline-none"
+            style={{
+              backgroundColor: theme.colors.surfaceSoft,
+              borderColor: theme.colors.border,
+              color: theme.colors.text,
+            }}
+            placeholder="Live search by customer name, phone, message or token..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+          />
+          {search && (
+            <button 
+              onClick={() => setSearch('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        {/* View mode toggle */}
+        <div 
+          className="flex items-center p-0.5 rounded-full border shrink-0"
+          style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+        >
+          <button
+            onClick={() => setViewMode('table')}
+            title="Table View"
+            className={`p-1.5 rounded-full transition-all ${
+              viewMode === 'table' ? 'shadow-2xs font-bold' : 'opacity-50 hover:opacity-100'
+            }`}
+            style={{
+              backgroundColor: viewMode === 'table' ? theme.colors.brand : 'transparent',
+              color: viewMode === 'table' ? theme.colors.brandText : theme.colors.text,
+            }}
+          >
+            <TableIcon size={14} />
+          </button>
+          <button
+            onClick={() => setViewMode('grid')}
+            title="Grid View"
+            className={`p-1.5 rounded-full transition-all ${
+              viewMode === 'grid' ? 'shadow-2xs font-bold' : 'opacity-50 hover:opacity-100'
+            }`}
+            style={{
+              backgroundColor: viewMode === 'grid' ? theme.colors.brand : 'transparent',
+              color: viewMode === 'grid' ? theme.colors.brandText : theme.colors.text,
+            }}
+          >
+            <LayoutGrid size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* ================== FIXED-HEIGHT SCROLLABLE CONTAINER ================== */}
+      <div 
+        className="flex-1 min-h-0 border rounded-2xl overflow-hidden flex flex-col shadow-xs"
+        style={{
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+        }}
+      >
+        {loading ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3">
+            <div 
+              className="w-8 h-8 border-3 border-t-transparent rounded-full animate-spin"
+              style={{ borderColor: theme.colors.border, borderTopColor: theme.colors.brand }}
+            />
+            <p className="text-xs font-semibold opacity-60">Loading CRM enquiries...</p>
+          </div>
+        ) : paginatedEnquiries.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <MessageCircle size={36} className="opacity-20 mb-2" />
+            <p className="text-sm font-bold mb-1">No enquiries matching filter</p>
+            <p className="text-xs opacity-60 max-w-sm">Adjust your filter criteria or search keyword.</p>
+          </div>
+        ) : viewMode === 'table' ? (
+          /* ================== INTERNAL SCROLLING TABLE ================== */
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto relative hide-scrollbar">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead 
+                className="sticky top-0 z-10 border-b text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-xs shadow-2xs"
+                style={{ 
+                  backgroundColor: theme.colors.surfaceSoft,
+                  borderColor: theme.colors.border,
+                  color: theme.colors.textMuted
+                }}
+              >
+                <tr>
+                  <th className="py-3 px-4 min-w-[160px]">Customer</th>
+                  <th className="py-3 px-4 min-w-[180px]">Contact</th>
+                  <th className="py-3 px-4 min-w-[280px]">Product / Message</th>
+                  <th className="py-3 px-4 text-center min-w-[100px]">Status</th>
+                  <th className="py-3 px-4 min-w-[110px]">Received</th>
+                  <th className="py-3 px-4 text-right min-w-[110px]">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: theme.colors.borderSoft }}>
+                {paginatedEnquiries.map(e => {
+                  const info = getEnquiryProductsInfo(e);
+                  const style = statusStyles[e.status] || statusStyles.NEW;
+
+                  return (
+                    <tr 
+                      key={e.id}
+                      onClick={() => openDetail(e)}
+                      className="transition-colors hover:bg-black/5 cursor-pointer"
+                    >
+                      {/* Customer */}
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <div 
+                            className="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}
+                          >
+                            {e.customerName.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="font-bold text-xs truncate">{e.customerName}</span>
+                        </div>
+                      </td>
+
+                      {/* Contact */}
+                      <td className="py-2.5 px-4">
+                        {e.customerPhone && (
+                          <div className="text-xs flex items-center gap-1">
+                            <Phone size={11} className="opacity-40" />
+                            <span>{e.customerPhone}</span>
+                          </div>
+                        )}
+                        {e.customerEmail && (
+                          <div className="text-[10px] opacity-60 truncate mt-0.5 flex items-center gap-1">
+                            <Mail size={10} className="opacity-40" />
+                            <span>{e.customerEmail}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Product / Message */}
+                      <td className="py-2.5 px-4">
+                        {info.isToken && info.tokenCode && (
+                          <div className="flex items-center gap-1.5 mb-1">
+                            <span className="px-1.5 py-0.2 rounded font-mono font-bold text-[9px] bg-black text-amber-300">
+                              {info.tokenCode}
+                            </span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              Cart Order ({info.items.length} items)
+                            </span>
+                          </div>
+                        )}
+                        <p className="line-clamp-1 font-medium text-xs opacity-85">
+                          {e.message || info.title}
+                        </p>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-2.5 px-4 text-center">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${style.bg} ${style.text} ${style.border}`}>
+                          {e.status}
+                        </span>
+                      </td>
+
+                      {/* Received */}
+                      <td className="py-2.5 px-4">
+                        <div className="text-xs font-semibold">
+                          {new Date(e.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
+                        </div>
+                        <div className="text-[10px] opacity-50">{timeAgo(e.createdAt)}</div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-2.5 px-4 text-right" onClick={ev => ev.stopPropagation()}>
+                        <button
+                          onClick={() => openDetail(e)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg border hover:bg-black/5 cursor-pointer"
+                          style={{ borderColor: theme.colors.border }}
+                        >
+                          <span>Quick View</span>
+                          <span>&gt;</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          /* ================== INTERNAL SCROLLING GRID ================== */
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 hide-scrollbar">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5">
+              {paginatedEnquiries.map(e => {
+                const info = getEnquiryProductsInfo(e);
+                const style = statusStyles[e.status] || statusStyles.NEW;
+
+                return (
+                  <div 
+                    key={e.id}
+                    onClick={() => openDetail(e)}
+                    className="border rounded-2xl p-4 transition-all duration-200 hover:shadow-md flex flex-col justify-between cursor-pointer group"
+                    style={{
+                      backgroundColor: theme.colors.surface,
+                      borderColor: theme.colors.border,
+                    }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div 
+                            className="w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}
+                          >
+                            {e.customerName.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="font-bold text-xs truncate">{e.customerName}</span>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider ${style.bg} ${style.text}`}>
+                          {e.status}
+                        </span>
+                      </div>
+
+                      {info.isToken && info.tokenCode && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <span className="px-1.5 py-0.2 rounded font-mono font-bold text-[9px] bg-black text-amber-300">
+                            {info.tokenCode}
+                          </span>
+                          <span className="text-[10px] opacity-60">Cart Order</span>
+                        </div>
+                      )}
+
+                      <p className="text-xs opacity-75 line-clamp-3 mb-3 leading-relaxed">
+                        {e.message || 'Customer requested contact.'}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t flex items-center justify-between text-[10px] opacity-60" style={{ borderColor: theme.colors.borderSoft }}>
+                      <span>{timeAgo(e.createdAt)}</span>
+                      <button
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          openDetail(e);
+                        }}
+                        className="px-2 py-1 text-[11px] font-bold rounded-lg border hover:bg-black/5"
+                        style={{ borderColor: theme.colors.border }}
+                      >
+                        Quick View &gt;
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================== PINNED PAGINATION FOOTER ================== */}
+        <div 
+          className="h-12 px-4 border-t flex items-center justify-between shrink-0 text-xs"
+          style={{
+            backgroundColor: theme.colors.surfaceSoft,
+            borderColor: theme.colors.border,
+          }}
+        >
+          <div className="flex items-center gap-2 opacity-70">
+            <span>
+              Showing <strong style={{ color: theme.colors.text }}>{totalItems > 0 ? startIndex + 1 : 0}</strong> of <strong style={{ color: theme.colors.text }}>{totalItems}</strong> records | Page <strong style={{ color: theme.colors.text }}>{currentPage}</strong> of <strong style={{ color: theme.colors.text }}>{totalPages}</strong>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-2.5 py-1 rounded-lg border font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black/5 transition-all"
+              style={{ borderColor: theme.colors.border }}
+            >
+              Prev
+            </button>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-2.5 py-1 rounded-lg border font-bold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black/5 transition-all"
+              style={{ borderColor: theme.colors.border }}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      {/* ================== ENQUIRY DETAILS MODAL ================== */}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={closeDetail} />
+          
+          <div 
+            className="relative rounded-2xl shadow-2xl border w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn"
+            style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+          >
+            {/* Modal Header */}
+            <div 
+              className="h-16 px-6 border-b flex items-center justify-between shrink-0"
+              style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+            >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-sm" style={{ backgroundColor: 'var(--color-brand, #4f46e5)', color: 'white' }}>
+                <div 
+                  className="w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}
+                >
                   {selected.customerName.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">{selected.customerName}</h2>
-                  <p className="text-xs text-gray-500 flex items-center gap-1">
-                    <Clock size={12} /> Enquiry received {timeAgo(selected.createdAt)}
-                  </p>
+                  <h2 className="text-base font-extrabold leading-tight">{selected.customerName}</h2>
+                  <p className="text-xs opacity-60">Submitted {timeAgo(selected.createdAt)}</p>
                 </div>
               </div>
               <button 
-                onClick={closeDrawer}
-                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+                onClick={closeDetail}
+                className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/5"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* Drawer Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-8">
-              
-              {/* Status Manager */}
-              <div className="bg-gray-50 rounded-xl p-5 border" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Activity size={14} /> Pipeline Status
-                </h3>
-                <div className="relative">
-                  <select
-                    className="w-full appearance-none bg-white border rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-[var(--color-brand)] focus:border-transparent outline-none transition-all shadow-sm"
-                    style={{ borderColor: 'var(--color-border, #e5e7eb)', color: 'var(--color-brand, #111827)' }}
-                    value={selected.status || 'NEW'}
-                    onChange={e => updateEnquiry(selected.id, { status: e.target.value as Enquiry['status'] })}
-                    disabled={savingStatus}
-                  >
-                    {STATUS_OPTIONS.map(s => (
-                      <option key={s} value={s}>{s.replace('_', ' ')}</option>
-                    ))}
-                  </select>
-                  <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {/* Contact info card */}
+              <div 
+                className="p-4 rounded-xl border flex items-center justify-between gap-4"
+                style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+              >
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1">Contact Details</div>
+                  <div className="text-xs font-bold">{selected.customerPhone || 'No phone'}</div>
+                  <div className="text-xs opacity-70">{selected.customerEmail || 'No email'}</div>
                 </div>
-              </div>
 
-              {/* Contact Information */}
-              <div>
-                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <User size={14} /> Contact Details
-                </h3>
-                <div className="space-y-3">
-                  <a href={`tel:${selected.customerPhone}`} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-gray-50 transition-colors group" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                    <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 group-hover:bg-blue-100 transition-colors">
-                      <Phone size={14} />
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">Phone Number</p>
-                      <p className="text-sm font-medium text-gray-900">{selected.customerPhone}</p>
-                    </div>
-                  </a>
-                  {selected.customerEmail && (
-                    <a href={`mailto:${selected.customerEmail}`} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-gray-50 transition-colors group" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                      <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 group-hover:bg-amber-100 transition-colors">
-                        <Mail size={14} />
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Email Address</p>
-                        <p className="text-sm font-medium text-gray-900">{selected.customerEmail}</p>
-                      </div>
+                {selected.customerPhone && (
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`https://wa.me/${selected.customerPhone.replace(/[^0-9]/g, '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-1.5"
+                    >
+                      <MessageSquare size={13} />
+                      <span>WhatsApp</span>
                     </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Enquiry Content */}
-              <div>
-                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <FileText size={14} /> Enquiry Details &amp; Ordered Products
-                </h3>
-                {(() => {
-                  const info = getEnquiryProductsInfo(selected);
-                  if (info.isToken) {
-                    return (
-                      <div className="space-y-4">
-                        {/* Token Banner */}
-                        <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-4 shadow-sm border border-indigo-900/40">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-300">
-                              <Ticket size={14} /> {info.tokenCode}
-                            </span>
-                            <Link
-                              to="/admin/orders"
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-200 hover:text-white underline underline-offset-2"
-                            >
-                              Open in Orders Manager <ExternalLink size={12} />
-                            </Link>
-                          </div>
-                          <p className="text-xs text-indigo-200">
-                            Showroom Price Lock &amp; Cart Reservation
-                          </p>
-                        </div>
-
-                        {/* Ordered Products List */}
-                        <div className="bg-white border rounded-2xl overflow-hidden p-4 space-y-3" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                          <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                              <ShoppingBag size={14} className="text-indigo-600" />
-                              <span>Ordered Products ({info.items.length})</span>
-                            </div>
-                            <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
-                              Cart Order
-                            </span>
-                          </div>
-                          <div className="divide-y divide-slate-100">
-                            {info.items.map((itemText, idx) => (
-                              <div key={idx} className="py-2.5 flex items-start gap-2.5">
-                                <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
-                                  {idx + 1}
-                                </div>
-                                <div className="text-xs font-semibold text-slate-800 leading-relaxed">
-                                  {itemText}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Full Customer Order Message */}
-                        {selected.message && (
-                          <div className="bg-slate-50 border rounded-2xl p-4 text-xs text-slate-700" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-                              Raw Order Notes &amp; Fulfillment Info
-                            </p>
-                            <p className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-600">
-                              {selected.message}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  // Non-token standard enquiry
-                  return (
-                    <div className="bg-white border rounded-xl overflow-hidden" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                      {/* Product */}
-                      <div className="p-4 border-b bg-gray-50/50 flex gap-3" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                        <Package size={18} className="text-indigo-600 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1">Interested Product</p>
-                          <p className="text-sm font-bold text-gray-900">
-                            {(selected as any).product?.name || 'General Showroom Enquiry'}
-                          </p>
-                        </div>
-                      </div>
-                      {/* Message */}
-                      {selected.message && (
-                        <div className="p-4 flex gap-3">
-                          <MessageCircle size={18} className="text-gray-400 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-xs text-gray-500 mb-1">Customer Message</p>
-                            <p className="text-sm text-gray-700 whitespace-pre-wrap">{selected.message}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Timeline */}
-              <div>
-                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <Calendar size={14} /> Timeline
-                </h3>
-                <div className="relative pl-4 border-l-2 ml-2 space-y-4" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                  <div className="relative">
-                    <div className="absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 bg-white" style={{ borderColor: 'var(--color-brand, #4f46e5)' }}></div>
-                    <p className="text-sm font-medium text-gray-900">Enquiry Received</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{new Date(selected.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                    <a
+                      href={`tel:${selected.customerPhone}`}
+                      className="p-2 rounded-lg border hover:bg-black/5"
+                      style={{ borderColor: theme.colors.border }}
+                      title="Call customer"
+                    >
+                      <Phone size={14} />
+                    </a>
                   </div>
-                  {selected.updatedAt && selected.updatedAt !== selected.createdAt && (
-                    <div className="relative">
-                      <div className="absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 bg-white border-gray-300"></div>
-                      <p className="text-sm font-medium text-gray-900">Last Updated</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{new Date(selected.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-                    </div>
-                  )}
+                )}
+              </div>
+
+              {/* Message */}
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1">Customer Inquiry Message</div>
+                <div 
+                  className="p-4 rounded-xl border text-xs leading-relaxed whitespace-pre-wrap font-medium"
+                  style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                >
+                  {selected.message || 'No message provided.'}
                 </div>
               </div>
 
-            </div>
+              {/* Status Selector */}
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1.5">Change Pipeline Status</div>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                  {STATUS_OPTIONS.map(s => {
+                    const isCurrent = selected.status === s;
+                    return (
+                      <button
+                        key={s}
+                        onClick={() => updateStatus(selected.id, s)}
+                        disabled={savingStatus}
+                        className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                          isCurrent ? 'shadow-xs font-extrabold' : 'opacity-60 hover:opacity-100'
+                        }`}
+                        style={{
+                          backgroundColor: isCurrent ? theme.colors.brand : theme.colors.surfaceSoft,
+                          color: isCurrent ? theme.colors.brandText : theme.colors.text,
+                          borderColor: isCurrent ? theme.colors.brand : theme.colors.border,
+                        }}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {/* Drawer Footer (Notes) */}
-            <div className="p-4 border-t bg-gray-50" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">
-                Internal Notes & Follow-up
-              </label>
-              <textarea
-                rows={3}
-                className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[var(--color-brand)] focus:border-transparent outline-none resize-none shadow-sm mb-3"
-                style={{ borderColor: 'var(--color-border, #e5e7eb)' }}
-                placeholder="Add private notes or next steps here..."
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-              />
-              <button
-                onClick={() => updateEnquiry(selected.id, { notes })}
-                disabled={savingStatus || notes === selected.notes}
-                className="w-full py-2.5 rounded-lg text-sm font-medium text-white transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ backgroundColor: 'var(--color-brand, #4f46e5)' }}
-              >
-                {savingStatus ? (
-                  <><Activity size={16} className="animate-spin" /> Saving...</>
-                ) : (
-                  'Save Notes'
-                )}
-              </button>
+              {/* Notes */}
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1">Internal Showroom Notes</div>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  className="w-full p-3 rounded-xl border text-xs font-medium outline-none"
+                  style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                  placeholder="Record customer preferences, budget, requested items, callback times..."
+                />
+                <button
+                  onClick={saveNotes}
+                  disabled={savingStatus || notes === selected.notes}
+                  className="mt-2 px-4 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm disabled:opacity-40 cursor-pointer"
+                  style={{ backgroundColor: theme.colors.brand }}
+                >
+                  {savingStatus ? 'Saving Notes...' : 'Save Private Notes'}
+                </button>
+              </div>
+
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
