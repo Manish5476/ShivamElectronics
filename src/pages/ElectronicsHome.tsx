@@ -53,10 +53,11 @@ export default function ElectronicsHome() {
   const prevSlide = () => setCurrentSlide(prev => (prev - 1 + slides.length) % slides.length);
 
   const activeSlide = slides[currentSlide] || slides[0] || DEFAULT_SHOWROOM_BANNERS[0];
-  const slideTitle = getLocalizedValue(activeSlide.title, activeSlide.translations, 'title', language);
-  const slideSubtitle = getLocalizedValue(activeSlide.subtitle, activeSlide.translations, 'subtitle', language);
-  const slideDescription = getLocalizedValue(activeSlide.description, activeSlide.translations, 'description', language);
-  const slideCtaText = getLocalizedValue(activeSlide.ctaText, activeSlide.translations, 'ctaText', language);
+  const isDefaultSlide = activeSlide.id.startsWith('banner-hero-');
+  const slideTitle = isDefaultSlide ? t(activeSlide.title || '') : getLocalizedValue(activeSlide.title, activeSlide.translations, 'title', language);
+  const slideSubtitle = isDefaultSlide ? t(activeSlide.subtitle || '') : getLocalizedValue(activeSlide.subtitle, activeSlide.translations, 'subtitle', language);
+  const slideDescription = isDefaultSlide ? t(activeSlide.description || '') : getLocalizedValue(activeSlide.description, activeSlide.translations, 'description', language);
+  const slideCtaText = isDefaultSlide ? t(activeSlide.ctaText || '') : getLocalizedValue(activeSlide.ctaText, activeSlide.translations, 'ctaText', language);
 
   const openEnquiry = (prod?: { id: string; name: string; sku?: string }) => {
     setEnquiryProduct(prod);
@@ -174,11 +175,11 @@ export default function ElectronicsHome() {
                 {/* Quick Department Jump Chips */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
                   {[
-                    { label: '4K Smart TVs', path: '/categories/televisions' },
-                    { label: 'Refrigerators', path: '/categories/refrigerators' },
-                    { label: 'Inverter ACs', path: '/categories/air-conditioners' },
-                    { label: 'Solid Teak Beds', path: '/categories/beds' },
-                    { label: 'Steel Almirahs', path: '/categories/almirahs' },
+                    { label: t('4K Smart TVs'), path: '/categories/televisions' },
+                    { label: t('Refrigerators'), path: '/categories/refrigerators' },
+                    { label: t('Inverter ACs'), path: '/categories/air-conditioners' },
+                    { label: t('Solid Teak Beds'), path: '/categories/beds' },
+                    { label: t('Steel Almirahs'), path: '/categories/almirahs' },
                   ].map((pill, pIdx) => (
                     <Link
                       key={pIdx}
