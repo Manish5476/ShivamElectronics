@@ -141,6 +141,7 @@ export const contentApi = {
           title: d.title,
           slug: d.slug,
           content: d.content,
+          translations: d.translations || undefined,
           version: d.version || '1.0',
           status: d.status || 'PUBLISHED',
           publishedAt: d.published_at,
@@ -185,6 +186,7 @@ export const contentApi = {
         const payload: Record<string, any> = { updated_at: new Date().toISOString() };
         if (updates.title !== undefined) payload.title = updates.title;
         if (updates.content !== undefined) payload.content = updates.content;
+        if (updates.translations !== undefined) payload.translations = updates.translations;
         if (updates.status !== undefined) payload.status = updates.status;
         if (updates.version !== undefined) payload.version = updates.version;
 
@@ -224,6 +226,7 @@ export const contentApi = {
           title: d.title,
           subtitle: d.subtitle,
           content: d.content,
+          translations: d.translations || undefined,
           sectionType: d.section_type || 'STORY',
           imageUrl: d.image_url,
           sortOrder: d.sort_order || 0,
@@ -264,6 +267,7 @@ export const contentApi = {
         if (updates.title !== undefined) payload.title = updates.title;
         if (updates.subtitle !== undefined) payload.subtitle = updates.subtitle;
         if (updates.content !== undefined) payload.content = updates.content;
+        if (updates.translations !== undefined) payload.translations = updates.translations;
         if (updates.imageUrl !== undefined) payload.image_url = updates.imageUrl;
         if (updates.sortOrder !== undefined) payload.sort_order = updates.sortOrder;
         if (updates.isVisible !== undefined) payload.is_visible = updates.isVisible;

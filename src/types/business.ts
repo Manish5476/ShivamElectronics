@@ -1,6 +1,7 @@
 // ============================================================
 // SHIVAM ELECTRONICS - BUSINESS OPERATING SYSTEM TYPES
 // ============================================================
+import type { LocalizedContent } from '../lib/localization';
 
 // ─── COMPANY PROFILE & BRANDING ──────────────────────────────
 export interface CompanyProfile {
@@ -10,6 +11,7 @@ export interface CompanyProfile {
   shortName: string;
   tagline: string;
   description: string;
+  translations?: LocalizedContent;
   foundedYear?: number;
   logoUrl?: string;
   logoLightUrl?: string;
@@ -120,6 +122,7 @@ export interface CompanyPolicy {
   title: string;
   slug: PolicySlug | string;
   content: string;
+  translations?: LocalizedContent;
   version: string;
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   publishedAt?: string;
@@ -132,6 +135,7 @@ export interface AboutSection {
   title: string;
   subtitle?: string;
   content: string;
+  translations?: LocalizedContent;
   sectionType: 'STORY' | 'MISSION' | 'VISION' | 'VALUES' | 'SHOWROOM' | 'HIGHLIGHTS';
   imageUrl?: string;
   sortOrder: number;

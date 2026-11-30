@@ -91,6 +91,7 @@ export const companyApi = {
           shortName: data.short_name || currentProfile.shortName,
           tagline: data.tagline || currentProfile.tagline,
           description: data.description || currentProfile.description,
+          translations: data.translations || currentProfile.translations,
           foundedYear: data.founded_year || currentProfile.foundedYear,
           logoUrl: data.logo_url || currentProfile.logoUrl,
           logoLightUrl: data.logo_light_url || currentProfile.logoLightUrl,
@@ -158,6 +159,7 @@ export const companyApi = {
       if (updates.shortName !== undefined) payload.short_name = updates.shortName;
       if (updates.tagline !== undefined) payload.tagline = updates.tagline;
       if (updates.description !== undefined) payload.description = updates.description;
+      if (updates.translations !== undefined) payload.translations = updates.translations;
       if (updates.phone !== undefined) payload.phone = updates.phone;
       if (updates.whatsapp !== undefined) payload.whatsapp = updates.whatsapp;
       if (updates.email !== undefined) payload.email = updates.email;

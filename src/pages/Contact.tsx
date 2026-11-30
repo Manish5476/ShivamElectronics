@@ -6,8 +6,11 @@ import { bookingsApi } from '../services/bookingsApi';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
 import type { CompanyProfile, BookingType } from '../types/business';
 import ScrollReveal from '../components/ScrollReveal';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 
 export default function Contact() {
+  const { language, t } = useLanguage();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'booking' ? 'booking' : 'enquiry';
   const [activeTab, setActiveTab] = useState<'enquiry' | 'booking'>(initialTab);
@@ -87,13 +90,13 @@ export default function Contact() {
         {/* Editorial Page Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 lg:mb-16">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4 border border-[var(--color-border)] bg-[var(--color-surface)]" style={{ color: 'var(--color-primary)' }}>
-            <Compass size={13} /> {profile.city} Showroom & Consultations
+            <Compass size={13} /> {getLocalizedValue(profile.city, profile.translations, 'city', language)} {t('Showroom & Consultations')}
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-            Visit the Showroom or Reach Out
+            {t('Visit the Showroom or Reach Out')}
           </h1>
           <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-            Experience OLED displays, inverter cooling systems, and handcrafted solid teakwood furniture in person. Our product specialists are ready to assist you.
+            {t('Experience OLED displays, inverter cooling systems, and handcrafted solid teakwood furniture in person. Our product specialists are ready to assist you.')}
           </p>
         </div>
 
@@ -111,17 +114,17 @@ export default function Contact() {
               <div className="space-y-2 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 inline-flex items-center gap-1.5">
-                    <Star size={13} className="fill-amber-400 text-amber-400" /> 4.9 ★ Google Maps Verified
+                    <Star size={13} className="fill-amber-400 text-amber-400" /> {t('4.9 ★ Google Maps Verified')}
                   </span>
                   <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
-                    Jolva, Surat District, Gujarat
+                    {t('Jolva, Surat District, Gujarat')}
                   </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900" style={{ fontFamily: 'var(--font-heading)' }}>
-                  {profile.displayName || 'Shivam Electronics Jolva'}
+                  {getLocalizedValue(profile.displayName, profile.translations, 'displayName', language) || 'Shivam Electronics Jolva'}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Panchratna Complex, Kadodara - Bardoli Road, Jolva, Gujarat 394305 · Open Monday – Sunday (09:30 AM – 09:30 PM)
+                  {t('Panchratna Complex, Kadodara - Bardoli Road, Jolva, Gujarat 394305 · Open Monday – Sunday (09:30 AM – 09:30 PM)')}
                 </p>
               </div>
 
@@ -133,7 +136,7 @@ export default function Contact() {
                   rel="noopener noreferrer"
                   className="btn btn-primary py-3 px-6 text-xs sm:text-sm font-bold gap-2 shadow-md hover:scale-[1.02] transition-transform"
                 >
-                  <Camera size={15} /> See all photos on Google Maps
+                  <Camera size={15} /> {t('See all photos on Google Maps')}
                 </a>
 
                 <a
@@ -142,7 +145,7 @@ export default function Contact() {
                   rel="noopener noreferrer"
                   className="btn btn-outline py-3 px-6 text-xs sm:text-sm font-bold gap-2 hover:bg-[var(--color-surface-soft)] transition-colors"
                 >
-                  <Navigation size={15} /> Get directions
+                  <Navigation size={15} /> {t('Get directions')}
                 </a>
               </div>
             </div>
@@ -166,13 +169,13 @@ export default function Contact() {
                   />
                   <div className="absolute bottom-4 left-4 glass-panel px-4 py-2 rounded-full text-xs font-bold text-slate-900 flex items-center gap-2 shadow-md">
                     <MapPin size={13} className="text-indigo-600" />
-                    <span>Panchratna Complex, Kadodara-Bardoli Rd, Jolva</span>
+                    <span>{t('Panchratna Complex, Kadodara-Bardoli Rd, Jolva')}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 px-2">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Clock size={13} className="text-slate-500" /> Open 7 days a week: 09:30 AM – 09:30 PM
+                    <Clock size={13} className="text-slate-500" /> {t('Open 7 days a week: 09:30 AM – 09:30 PM')}
                   </span>
                   <a
                     href="https://maps.app.goo.gl/yaPUQR26M6jbg49F9"
@@ -180,7 +183,7 @@ export default function Contact() {
                     rel="noopener noreferrer"
                     className="font-bold text-indigo-600 hover:underline flex items-center gap-1"
                   >
-                    Open in Google Maps App <ExternalLink size={12} />
+                    {t('Open in Google Maps App')} <ExternalLink size={12} />
                   </a>
                 </div>
               </div>
@@ -189,13 +192,13 @@ export default function Contact() {
               <div className="lg:col-span-5 flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Camera size={16} className="text-indigo-600" /> Real Showroom Photos
+                    <Camera size={16} className="text-indigo-600" /> {t('Real Showroom Photos')}
                   </h3>
                   <Link
                     to="/gallery"
                     className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
                   >
-                    Full Gallery (12+ photos) →
+                    {t('Full Gallery (12+ photos)')} →
                   </Link>
                 </div>
 
@@ -301,7 +304,7 @@ export default function Contact() {
                       <MapPin size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>Showroom Address</p>
+                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('Showroom Address')}</p>
                       <p className="text-sm font-semibold leading-relaxed" style={{ color: 'var(--color-primary)' }}>
                         {profile.addressLine1}
                         {profile.addressLine2 ? `, ${profile.addressLine2}` : ''}
@@ -316,7 +319,7 @@ export default function Contact() {
                           className="inline-flex items-center gap-1.5 text-xs font-bold mt-2 hover:underline"
                           style={{ color: 'var(--color-accent)' }}
                         >
-                          Open in Google Maps <ArrowRight size={12} />
+                          {t('Open in Google Maps')} <ArrowRight size={12} />
                         </a>
                       )}
                     </div>
@@ -328,13 +331,13 @@ export default function Contact() {
                       <Phone size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>Direct Telephone</p>
+                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('Direct Telephone')}</p>
                       <a href={`tel:${profile.phone.replace(/[^0-9+]/g, '')}`} className="text-sm font-bold block hover:underline" style={{ color: 'var(--color-primary)' }}>
                         {profile.phone}
                       </a>
                       {profile.alternatePhone && (
                         <a href={`tel:${profile.alternatePhone.replace(/[^0-9+]/g, '')}`} className="text-xs block mt-1 hover:underline" style={{ color: 'var(--color-text-muted)' }}>
-                          Alt: {profile.alternatePhone}
+                          {t('Alt')}: {profile.alternatePhone}
                         </a>
                       )}
                     </div>
@@ -346,7 +349,7 @@ export default function Contact() {
                       <Mail size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>Email Correspondence</p>
+                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('Email Correspondence')}</p>
                       <a href={`mailto:${profile.email}`} className="text-sm font-semibold hover:underline block" style={{ color: 'var(--color-primary)' }}>
                         {profile.email}
                       </a>
@@ -359,7 +362,7 @@ export default function Contact() {
                       <Clock size={18} />
                     </div>
                     <div>
-                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>Store Timings</p>
+                      <p className="text-xs uppercase font-extrabold tracking-wider mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('Store Timings')}</p>
                       <p className="text-sm font-semibold leading-relaxed" style={{ color: 'var(--color-primary)' }}>
                         {profile.openingHours}
                       </p>
@@ -387,8 +390,8 @@ export default function Contact() {
               style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
             >
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#25D366]">Instant WhatsApp</p>
-                <p className="text-sm font-bold text-[var(--color-primary)]">Chat with a Showroom Advisor</p>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#25D366]">{t('Instant WhatsApp')}</p>
+                <p className="text-sm font-bold text-[var(--color-primary)]">{t('Chat with a Showroom Advisor')}</p>
               </div>
               <a
                 href={`https://wa.me/${profile.whatsapp.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(profile.displayName)}%2C%20I%20have%20an%20enquiry`}
@@ -396,7 +399,7 @@ export default function Contact() {
                 rel="noopener noreferrer"
                 className="px-5 py-2.5 rounded-full text-xs font-extrabold text-white bg-[#25D366] hover:opacity-90 transition-opacity"
               >
-                Chat Now
+                {t('Chat Now')}
               </a>
             </div>
           </div>
@@ -421,7 +424,7 @@ export default function Contact() {
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)]'
                   }`}
                 >
-                  Send Enquiry
+                  {t('Send Enquiry')}
                 </button>
                 <button
                   type="button"
@@ -442,7 +445,7 @@ export default function Contact() {
                     <Check size={32} />
                   </div>
                   <h3 className="text-2xl font-bold" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-                    {activeTab === 'booking' ? 'Visit Request Received!' : 'Thank You for Reaching Out!'}
+                    {activeTab === 'booking' ? t('Visit Request Received!') : t('Thank You for Reaching Out!')}
                   </h3>
                   <p className="text-sm max-w-md mx-auto leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
                     {activeTab === 'booking'
@@ -454,7 +457,7 @@ export default function Contact() {
                     onClick={() => setSubmitted(false)}
                     className="btn btn-primary mt-4 py-2.5 px-6 text-xs"
                   >
-                    Send Another Request
+                    {t('Send Another Request')}
                   </button>
                 </div>
               ) : activeTab === 'enquiry' ? (
@@ -463,7 +466,7 @@ export default function Contact() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Full Name *
+                        {t('Full Name')} *
                       </label>
                       <input
                         type="text"
@@ -476,7 +479,7 @@ export default function Contact() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Mobile Phone Number *
+                        {t('Mobile Phone Number')} *
                       </label>
                       <input
                         type="tel"
@@ -492,7 +495,7 @@ export default function Contact() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Email Address (Optional)
+                        {t('Email Address (Optional)')}
                       </label>
                       <input
                         type="email"
@@ -504,7 +507,7 @@ export default function Contact() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Product of Interest
+                        {t('Product of Interest')}
                       </label>
                       <input
                         type="text"
@@ -518,7 +521,7 @@ export default function Contact() {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                      How can we assist you? *
+                      {t('How can we assist you?')} *
                     </label>
                     <textarea
                       required
@@ -535,7 +538,7 @@ export default function Contact() {
                     disabled={loading}
                     className="btn btn-primary w-full py-3.5 text-sm font-bold gap-2"
                   >
-                    {loading ? 'Submitting...' : <><Send size={15} /> Submit Showroom Enquiry</>}
+                    {loading ? t('Submitting...') : <><Send size={15} /> {t('Submit Showroom Enquiry')}</>}
                   </button>
                 </form>
               ) : (
@@ -544,7 +547,7 @@ export default function Contact() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Customer Name *
+                        {t('Customer Name')} *
                       </label>
                       <input
                         type="text"
@@ -573,22 +576,22 @@ export default function Contact() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Consultation Type *
+                        {t('Consultation Type')} *
                       </label>
                       <select
                         value={bookingForm.bookingType}
                         onChange={e => setBookingForm({ ...bookingForm, bookingType: e.target.value as BookingType })}
                         className="input text-xs"
                       >
-                        <option value="SHOWROOM_VISIT">General Showroom Visit</option>
-                        <option value="DEMONSTRATION">Live Product Demonstration (TV/Audio)</option>
-                        <option value="FURNITURE_CONSULTATION">Furniture & Wood Polish Consultation</option>
-                        <option value="PRODUCT_CONSULTATION">Home Appliance Package Planning</option>
+                        <option value="SHOWROOM_VISIT">{t('General Showroom Visit')}</option>
+                        <option value="DEMONSTRATION">{t('Live Product Demonstration (TV/Audio)')}</option>
+                        <option value="FURNITURE_CONSULTATION">{t('Furniture & Wood Polish Consultation')}</option>
+                        <option value="PRODUCT_CONSULTATION">{t('Home Appliance Package Planning')}</option>
                       </select>
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
-                        Product / Department Interest
+                        {t('Product / Department Interest')}
                       </label>
                       <input
                         type="text"

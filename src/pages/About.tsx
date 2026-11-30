@@ -5,8 +5,11 @@ import { contentApi } from '../services/contentApi';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
 import type { AboutSection, CompanyProfile } from '../types/business';
 import ScrollReveal from '../components/ScrollReveal';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 
 export default function About() {
+  const { language, t } = useLanguage();
   const [sections, setSections] = useState<AboutSection[]>([]);
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
   const [loading, setLoading] = useState(true);
@@ -32,10 +35,10 @@ export default function About() {
             ✦ Est. {profile.foundedYear || 2010} · {profile.city}
           </span>
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-            Technology & Comfort for Every Home
+            {t('Technology & Comfort for Every Home')}
           </h1>
           <p className="text-base sm:text-xl leading-relaxed max-w-2xl mx-auto" style={{ color: 'var(--color-text-muted)' }}>
-            {profile.tagline || 'Connecting households to verified high-performance electronics and artisanal furniture with honest advice and enduring quality.'}
+            {getLocalizedValue(profile.tagline, profile.translations, 'tagline', language) || t('Connecting households to verified high-performance electronics and artisanal furniture with honest advice and enduring quality.')}
           </p>
         </div>
 
@@ -77,14 +80,14 @@ export default function About() {
                 <div className={`lg:col-span-6 ${isReversed ? 'lg:order-2' : ''}`}>
                   {section.subtitle && (
                     <span className="text-[11px] font-extrabold uppercase tracking-widest block mb-2" style={{ color: 'var(--color-accent)' }}>
-                      {section.subtitle}
+                      {getLocalizedValue(section.subtitle, section.translations, 'subtitle', language)}
                     </span>
                   )}
                   <h2 className="text-2xl sm:text-4xl font-extrabold mb-5 leading-tight" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-                    {section.title}
+                    {getLocalizedValue(section.title, section.translations, 'title', language)}
                   </h2>
                   <p className="text-sm sm:text-base leading-relaxed mb-6 whitespace-pre-line" style={{ color: 'var(--color-text-muted)' }}>
-                    {section.content}
+                    {getLocalizedValue(section.content, section.translations, 'content', language)}
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link
@@ -92,7 +95,7 @@ export default function About() {
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs font-bold text-white transition-all shadow-sm hover:opacity-90"
                       style={{ backgroundColor: 'var(--color-primary)' }}
                     >
-                      Visit the Showroom <ArrowRight size={13} />
+                      {t('Visit the Showroom')} <ArrowRight size={13} />
                     </Link>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { storefrontExtraTranslations, storefrontTranslations } from '../data/storefrontTranslations';
 
 export type Language = 'en' | 'gu' | 'hi' | 'mr';
 
@@ -220,8 +221,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const t = (key: string): string => {
-    return translations[language]?.[key] || translations['en']?.[key] || key;
+    return translations[language]?.[key] || storefrontTranslations[language]?.[key] || storefrontExtraTranslations[language]?.[key] || translations['en']?.[key] || key;
   };
 
   return (

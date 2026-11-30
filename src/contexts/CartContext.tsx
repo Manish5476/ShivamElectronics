@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext';
 export interface CartItem {
   productId: string;
   name: string;
+  translations?: Product['translations'];
   slug: string;
   imageUrl: string;
   sellingPrice: number;
@@ -179,6 +180,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         {
           productId: product.id,
           name: product.name,
+          translations: product.translations,
           slug: product.slug,
           imageUrl: primaryImg,
           sellingPrice: price,

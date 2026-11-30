@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Search, SlidersHorizontal, X, ChevronDown, Sparkles, RotateCcw } from 'lucide-react';
 import { useProducts, useCategories, useBrands } from '../hooks/useElectronicsData';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
 import ScrollReveal from '../components/ScrollReveal';
 
@@ -8,6 +10,7 @@ export default function Products() {
   const { products, loading } = useProducts();
   const { categories } = useCategories();
   const { brands } = useBrands();
+  const { language, t } = useLanguage();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -16,11 +19,14 @@ export default function Products() {
 
   const filteredProducts = products.filter(p => {
     const q = searchQuery.toLowerCase();
+    const productName = getLocalizedValue(p.name, p.translations, 'name', language);
+    const brandName = p.brand ? getLocalizedValue(p.brand.name, p.brand.translations, 'name', language) : '';
+    const categoryName = p.category ? getLocalizedValue(p.category.name, p.category.translations, 'name', language) : '';
     const matchesSearch =
       !searchQuery ||
-      p.name.toLowerCase().includes(q) ||
-      p.brand?.name?.toLowerCase().includes(q) ||
-      p.category?.name?.toLowerCase().includes(q);
+      productName.toLowerCase().includes(q) ||
+      brandName.toLowerCase().includes(q) ||
+      categoryName.toLowerCase().includes(q);
     const matchesCategory = !selectedCategory || p.categoryId === selectedCategory;
     const matchesBrand = !selectedBrand || p.brandId === selectedBrand;
     return matchesSearch && matchesCategory && matchesBrand;
@@ -47,13 +53,13 @@ export default function Products() {
           <div className="relative z-10 max-w-3xl">
             <span className="glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-[var(--color-primary)] mb-5 shadow-sm">
               <Sparkles size={12} className="text-[var(--color-accent)]" />
-              Verified Showroom Inventory
+              {t('Verified Showroom Inventory')}
             </span>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}>
-              Curated <span className="text-gradient">Collection</span>
+              {t('Curated')} <span className="text-gradient">{t('Collection')}</span>
             </h1>
             <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)]">
-              Explore 4K OLED televisions, energy-efficient inverter refrigeration, smart washing machines, and artisanal teakwood furniture designed for lasting living.
+              {t('Explore 4K OLED televisions, energy-efficient inverter refrigeration, smart washing machines, and artisanal teakwood furniture designed for lasting living.')}
             </p>
           </div>
         </section>
@@ -67,7 +73,7 @@ export default function Products() {
               <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search TVs, ACs, Refrigerators, Beds..."
+                placeholder={t('Search TVs, ACs, Refrigerators, Beds...')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="w-full pl-11 pr-4 py-2.5 rounded-full glass-input text-xs font-semibold placeholder:text-[var(--color-text-muted)]"
@@ -91,9 +97,9 @@ export default function Products() {
                   onChange={e => setSelectedCategory(e.target.value)}
                   className="glass-input pl-4 pr-9 py-2.5 rounded-full text-xs font-bold appearance-none cursor-pointer text-[var(--color-text)]"
                 >
-                  <option value="">All Categories ({categories.length})</option>
+                  <option value="">{t('All Categories')} ({categories.length})</option>
                   {categories.map(cat => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    <option key={cat.id} value={cat.id}>{getLocalizedValue(cat.name, cat.translations, 'name', language)}</option>
                   ))}
                 </select>
                 <ChevronDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
@@ -106,9 +112,9 @@ export default function Products() {
                   onChange={e => setSelectedBrand(e.target.value)}
                   className="glass-input pl-4 pr-9 py-2.5 rounded-full text-xs font-bold appearance-none cursor-pointer text-[var(--color-text)]"
                 >
-                  <option value="">All Brands ({brands.length})</option>
+                  <option value="">{t('All Brands')} ({brands.length})</option>
                   {brands.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
+                    <option key={b.id} value={b.id}>{getLocalizedValue(b.name, b.translations, 'name', language)}</option>
                   ))}
                 </select>
                 <ChevronDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
@@ -120,7 +126,7 @@ export default function Products() {
                   onClick={clearFilters}
                   className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
                 >
-                  <RotateCcw size={12} /> Clear
+                  <RotateCcw size={12} />                   {t('Clear')}
                 </button>
               )}
             </div>
@@ -130,23 +136,26 @@ export default function Products() {
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-2 pt-4 mt-4 border-t border-[var(--color-border)]/60">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mr-1">
-                Active Filters:
+                {t('Active Filters')}:
               </span>
               {searchQuery && (
                 <span className="glass-pill px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 text-[var(--color-primary)]">
-                  Keyword: "{searchQuery}"
+                  {t('Keyword')}: "{searchQuery}"
                   <button onClick={() => setSearchQuery('')}><X size={11} /></button>
                 </span>
               )}
               {selectedCategory && (
                 <span className="glass-pill px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 text-[var(--color-primary)]">
-                  Category: {categories.find(c => c.id === selectedCategory)?.name}
+                  {t('Category')}: {(() => {
+                    const category = categories.find(c => c.id === selectedCategory);
+                    return category ? getLocalizedValue(category.name, category.translations, 'name', language) : '';
+                  })()}
                   <button onClick={() => setSelectedCategory('')}><X size={11} /></button>
                 </span>
               )}
               {selectedBrand && (
                 <span className="glass-pill px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 text-[var(--color-primary)]">
-                  Brand: {brands.find(b => b.id === selectedBrand)?.name}
+                  {t('Brand')}: {brands.find(b => b.id === selectedBrand)?.name}
                   <button onClick={() => setSelectedBrand('')}><X size={11} /></button>
                 </span>
               )}
@@ -157,7 +166,7 @@ export default function Products() {
         {/* Results Counter & Header */}
         <div className="flex items-center justify-between mb-8 px-2">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-            Showing <span className="text-[var(--color-text)] font-extrabold">{filteredProducts.length}</span> curated products
+            {t('Showing')} <span className="text-[var(--color-text)] font-extrabold">{filteredProducts.length}</span> {t('curated products')}
           </p>
         </div>
 
@@ -180,16 +189,16 @@ export default function Products() {
               🔍
             </div>
             <h3 className="text-2xl font-bold mb-2 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              No Matching Products Found
+              {t('No Matching Products Found')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)] mb-6 leading-relaxed">
-              We couldn't find any products matching your current search query or filter selection.
+              {t("We couldn't find any products matching your current search query or filter selection.")}
             </p>
             <button
               onClick={clearFilters}
               className="btn btn-primary py-2.5 px-6 text-xs font-bold"
             >
-              Reset All Filters
+              {t('Reset All Filters')}
             </button>
           </div>
         ) : (

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { useProducts } from '../hooks/useElectronicsData';
 import { useCart } from '../contexts/CartContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
 import EnquiryModal from '../components/EnquiryModal';
 
@@ -15,6 +17,7 @@ export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { products, loading } = useProducts();
   const { addToCart, openCart } = useCart();
+  const { language, t } = useLanguage();
   const [activeImage, setActiveImage] = useState(0);
   const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
@@ -29,7 +32,7 @@ export default function ProductDetail() {
       <div className="min-h-screen bg-[#FAF9F6] flex flex-col items-center justify-center p-6">
         <div className="w-12 h-12 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4" />
         <p className="text-slate-500 text-xs uppercase tracking-widest font-extrabold">
-          Loading Showroom Spotlight...
+          {t('Loading Showroom Spotlight...')}
         </p>
       </div>
     );
@@ -43,21 +46,31 @@ export default function ProductDetail() {
             <Eye size={28} />
           </div>
           <h1 className="text-2xl font-black text-slate-900 mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-            Product Spotlight Not Found
+            {t('Product Spotlight Not Found')}
           </h1>
           <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-            This item may have been reserved or moved in our Jolva showroom collection.
+            {t('This item may have been reserved or moved in our Jolva showroom collection.')}
           </p>
           <Link
             to="/products"
             className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors shadow-sm"
           >
-            Explore Active Showroom Collection
+            {t('Explore Active Showroom Collection')}
           </Link>
         </div>
       </div>
     );
   }
+
+  const productName = getLocalizedValue(product.name, product.translations, 'name', language);
+  const productDescription = getLocalizedValue(product.description, product.translations, 'description', language);
+  const productShortDescription = getLocalizedValue(product.shortDescription, product.translations, 'shortDescription', language);
+  const categoryName = product.category
+    ? getLocalizedValue(product.category.name, product.category.translations, 'name', language)
+    : '';
+  const brandName = product.brand
+    ? getLocalizedValue(product.brand.name, product.brand.translations, 'name', language)
+    : '';
 
   // Smart multi-angle photo gallery engine
   const primaryImgUrl = product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80';
@@ -70,41 +83,41 @@ export default function ProductDetail() {
     
     if (cat.includes('tv') || cat.includes('televis')) {
       return [
-        { imageUrl: primaryImgUrl, altText: `${product.name} - Front Studio Display` },
-        { imageUrl: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80', altText: `${product.name} - In-Room Living Perspective` },
-        { imageUrl: 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=1200&q=80', altText: `${product.name} - Slim Bezel & Side Profile` },
-        { imageUrl: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=1200&q=80', altText: `${product.name} - 4K Home Cinema Perspective` },
+        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Front Studio Display')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80', altText: `${productName} - ${t('In-Room Living Perspective')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=1200&q=80', altText: `${productName} - ${t('Slim Bezel & Side Profile')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=1200&q=80', altText: `${productName} - ${t('4K Home Cinema Perspective')}` },
       ];
     }
     if (cat.includes('refrig') || cat.includes('fridge')) {
       return [
-        { imageUrl: primaryImgUrl, altText: `${product.name} - Exterior Front View` },
-        { imageUrl: 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=1200&q=80', altText: `${product.name} - Open Interior Shelving Capacity` },
-        { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${product.name} - Luxury Modular Kitchen Environment` },
-        { imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=1200&q=80', altText: `${product.name} - Digital Inverter Control Panel` },
+        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Exterior Front View')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=1200&q=80', altText: `${productName} - ${t('Open Interior Shelving Capacity')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${productName} - ${t('Luxury Modular Kitchen Environment')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=1200&q=80', altText: `${productName} - ${t('Digital Inverter Control Panel')}` },
       ];
     }
     if (cat.includes('bed') || cat.includes('furn') || cat.includes('sofa') || cat.includes('dining') || cat.includes('almirah')) {
       return [
-        { imageUrl: primaryImgUrl, altText: `${product.name} - Handcrafted Studio Angle` },
-        { imageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1200&q=80', altText: `${product.name} - Showroom Suite Environment` },
-        { imageUrl: 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=1200&q=80', altText: `${product.name} - Solid Timber Grain & Polish Detail` },
-        { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${product.name} - Ambient Living Perspective` },
+        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Handcrafted Studio Angle')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1200&q=80', altText: `${productName} - ${t('Showroom Suite Environment')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=1200&q=80', altText: `${productName} - ${t('Solid Timber Grain & Polish Detail')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${productName} - ${t('Ambient Living Perspective')}` },
       ];
     }
     if (cat.includes('wash') || cat.includes('laundry')) {
       return [
-        { imageUrl: primaryImgUrl, altText: `${product.name} - Front View` },
-        { imageUrl: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=1200&q=80', altText: `${product.name} - Open Drum & Wash Chamber` },
-        { imageUrl: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=1200&q=80', altText: `${product.name} - Modern Utility Setup` },
-        { imageUrl: 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=1200&q=80', altText: `${product.name} - Smart Dial & Digital Interface` },
+        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Front View')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=1200&q=80', altText: `${productName} - ${t('Open Drum & Wash Chamber')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=1200&q=80', altText: `${productName} - ${t('Modern Utility Setup')}` },
+        { imageUrl: 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=1200&q=80', altText: `${productName} - ${t('Smart Dial & Digital Interface')}` },
       ];
     }
     return [
-      { imageUrl: primaryImgUrl, altText: `${product.name} - Studio Front Profile` },
-      { imageUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80', altText: `${product.name} - Showroom Display Angle` },
-      { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${product.name} - Interior Perspective` },
-      { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${product.name} - Lifestyle Presentation` },
+      { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Studio Front Profile')}` },
+      { imageUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80', altText: `${productName} - ${t('Showroom Display Angle')}` },
+      { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${productName} - ${t('Interior Perspective')}` },
+      { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${productName} - ${t('Lifestyle Presentation')}` },
     ];
   };
 
@@ -146,8 +159,8 @@ export default function ProductDetail() {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: product.name,
-        text: `Check out ${product.name} at Shivam Electronics Flagship Showroom Jolva!`,
+        title: productName,
+        text: `${t('Check out')} ${productName} ${t('at Shivam Electronics Flagship Showroom Jolva!')}`,
         url: window.location.href,
       }).catch(() => {});
     } else {
@@ -159,7 +172,7 @@ export default function ProductDetail() {
 
   const waRaw = '9510082747';
   const waProductMessage = encodeURIComponent(
-    `Hello Shivam Electronics Jolva,\n\nI am interested in:\n*${product.name}*\nPrice: ₹${(product.sellingPrice || product.mrp || 0).toLocaleString('en-IN')}\n\nPlease share stock status and best showroom festive deal.`
+    `${t('Hello Shivam Electronics Jolva,')}\n\n${t('I am interested in:')}\n*${productName}*\n${t('Price')}: ₹${(product.sellingPrice || product.mrp || 0).toLocaleString('en-IN')}\n\n${t('Please share stock status and best showroom festive deal.')}`
   );
 
   return (
@@ -170,15 +183,15 @@ export default function ProductDetail() {
         <div className="flex items-center gap-6 animate-pulse text-center">
           <span className="flex items-center gap-1.5 text-amber-300">
             <Sparkles size={12} className="text-amber-400" />
-            SHOWROOM EXCLUSIVE CAMPAIGN
+            {t('SHOWROOM EXCLUSIVE CAMPAIGN')}
           </span>
           <span className="hidden md:inline text-white/30">✦</span>
           <span className="hidden md:inline text-slate-300">
-            JOLVA FLAGSHIP SHOWROOM · 7-DAY PRICE LOCK RESERVATION
+            {t('JOLVA FLAGSHIP SHOWROOM · 7-DAY PRICE LOCK RESERVATION')}
           </span>
           <span className="hidden sm:inline text-white/30">✦</span>
           <span className="text-emerald-400">
-            0% ZERO-COST EMI AVAILABLE ON AADHAAR &amp; PAN
+            {t('0% ZERO-COST EMI AVAILABLE ON AADHAAR & PAN')}
           </span>
         </div>
       </div>
@@ -188,35 +201,35 @@ export default function ProductDetail() {
         {/* ── Curved Navigation & Share Bar ────────────────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
           <nav className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-bold uppercase tracking-wider text-slate-500 border border-slate-200/80 shadow-xs">
-            <Link to="/" className="hover:text-indigo-600 transition-colors">Home</Link>
+            <Link to="/" className="hover:text-indigo-600 transition-colors">{t('Home')}</Link>
             <span>/</span>
-            <Link to="/products" className="hover:text-indigo-600 transition-colors">Catalog</Link>
+            <Link to="/products" className="hover:text-indigo-600 transition-colors">{t('Catalog')}</Link>
             {product.category && (
               <>
                 <span>/</span>
                 <Link to={`/categories/${product.category.slug}`} className="hover:text-indigo-600 transition-colors">
-                  {product.category.name}
+                  {categoryName}
                 </Link>
               </>
             )}
             <span>/</span>
-            <span className="text-slate-900 truncate max-w-[140px] sm:max-w-xs">{product.name}</span>
+            <span className="text-slate-900 truncate max-w-[140px] sm:max-w-xs">{productName}</span>
           </nav>
 
           <div className="flex items-center gap-2">
             <button
               onClick={handleShare}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-xs font-bold text-slate-700 hover:text-indigo-600 border border-slate-200 shadow-xs transition-colors"
-              title="Share Product"
+              title={t('Share Product')}
             >
               <Share2 size={13} />
-              <span>{copiedLink ? 'Link Copied!' : 'Share'}</span>
+              <span>{copiedLink ? t('Link Copied!') : t('Share')}</span>
             </button>
 
             <button
               onClick={() => setWishlisted(!wishlisted)}
               className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-slate-600 hover:text-rose-500 border border-slate-200 shadow-xs transition-all hover:scale-105"
-              aria-label="Add to Wishlist"
+              aria-label={t('Add to Wishlist')}
             >
               <Heart size={15} className={wishlisted ? 'fill-rose-500 text-rose-500' : ''} />
             </button>
@@ -240,24 +253,24 @@ export default function ProductDetail() {
               <div className="flex flex-wrap items-center gap-2">
                 {product.brand?.name && (
                   <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase bg-slate-950 text-white">
-                    {product.brand.name}
+                    {brandName}
                   </span>
                 )}
                 {discount > 0 && (
                   <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-rose-50 text-rose-700 border border-rose-200/80 shadow-xs">
-                    {discount}% OFF FESTIVE SPECIAL
+                    {discount}% {t('OFF FESTIVE SPECIAL')}
                   </span>
                 )}
                 {product.newArrival && (
                   <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
-                    NEW 2026 LAUNCH
+                    {t('NEW 2026 LAUNCH')}
                   </span>
                 )}
               </div>
 
               {product.sku && (
                 <span className="text-[10px] font-mono font-bold text-slate-400 px-3 py-1 rounded-full bg-slate-50 border border-slate-100">
-                  REF: {product.sku}
+                  {t('REF')}: {product.sku}
                 </span>
               )}
             </div>
@@ -269,7 +282,7 @@ export default function ProductDetail() {
             >
               <img
                 src={images[activeImage]?.imageUrl}
-                alt={images[activeImage]?.altText || product.name}
+                alt={images[activeImage]?.altText || productName}
                 className="w-full h-full object-contain filter drop-shadow-xl transition-transform duration-700 ease-out group-hover/stage:scale-105"
                 onError={(e) => {
                   e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1000&q=80';
@@ -305,13 +318,13 @@ export default function ProductDetail() {
                 className="absolute top-4 right-5 z-20 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-700 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md shadow-sm border border-slate-200 flex items-center gap-1.5 transition-all"
               >
                 <Maximize2 size={12} className="text-indigo-600" />
-                <span>Zoom View</span>
+                <span>{t('Zoom View')}</span>
               </button>
 
               {/* Watermark & Angle Tag */}
               <div className="absolute bottom-4 left-6 pointer-events-none opacity-60 text-[10px] font-extrabold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                <span>Angle {activeImage + 1} of {images.length} · Official Showroom Asset</span>
+                <span>{t('Angle')} {activeImage + 1} {t('of')} {images.length} · {t('Official Showroom Asset')}</span>
               </div>
             </div>
 
@@ -320,10 +333,10 @@ export default function ProductDetail() {
               <div className="relative z-10 pt-1">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-2 px-1">
                   <span className="truncate max-w-[280px]">
-                    {images[activeImage]?.altText || `Showroom Angle 0${activeImage + 1}`}
+                    {images[activeImage]?.altText || `${t('Showroom Angle')} 0${activeImage + 1}`}
                   </span>
                   <span className="text-[10px] uppercase font-extrabold text-indigo-600 tracking-wider">
-                    {activeImage + 1} / {images.length} Photos
+                    {activeImage + 1} / {images.length} {t('Photos')}
                   </span>
                 </div>
 
@@ -364,7 +377,7 @@ export default function ProductDetail() {
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-white/10 text-amber-300 border border-amber-300/30 flex items-center gap-1.5">
                   <Sparkles size={11} className="text-amber-400" />
-                  FLAGSHIP PRICE LOCK
+                  {t('FLAGSHIP PRICE LOCK')}
                 </span>
                 
                 {product.rating > 0 && (
@@ -377,12 +390,12 @@ export default function ProductDetail() {
 
               {/* Product Headline */}
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight mb-3" style={{ fontFamily: 'var(--font-heading)' }}>
-                {product.name}
+                {productName}
               </h1>
 
               {/* Short Teaser Description */}
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-3 mb-6">
-                {product.description || product.shortDescription || 'Experience unmatched brand reliability, superior build quality, and exclusive authorized showroom pricing backed by our 7-day price lock guarantee.'}
+                {productDescription || productShortDescription || t('Experience unmatched brand reliability, superior build quality, and exclusive authorized showroom pricing backed by our 7-day price lock guarantee.')}
               </p>
 
               {/* ── The Pricing Bento Pod (Curved Pill Box) ────────────── */}
@@ -398,7 +411,7 @@ export default function ProductDetail() {
                     </span>
                   ) : (
                     <span className="text-xl font-bold text-amber-300">
-                      Showroom Quote on Request
+                      {t('Showroom Quote on Request')}
                     </span>
                   )}
 
@@ -420,10 +433,10 @@ export default function ProductDetail() {
                   <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
                     <span className="flex items-center gap-1.5 font-medium">
                       <CreditCard size={14} className="text-indigo-400" />
-                      Zero-Cost EMI from
+                      {t('Zero-Cost EMI from')}
                     </span>
                     <span className="font-extrabold text-amber-300 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-300/30">
-                      ₹{emiAmount.toLocaleString('en-IN')} / month
+                      ₹{emiAmount.toLocaleString('en-IN')} / {t('cta.perMonth')}
                     </span>
                   </div>
                 )}
@@ -439,7 +452,7 @@ export default function ProductDetail() {
                 className="w-full py-4 px-6 rounded-full text-xs font-black tracking-wide uppercase bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-500 text-white shadow-xl hover:shadow-indigo-500/30 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/40"
               >
                 {justAdded ? <Check size={16} className="text-emerald-300" /> : <ShoppingBag size={16} />}
-                <span>{justAdded ? 'Reserved in Cart!' : 'Lock Showroom Price & Add to Cart'}</span>
+                <span>{justAdded ? t('Reserved in Cart!') : t('Lock Showroom Price & Add to Cart')}</span>
               </button>
 
               {/* SECONDARY ROW: WhatsApp + Demo */}
@@ -451,21 +464,21 @@ export default function ProductDetail() {
                   className="py-3 px-4 rounded-full text-[11px] font-bold bg-[#25D366] text-white hover:bg-[#20ba5a] transition-all flex items-center justify-center gap-1.5 text-center shadow-sm"
                 >
                   <MessageCircle size={14} />
-                  <span>WhatsApp Quote</span>
+                  <span>{t('WhatsApp Quote')}</span>
                 </a>
 
                 <button
                   onClick={() => setIsEnquiryOpen(true)}
                   className="py-3 px-4 rounded-full text-[11px] font-bold bg-white/10 text-white hover:bg-white/20 border border-white/20 transition-all text-center"
                 >
-                  Book In-Store Demo
+                  {t('Book In-Store Demo')}
                 </button>
               </div>
 
               {/* Showroom Live Readiness Status */}
               <div className="pt-2 flex items-center justify-center gap-2 text-[11px] font-semibold text-emerald-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Verified Stock at Jolva Flagship Showroom</span>
+                <span>{t('Verified Stock at Jolva Flagship Showroom')}</span>
               </div>
             </div>
 
@@ -484,13 +497,13 @@ export default function ProductDetail() {
             </div>
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 block mb-1">
-                Same-Day Fulfillment
+                {t('Same-Day Fulfillment')}
               </span>
               <h3 className="text-base font-bold text-slate-900 mb-2">
-                4-Hour Local Express Delivery
+                {t('4-Hour Local Express Delivery')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Order before 2 PM for doorstep unboxing and installation tonight anywhere in Jolva, Palsana, or Kadodara.
+                {t('Order before 2 PM for doorstep unboxing and installation tonight anywhere in Jolva, Palsana, or Kadodara.')}
               </p>
             </div>
           </div>
@@ -502,13 +515,13 @@ export default function ProductDetail() {
             </div>
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 block mb-1">
-                Paperless Spot Financing
+                {t('Paperless Spot Financing')}
               </span>
               <h3 className="text-base font-bold text-slate-900 mb-2">
-                ₹0 Down Payment · 10-Min EMI
+                {t('₹0 Down Payment · 10-Min EMI')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Instant digital approvals with Bajaj Finserv, TVS Credit, IDFC First Bank, and HDFC using Aadhaar &amp; PAN card.
+                {t('Instant digital approvals with Bajaj Finserv, TVS Credit, IDFC First Bank, and HDFC using Aadhaar & PAN card.')}
               </p>
             </div>
           </div>
@@ -520,13 +533,13 @@ export default function ProductDetail() {
             </div>
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 block mb-1">
-                Authenticity Seal
+                {t('Authenticity Seal')}
               </span>
               <h3 className="text-base font-bold text-slate-900 mb-2">
-                Official Brand Warranty
+                {t('Official Brand Warranty')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {product.warranty ? `${product.warranty} coverage` : '100% Genuine Brand Warranty'} with official GST invoice and doorstep authorized company service.
+                {product.warranty ? `${product.warranty} ${t('coverage')}` : t('100% Genuine Brand Warranty')} {t('with official GST invoice and doorstep authorized company service.')}
               </p>
             </div>
           </div>
@@ -541,14 +554,14 @@ export default function ProductDetail() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-slate-100">
               <div>
                 <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-indigo-50 text-indigo-700 border border-indigo-100 inline-block mb-2">
-                  Engineered Blueprint
+                  {t('Engineered Blueprint')}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
-                  Technical Specifications
+                  {t('Technical Specifications')}
                 </h2>
               </div>
               <p className="text-xs text-slate-500 max-w-sm">
-                Certified manufacturer parameters verified by Shivam Electronics inspection desk.
+                {t('Certified manufacturer parameters verified by Shivam Electronics inspection desk.')}
               </p>
             </div>
 
@@ -560,7 +573,7 @@ export default function ProductDetail() {
                   className="p-4 sm:p-5 rounded-[1.8rem] bg-[#F8FAFC] border border-slate-200/70 flex items-center justify-between hover:bg-white hover:shadow-xs transition-all"
                 >
                   <span className="text-xs font-bold text-slate-500">
-                    {spec.attribute?.name || 'Specification'}
+                    {spec.attribute?.name || t('Specification')}
                   </span>
                   <span className="text-xs font-black text-slate-900 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-2xs">
                     {spec.value} {spec.attribute?.unit || ''}
@@ -649,7 +662,7 @@ export default function ProductDetail() {
       <EnquiryModal
         isOpen={isEnquiryOpen}
         onClose={() => setIsEnquiryOpen(false)}
-        prefillProduct={{ id: product.id, name: product.name, sku: product.sku }}
+        prefillProduct={{ id: product.id, name: productName, sku: product.sku }}
       />
 
       {/* ── High-Resolution Fullscreen Gallery Lightbox Modal ──────── */}
@@ -668,7 +681,7 @@ export default function ProductDetail() {
                 SHOWROOM HIGH-RES INSPECTION
               </span>
               <h3 className="font-extrabold text-sm sm:text-lg text-white truncate max-w-sm sm:max-w-xl">
-                {product.name}
+                {productName}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
                 Angle {activeImage + 1} of {images.length} · {images[activeImage]?.altText}
@@ -710,7 +723,7 @@ export default function ProductDetail() {
 
             <img
               src={images[activeImage]?.imageUrl}
-              alt={images[activeImage]?.altText || product.name}
+              alt={images[activeImage]?.altText || productName}
               className="max-w-full max-h-[72vh] object-contain drop-shadow-2xl rounded-3xl transition-transform duration-300"
             />
           </div>

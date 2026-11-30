@@ -9,9 +9,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { purchaseTokenService, type PurchaseToken } from '../services/purchaseTokenService';
 import PurchaseTokenModal from '../components/PurchaseTokenModal';
 import CustomerAuthModal from '../components/CustomerAuthModal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export default function MyTokens() {
   const { customer, isCustomerLoggedIn } = useAuth();
+  const { t } = useLanguage();
   const [tokens, setTokens] = useState<PurchaseToken[]>([]);
   const [searchCode, setSearchCode] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -57,22 +59,22 @@ export default function MyTokens() {
         {/* Header Breadcrumbs & Title */}
         <div className="mb-8 sm:mb-12">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-3">
-            <Link to="/" className="hover:text-indigo-600">Home</Link>
+            <Link to="/" className="hover:text-indigo-600">{t('Home')}</Link>
             <ChevronRight size={13} />
-            <span className="text-slate-800">My Showroom Tokens</span>
+            <span className="text-slate-800">{t('My Showroom Tokens')}</span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-100 mb-2">
                 <Sparkles size={12} className="text-indigo-600" />
-                Price Lock &amp; Reservation Desk
+                {t('Price Lock & Reservation Desk')}
               </div>
               <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
-                My Showroom Purchase Tokens
+                {t('My Showroom Purchase Tokens')}
               </h1>
               <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                Show these official vouchers at our Jolva flagship showroom to lock in your discounted prices and reserve stock for 7 days.
+                {t('Show these official vouchers at our Jolva flagship showroom to lock in your discounted prices and reserve stock for 7 days.')}
               </p>
             </div>
 
@@ -94,7 +96,7 @@ export default function MyTokens() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-xs"
                 >
                   <LogIn size={14} />
-                  <span>Sign In to View Tokens</span>
+                  <span>{t('Sign In to View Tokens')}</span>
                 </button>
               )}
             </div>
@@ -109,7 +111,7 @@ export default function MyTokens() {
               type="text"
               value={searchCode}
               onChange={e => setSearchCode(e.target.value)}
-              placeholder="Enter Token Code (e.g. SE-...) or search product..."
+              placeholder={t('Enter Token Code (e.g. SE-...) or search product...')}
               className="w-full pl-10 pr-4 py-2.5 text-xs font-medium rounded-full bg-white border border-slate-200 focus:outline-none focus:border-indigo-600 shadow-xs transition-colors"
             />
           </div>
@@ -123,15 +125,15 @@ export default function MyTokens() {
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-1">
               {!isCustomerLoggedIn && !searchCode
-                ? 'Sign in to access your purchase tokens'
+                ? t('Sign in to access your purchase tokens')
                 : searchCode
-                ? 'No matching tokens found'
-                : 'No purchase tokens created yet'}
+                ? t('No matching tokens found')
+                : t('No purchase tokens created yet')}
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto mb-6">
               {!isCustomerLoggedIn && !searchCode
-                ? 'Sign in with your customer account to see all your active and redeemed showroom price lock tokens, or enter your token code above.'
-                : 'Browse our collections, add your preferred appliances or electronics to your cart, and click "Generate Showroom Token" to lock in festival offers.'}
+                ? t('Sign in with your customer account to see all your active and redeemed showroom price lock tokens, or enter your token code above.')
+                : t('Browse our collections, add your preferred appliances or electronics to your cart, and click "Generate Showroom Token" to lock in festival offers.')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {!isCustomerLoggedIn ? (
@@ -140,14 +142,14 @@ export default function MyTokens() {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600 shadow-md transition-all"
                 >
                   <User size={14} />
-                  <span>Sign In to Account</span>
+                  <span>{t('Sign In to Account')}</span>
                 </button>
               ) : null}
               <Link
                 to="/products"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-md transition-all"
               >
-                <span>Browse Products</span>
+                <span>{t('Browse Products')}</span>
                 <ArrowRight size={14} />
               </Link>
             </div>
@@ -183,7 +185,7 @@ export default function MyTokens() {
                         <button
                           onClick={() => handleCopyCode(tok.tokenCode, tok.id)}
                           className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-300 flex items-center justify-center transition-colors"
-                          title="Copy Token Code"
+                          title={t('Copy Token Code')}
                         >
                           {copiedId === tok.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                         </button>
@@ -197,17 +199,17 @@ export default function MyTokens() {
                             : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         }`}
                       >
-                        {isExpired ? 'Expired' : 'Active 7-Day Lock'}
+                        {isExpired ? t('Expired') : t('Active 7-Day Lock')}
                       </span>
 
                       <span className="text-[11px] text-slate-500 font-medium">
-                        Fulfillment: <strong>{tok.fulfillmentType === 'SHOWROOM_PICKUP' ? 'Showroom Pickup (Jolva)' : 'Doorstep Delivery'}</strong>
+                        {t('Fulfillment')}: <strong>{tok.fulfillmentType === 'SHOWROOM_PICKUP' ? t('Showroom Pickup (Jolva)') : t('Doorstep Delivery')}</strong>
                       </span>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-[11px] text-slate-400">Created on {createdDate}</p>
-                      <p className="text-[11px] font-semibold text-slate-600">Valid until {expiryDate}</p>
+                      <p className="text-[11px] text-slate-400">{t('Created on')} {createdDate}</p>
+                      <p className="text-[11px] font-semibold text-slate-600">{t('Valid until')} {expiryDate}</p>
                     </div>
                   </div>
 
@@ -230,7 +232,7 @@ export default function MyTokens() {
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-slate-800 line-clamp-1">{item.name}</p>
                             <p className="text-[11px] text-slate-500 font-medium">
-                              Qty: {item.quantity} × ₹{item.sellingPrice.toLocaleString('en-IN')}
+                              {t('Qty')}: {item.quantity} × ₹{item.sellingPrice.toLocaleString('en-IN')}
                             </p>
                             <p className="text-xs font-extrabold text-indigo-700 mt-0.5">
                               ₹{(item.sellingPrice * item.quantity).toLocaleString('en-IN')}
@@ -244,19 +246,19 @@ export default function MyTokens() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
                       <div>
                         <div className="flex items-baseline gap-2">
-                          <span className="text-xs font-bold text-slate-500">Locked Price:</span>
+                          <span className="text-xs font-bold text-slate-500">{t('Locked Price')}:</span>
                           <span className="text-xl sm:text-2xl font-black text-slate-900">
                             ₹{tok.totalAmount.toLocaleString('en-IN')}
                           </span>
                           {tok.totalSavings > 0 && (
                             <span className="text-xs font-extrabold text-emerald-600">
-                              (Saved ₹{tok.totalSavings.toLocaleString('en-IN')})
+                              ({t('Saved')} ₹{tok.totalSavings.toLocaleString('en-IN')})
                             </span>
                           )}
                         </div>
                         {tok.estimatedMonthlyEmi && (
                           <p className="text-[11px] text-slate-500 mt-0.5">
-                            0% EMI option available from <strong>₹{tok.estimatedMonthlyEmi.toLocaleString('en-IN')}/mo</strong>
+                            {t('0% EMI option available from')} <strong>₹{tok.estimatedMonthlyEmi.toLocaleString('en-IN')}/{t('cta.perMonth')}</strong>
                           </p>
                         )}
                       </div>
@@ -269,7 +271,7 @@ export default function MyTokens() {
                           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold bg-[#25D366] text-white hover:bg-[#20ba5a] transition-all shadow-xs"
                         >
                           <MessageSquare size={14} />
-                          <span>WhatsApp to Showroom</span>
+                          <span>{t('WhatsApp to Showroom')}</span>
                         </a>
 
                         <button
@@ -277,7 +279,7 @@ export default function MyTokens() {
                           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-xs"
                         >
                           <Printer size={14} />
-                          <span>View Official Slip</span>
+                          <span>{t('View Official Slip')}</span>
                         </button>
                       </div>
                     </div>

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { categoriesApi } from '../../services/electronicsApi';
 import type { Category } from '../../types/electronics';
+import LocalizedFieldsEditor from '../../components/admin/LocalizedFieldsEditor';
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -502,6 +503,15 @@ export default function CategoriesManager() {
                   placeholder="Brief description..."
                 />
               </div>
+
+              <LocalizedFieldsEditor
+                fields={[
+                  { key: 'name', label: 'Category name' },
+                  { key: 'description', label: 'Description', multiline: true },
+                ]}
+                value={form.translations}
+                onChange={value => set('translations', value)}
+              />
 
               <div className="flex items-center gap-6 pt-2">
                 <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold">

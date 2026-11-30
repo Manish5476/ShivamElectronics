@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useProducts, useBanners } from '../hooks/useElectronicsData';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 import { DEFAULT_SHOWROOM_BANNERS } from '../services/electronicsApi';
 import type { Product, Banner } from '../types/electronics';
 import EnquiryModal from '../components/EnquiryModal';
@@ -28,6 +30,7 @@ const GOOGLE_MAPS_REAL_PHOTO =
 export default function ElectronicsHome() {
   const { banners } = useBanners();
   const { products, loading: productsLoading } = useProducts();
+  const { language, t } = useLanguage();
 
   const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
   const [enquiryProduct, setEnquiryProduct] = useState<{ id: string; name: string; sku?: string } | undefined>(undefined);
@@ -50,6 +53,10 @@ export default function ElectronicsHome() {
   const prevSlide = () => setCurrentSlide(prev => (prev - 1 + slides.length) % slides.length);
 
   const activeSlide = slides[currentSlide] || slides[0] || DEFAULT_SHOWROOM_BANNERS[0];
+  const slideTitle = getLocalizedValue(activeSlide.title, activeSlide.translations, 'title', language);
+  const slideSubtitle = getLocalizedValue(activeSlide.subtitle, activeSlide.translations, 'subtitle', language);
+  const slideDescription = getLocalizedValue(activeSlide.description, activeSlide.translations, 'description', language);
+  const slideCtaText = getLocalizedValue(activeSlide.ctaText, activeSlide.translations, 'ctaText', language);
 
   const openEnquiry = (prod?: { id: string; name: string; sku?: string }) => {
     setEnquiryProduct(prod);
@@ -100,7 +107,7 @@ export default function ElectronicsHome() {
               animate={{ scale: 1.05 }}
               transition={{ duration: 7, ease: 'easeOut' }}
               src={activeSlide.desktopImageUrl || HERO_SHOWROOM_IMAGE}
-              alt={activeSlide.title}
+              alt={slideTitle}
               className="w-full h-full object-cover object-center"
               onError={(e) => { e.currentTarget.src = HERO_SHOWROOM_IMAGE; }}
               loading="eager"
@@ -124,15 +131,15 @@ export default function ElectronicsHome() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/90 backdrop-blur-md text-xs font-bold text-white shadow-sm border border-white/15">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{activeSlide.subtitle || 'FLAGSHIP SHOWROOM · JOLVA, SURAT'}</span>
+              <span>{slideSubtitle || t('FLAGSHIP SHOWROOM · JOLVA, SURAT')}</span>
             </div>
 
             <div className="hidden sm:flex items-center gap-2">
               <span className="px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-slate-200 border border-white/10">
-                100% Authorized Brand Partner
+                {t('100% Authorized Brand Partner')}
               </span>
               <span className="px-4 py-1.5 rounded-full bg-emerald-950/70 backdrop-blur-md text-xs font-semibold text-emerald-300 border border-emerald-400/30">
-                Zero-Cost EMI Available
+                {t('Zero-Cost EMI Available')}
               </span>
             </div>
           </div>
@@ -150,19 +157,18 @@ export default function ElectronicsHome() {
               >
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.2em] bg-amber-400/20 text-amber-300 border border-amber-400/30 backdrop-blur-sm">
                   <Sparkles size={13} className="text-amber-400" />
-                  <span>Showroom Featured Showcase · Slide {currentSlide + 1} of {slides.length}</span>
+                  <span>{t('Showroom Featured Showcase')} · {t('Slide')} {currentSlide + 1} {t('of')} {slides.length}</span>
                 </div>
 
                 <h1
                   className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.05]"
                   style={{ fontFamily: 'var(--font-heading)' }}
                 >
-                  {activeSlide.title}
+                  {slideTitle}
                 </h1>
 
                 <p className="text-slate-300 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl font-normal">
-                  {activeSlide.description ||
-                    'Experience side-by-side 4K OLED home entertainment, inverter cooling, smart fabric care, and handcrafted solid teakwood furniture under one prestigious roof in Jolva.'}
+                  {slideDescription || t('Experience side-by-side 4K OLED home entertainment, inverter cooling, smart fabric care, and handcrafted solid teakwood furniture under one prestigious roof in Jolva.')}
                 </p>
 
                 {/* Quick Department Jump Chips */}
@@ -190,7 +196,7 @@ export default function ElectronicsHome() {
                     to={activeSlide.ctaLink || '/products'}
                     className="px-8 py-4 rounded-full bg-white text-slate-950 font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-xl hover:bg-indigo-50 hover:scale-105 active:scale-95 transition-all inline-flex items-center gap-2.5"
                   >
-                    <span>{activeSlide.ctaText || 'Explore Catalogue'}</span>
+                    <span>{slideCtaText || t('Explore Catalogue')}</span>
                     <ArrowRight size={15} />
                   </Link>
 
@@ -199,7 +205,7 @@ export default function ElectronicsHome() {
                     className="px-7 py-4 rounded-full bg-slate-900/80 hover:bg-slate-800 text-xs sm:text-sm font-bold text-white transition-all inline-flex items-center gap-2 border border-white/20 backdrop-blur-md hover:scale-102"
                   >
                     <MessageSquare size={15} />
-                    <span>Enquire Showroom Price</span>
+                    <span>{t('Enquire Showroom Price')}</span>
                   </button>
                 </div>
               </motion.div>
@@ -212,11 +218,11 @@ export default function ElectronicsHome() {
             {/* Google Ratings & Trust Badges */}
             <div className="flex flex-wrap items-center gap-5">
               <span className="font-extrabold text-white flex items-center gap-1.5 text-sm">
-                <Star size={14} className="fill-amber-400 text-amber-400" /> 4.9 ★ Google Rated
+                <Star size={14} className="fill-amber-400 text-amber-400" /> {t('4.9 ★ Google Rated')}
               </span>
               <span className="text-white/30 hidden sm:inline">·</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><Truck size={13} className="text-emerald-400" /> Free Jolva Delivery</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><ShieldCheck size={13} className="text-indigo-400" /> 100% Brand Warranty</span>
+              <span className="flex items-center gap-1.5 text-slate-300"><Truck size={13} className="text-emerald-400" /> {t('Free Jolva Delivery')}</span>
+              <span className="flex items-center gap-1.5 text-slate-300"><ShieldCheck size={13} className="text-indigo-400" /> {t('100% Brand Warranty')}</span>
             </div>
 
             {/* Carousel Slide Switcher Pills Dock */}
@@ -295,18 +301,18 @@ export default function ElectronicsHome() {
             <div className="flex items-center gap-2 mb-2">
               <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
               <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-indigo-600">
-                Curated Showroom Pavilions
+                {t('Curated Showroom Pavilions')}
               </p>
             </div>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-slate-900">
-              Living &amp; Technology Departments
+              {t('Living & Technology Departments')}
             </h2>
           </div>
           <Link
             to="/categories"
             className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-800 transition-colors group"
           >
-            <span>Explore All 13 Departments</span>
+            <span>{t('Explore All 13 Departments')}</span>
             <span className="w-7 h-7 rounded-full bg-indigo-50 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition-all">
               <ArrowRight size={13} />
             </span>
@@ -332,10 +338,10 @@ export default function ElectronicsHome() {
                 <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
                   <span className="glass-pill px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest text-slate-900 bg-white/95 backdrop-blur-md shadow-xs flex items-center gap-1.5">
                     <Tv size={12} className="text-indigo-600" />
-                    DEPT 01 · SMART LIVING
+                    {t('DEPT 01 · SMART LIVING')}
                   </span>
                   <span className="glass-pill px-3 py-1 rounded-full text-[10px] font-bold text-white bg-slate-900/80 backdrop-blur-md">
-                    Live Jolva Display
+                    {t('Live Jolva Display')}
                   </span>
                 </div>
 
@@ -350,27 +356,27 @@ export default function ElectronicsHome() {
               {/* Editorial Typography on White Foundation */}
               <div className="px-1.5">
                 <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-indigo-600 mb-2 block">
-                  FLAGSHIP CINEMA &amp; APPLIANCES
+                  {t('FLAGSHIP CINEMA & APPLIANCES')}
                 </span>
 
                 <h3
                   className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug group-hover:text-indigo-600 transition-colors mb-2.5"
                   style={{ fontFamily: 'var(--font-heading)' }}
                 >
-                  Living with Technology
+                  {t('Living with Technology')}
                 </h3>
 
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6 font-normal">
-                  Experience crystal 4K OLED displays, inverter frost-free refrigeration, AI smart laundry, and dual-inverter cooling live in our Jolva showroom.
+                  {t('Experience crystal 4K OLED displays, inverter frost-free refrigeration, AI smart laundry, and dual-inverter cooling live in our Jolva showroom.')}
                 </p>
 
                 {/* Sub-Department Direct Navigation Chips */}
                 <div className="flex flex-wrap items-center gap-2 mb-6">
                   {[
-                    { label: 'Smart 4K TVs', path: '/categories/televisions' },
-                    { label: 'Refrigerators', path: '/categories/refrigerators' },
-                    { label: 'Washing Machines', path: '/categories/washing-machines' },
-                    { label: 'Air Conditioners', path: '/categories/air-conditioners' },
+                    { label: t('Smart 4K TVs'), path: '/categories/televisions' },
+                    { label: t('Refrigerators'), path: '/categories/refrigerators' },
+                    { label: t('Washing Machines'), path: '/categories/washing-machines' },
+                    { label: t('Air Conditioners'), path: '/categories/air-conditioners' },
                   ].map((chip, i) => (
                     <Link
                       key={i}
@@ -390,7 +396,7 @@ export default function ElectronicsHome() {
                 to="/categories/televisions"
                 className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-wider"
               >
-                <span>Explore Electronics Suite</span>
+                <span>{t('Explore Electronics Suite')}</span>
                 <span className="w-8 h-8 rounded-full bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition-all duration-300 group-hover:translate-x-1">
                   <ArrowRight size={14} />
                 </span>
@@ -398,7 +404,7 @@ export default function ElectronicsHome() {
 
               <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Zero-Cost EMI Available
+                {t('Zero-Cost EMI Available')}
               </span>
             </div>
           </div>
@@ -420,10 +426,10 @@ export default function ElectronicsHome() {
                 <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
                   <span className="glass-pill px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest text-slate-900 bg-white/95 backdrop-blur-md shadow-xs flex items-center gap-1.5">
                     <Bed size={12} className="text-amber-700" />
-                    DEPT 02 · TIMBER &amp; SACRED SPACES
+                    {t('DEPT 02 · TIMBER & SACRED SPACES')}
                   </span>
                   <span className="glass-pill px-3 py-1 rounded-full text-[10px] font-bold text-white bg-slate-900/80 backdrop-blur-md">
-                    Handcrafted in Gujarat
+                    {t('Handcrafted in Gujarat')}
                   </span>
                 </div>
 
@@ -438,27 +444,27 @@ export default function ElectronicsHome() {
               {/* Editorial Typography on White Foundation */}
               <div className="px-1.5">
                 <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-700 mb-2 block">
-                  HANDCRAFTED TIMBER &amp; STEEL STORAGE
+                  {t('HANDCRAFTED TIMBER & STEEL STORAGE')}
                 </span>
 
                 <h3
                   className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug group-hover:text-amber-700 transition-colors mb-2.5"
                   style={{ fontFamily: 'var(--font-heading)' }}
                 >
-                  Bring More Comfort Home
+                  {t('Bring More Comfort Home')}
                 </h3>
 
                 <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6 font-normal">
-                  Handcrafted solid teakwood hydraulic storage beds, heavy-gauge steel almirahs with safety lockers, carved puja mandirs, and premium living suites.
+                  {t('Handcrafted solid teakwood hydraulic storage beds, heavy-gauge steel almirahs with safety lockers, carved puja mandirs, and premium living suites.')}
                 </p>
 
                 {/* Sub-Department Direct Navigation Chips */}
                 <div className="flex flex-wrap items-center gap-2 mb-6">
                   {[
-                    { label: 'Storage Beds', path: '/categories/beds' },
-                    { label: 'Steel Almirahs', path: '/categories/almirahs' },
-                    { label: 'Home Mandir', path: '/categories/home-mandir' },
-                    { label: 'Living Furniture', path: '/categories/furniture' },
+                    { label: t('Storage Beds'), path: '/categories/beds' },
+                    { label: t('Steel Almirahs'), path: '/categories/almirahs' },
+                    { label: t('Home Mandir'), path: '/categories/home-mandir' },
+                    { label: t('Living Furniture'), path: '/categories/furniture' },
                   ].map((chip, i) => (
                     <Link
                       key={i}
@@ -478,7 +484,7 @@ export default function ElectronicsHome() {
                 to="/categories/furniture"
                 className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 group-hover:text-amber-700 transition-colors uppercase tracking-wider"
               >
-                <span>Explore Furniture Suite</span>
+                <span>{t('Explore Furniture Suite')}</span>
                 <span className="w-8 h-8 rounded-full bg-slate-100 group-hover:bg-amber-700 group-hover:text-white flex items-center justify-center transition-all duration-300 group-hover:translate-x-1">
                   <ArrowRight size={14} />
                 </span>
@@ -486,7 +492,7 @@ export default function ElectronicsHome() {
 
               <span className="text-[11px] font-semibold text-amber-700 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-                Free On-Site Assembly
+                {t('Free On-Site Assembly')}
               </span>
             </div>
           </div>
@@ -501,23 +507,26 @@ export default function ElectronicsHome() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-indigo-600 mb-2">
-              Curated Showcase
+              {t('Curated Showcase')}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-slate-900">
-              Featured Showroom Pieces
+              {t('Featured Showroom Pieces')}
             </h2>
           </div>
           <Link
             to="/products"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600 hover:underline"
           >
-            Browse Full Collection ({products.length} models) <ArrowRight size={15} />
+            {t('Browse Full Collection')} ({products.length} {t('models')}) <ArrowRight size={15} />
           </Link>
         </div>
 
         {/* Dynamic Real Products Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {featuredPieces.slice(0, 3).map((item) => {
+            const itemName = getLocalizedValue(item.name, item.translations, 'name', language);
+            const itemBrandName = item.brand ? getLocalizedValue(item.brand.name, item.brand.translations, 'name', language) : '';
+            const itemCategoryName = item.category ? getLocalizedValue(item.category.name, item.category.translations, 'name', language) : '';
             const discountPct =
               item.mrp && item.sellingPrice && item.mrp > item.sellingPrice
                 ? Math.round(((item.mrp - item.sellingPrice) / item.mrp) * 100)
@@ -540,26 +549,26 @@ export default function ElectronicsHome() {
                   >
                     <img
                       src={item.images?.[0]?.imageUrl || HERO_SHOWROOM_IMAGE}
-                      alt={item.name}
+                      alt={itemName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       onError={(e) => { e.currentTarget.src = HERO_SHOWROOM_IMAGE; }}
                     />
                     {item.brand?.name && (
                       <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold bg-indigo-600 text-white shadow-sm">
-                        {item.brand.name}
+                        {itemBrandName}
                       </span>
                     )}
                     <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Verified Stock
+                      {t('Verified Stock')}
                     </span>
                   </Link>
 
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    {item.category?.name || 'Showroom Spec'}
+                    {itemCategoryName || t('Showroom Spec')}
                   </span>
                   <h3 className="font-display text-lg font-bold text-slate-900 leading-snug mb-2 line-clamp-2">
                     <Link to={`/products/${item.slug}`} className="hover:text-indigo-600 transition-colors">
-                      {item.name}
+                      {itemName}
                     </Link>
                   </h3>
 
@@ -584,13 +593,13 @@ export default function ElectronicsHome() {
                         </div>
                         {emiAmount && (
                           <p className="text-[11px] font-medium text-slate-500 mt-0.5">
-                            EMI from ₹{emiAmount.toLocaleString('en-IN')}/mo · 0% Interest
+                            {t('EMI from')} ₹{emiAmount.toLocaleString('en-IN')}/{t('cta.perMonth')} · {t('0% Interest')}
                           </p>
                         )}
                       </div>
                     ) : (
                       <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md inline-block">
-                        ✦ Showroom Price on Request
+                        ✦ {t('Showroom Price on Request')}
                       </span>
                     )}
                   </div>
@@ -609,15 +618,15 @@ export default function ElectronicsHome() {
                 <div className="pt-3 border-t border-slate-100 mt-2">
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => openEnquiry({ id: item.id, name: item.name, sku: item.sku })}
+                      onClick={() => openEnquiry({ id: item.id, name: itemName, sku: item.sku })}
                       className="flex-1 py-3 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                     >
-                      <MessageSquare size={14} /> Enquire Best Price
+                      <MessageSquare size={14} /> {t('Enquire Best Price')}
                     </button>
                     <Link
                       to={`/products/${item.slug}`}
                       className="py-3 px-4 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors flex items-center justify-center"
-                      title="View Details"
+                      title={t('View Details')}
                     >
                       <Eye size={14} />
                     </Link>
@@ -729,13 +738,13 @@ export default function ElectronicsHome() {
                 >
                   <img
                     src={item.images?.[0]?.imageUrl || HERO_SHOWROOM_IMAGE}
-                    alt={item.name}
+                    alt={getLocalizedValue(item.name, item.translations, 'name', language)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => { e.currentTarget.src = HERO_SHOWROOM_IMAGE; }}
                   />
                   {item.brand?.name && (
                     <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold bg-indigo-600 text-white shadow-sm">
-                      {item.brand.name}
+                      {item.brand.translations ? getLocalizedValue(item.brand.name, item.brand.translations, 'name', language) : item.brand.name}
                     </span>
                   )}
                   <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-slate-800 shadow-xs">
@@ -744,11 +753,11 @@ export default function ElectronicsHome() {
                 </Link>
 
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  {item.category?.name || 'Electronics'}
+                  {item.category ? getLocalizedValue(item.category.name, item.category.translations, 'name', language) : t('Electronics')}
                 </span>
                 <h4 className="font-display text-base sm:text-lg font-bold text-slate-900 line-clamp-2 leading-snug mb-2">
                   <Link to={`/products/${item.slug}`} className="hover:text-indigo-600 transition-colors">
-                    {item.name}
+                    {getLocalizedValue(item.name, item.translations, 'name', language)}
                   </Link>
                 </h4>
 
@@ -767,29 +776,29 @@ export default function ElectronicsHome() {
                     </div>
                   ) : (
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md inline-block">
-                      ✦ Best Deal on Enquiry
+                      ✦ {t('Best Deal on Enquiry')}
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-[11px] font-medium text-slate-500 flex items-center gap-1">
-                    <CheckCircle2 size={12} className="text-emerald-500" /> Official Brand Warranty
+                    <CheckCircle2 size={12} className="text-emerald-500" /> {t('Official Brand Warranty')}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
                 <button
-                  onClick={() => openEnquiry({ id: item.id, name: item.name, sku: item.sku })}
+                  onClick={() => openEnquiry({ id: item.id, name: getLocalizedValue(item.name, item.translations, 'name', language), sku: item.sku })}
                   className="flex-1 py-3 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center gap-1.5"
                 >
-                  <MessageSquare size={13} /> Enquire Best Price
+                  <MessageSquare size={13} /> {t('Enquire Best Price')}
                 </button>
                 <Link
                   to={`/products/${item.slug}`}
                   className="py-3 px-4 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors flex items-center justify-center"
-                  title="View Specs"
+                  title={t('View Specs')}
                 >
                   <Eye size={13} />
                 </Link>
@@ -833,13 +842,13 @@ export default function ElectronicsHome() {
                 >
                   <img
                     src={item.images?.[0]?.imageUrl || HERO_SHOWROOM_IMAGE}
-                    alt={item.name}
+                    alt={getLocalizedValue(item.name, item.translations, 'name', language)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     onError={(e) => { e.currentTarget.src = HERO_SHOWROOM_IMAGE; }}
                   />
                   {item.brand?.name && (
                     <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-700 text-white shadow-sm">
-                      {item.brand.name}
+                      {item.brand.translations ? getLocalizedValue(item.brand.name, item.brand.translations, 'name', language) : item.brand.name}
                     </span>
                   )}
                   <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-stone-800 shadow-xs">
@@ -848,11 +857,11 @@ export default function ElectronicsHome() {
                 </Link>
 
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800/80 block mb-1">
-                  {item.category?.name || 'Solid Wood'}
+                  {item.category ? getLocalizedValue(item.category.name, item.category.translations, 'name', language) : t('Solid Wood')}
                 </span>
                 <h4 className="font-display text-base sm:text-lg font-bold text-slate-900 line-clamp-2 leading-snug mb-2">
                   <Link to={`/products/${item.slug}`} className="hover:text-amber-700 transition-colors">
-                    {item.name}
+                    {getLocalizedValue(item.name, item.translations, 'name', language)}
                   </Link>
                 </h4>
 
@@ -871,29 +880,29 @@ export default function ElectronicsHome() {
                     </div>
                   ) : (
                     <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200/60 inline-block">
-                      ✦ Showroom Size &amp; Price on Request
+                      ✦ {t('Showroom Size & Price on Request')}
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-[11px] font-medium text-stone-500 flex items-center gap-1">
-                    <Truck size={12} className="text-amber-600" /> Free Delivery in Jolva &amp; Surat
+                    <Truck size={12} className="text-amber-600" /> {t('Free Delivery in Jolva & Surat')}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 pt-3 border-t border-stone-100">
                 <button
-                  onClick={() => openEnquiry({ id: item.id, name: item.name, sku: item.sku })}
+                  onClick={() => openEnquiry({ id: item.id, name: getLocalizedValue(item.name, item.translations, 'name', language), sku: item.sku })}
                   className="flex-1 py-3 rounded-full bg-stone-900 text-white text-xs font-bold hover:bg-stone-800 transition-colors shadow-sm flex items-center justify-center gap-1.5"
                 >
-                  <MessageSquare size={13} /> Enquire Best Price
+                  <MessageSquare size={13} /> {t('Enquire Best Price')}
                 </button>
                 <Link
                   to={`/products/${item.slug}`}
                   className="py-3 px-4 rounded-full border border-stone-300 text-stone-700 hover:bg-stone-50 text-xs font-bold transition-colors flex items-center justify-center"
-                  title="View Details"
+                  title={t('View Details')}
                 >
                   <Eye size={13} />
                 </Link>

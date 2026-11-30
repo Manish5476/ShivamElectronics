@@ -10,6 +10,7 @@ import { galleryApi, type GalleryItem, type GooglePlaceInfo, GOOGLE_MAPS_STORE_I
 import { companyApi } from '../services/companyApi';
 import type { CompanyProfile } from '../types/business';
 import EnquiryModal from '../components/EnquiryModal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Photos' },
@@ -21,6 +22,7 @@ const CATEGORY_TABS = [
 ] as const;
 
 export default function Gallery() {
+  const { t } = useLanguage();
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>('all');
@@ -109,7 +111,7 @@ export default function Gallery() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50/80 border border-emerald-200 flex items-center gap-1.5">
                     <CheckCircle2 size={13} className="text-emerald-600" />
-                    Verified Google Business Location
+                    {t('Verified Google Business Location')}
                   </span>
                   <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-amber-800 bg-amber-50/80 border border-amber-200 flex items-center gap-1.5">
                     <Star size={13} className="fill-amber-400 text-amber-400" />
@@ -121,11 +123,11 @@ export default function Gallery() {
                   className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]"
                   style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}
                 >
-                  Inside Our <span className="text-gradient">Jolva Showroom</span>
+                  {t('Inside Our')} <span className="text-gradient">{t('Jolva Showroom')}</span>
                 </h1>
 
                 <p className="text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl leading-relaxed">
-                  Take a visual walkthrough of our flagship electronics, home appliance &amp; furniture showroom at Panchratna Complex, Jolva (Gujarat). Live demo zones, brand guarantee, and immediate pickup.
+                  {t('Take a visual walkthrough of our flagship electronics, home appliance & furniture showroom at Panchratna Complex, Jolva (Gujarat). Live demo zones, brand guarantee, and immediate pickup.')}
                 </p>
 
                 {/* Quick Info Chips */}
@@ -136,7 +138,7 @@ export default function Gallery() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Clock size={14} style={{ color: 'var(--color-accent)' }} />
-                    <span>Open Today: 09:30 AM – 09:30 PM</span>
+                    <span>{t('Open Today: 09:30 AM – 09:30 PM')}</span>
                   </div>
                 </div>
 
@@ -149,7 +151,7 @@ export default function Gallery() {
                     className="btn btn-primary py-3 px-6 text-xs sm:text-sm font-bold gap-2 shadow-md hover:scale-[1.02] transition-transform"
                   >
                     <Camera size={15} />
-                    See all photos on Google Maps
+                    {t('See all photos on Google Maps')}
                   </a>
 
                   <a
@@ -159,7 +161,7 @@ export default function Gallery() {
                     className="btn btn-outline py-3 px-6 text-xs sm:text-sm font-bold gap-2 hover:bg-[var(--color-surface-soft)] transition-colors"
                   >
                     <Navigation size={15} />
-                    Get directions
+                    {t('Get directions')}
                   </a>
 
                   <Link
@@ -167,7 +169,7 @@ export default function Gallery() {
                     className="btn btn-ghost py-3 px-5 text-xs sm:text-sm font-bold gap-2"
                   >
                     <Calendar size={15} />
-                    Book VIP Visit
+                    {t('Book VIP Visit')}
                   </Link>
                 </div>
               </div>
@@ -193,7 +195,7 @@ export default function Gallery() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end justify-between p-3.5 text-white">
                       <span className="glass-pill text-[10px] font-extrabold uppercase tracking-wider text-slate-900 bg-white/95">
-                        ✦ Verified Google Maps Photo
+                        ✦ {t('Verified Google Maps Photo')}
                       </span>
                       <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
                         <Star size={11} className="fill-amber-400" /> 4.9 ★
@@ -203,7 +205,7 @@ export default function Gallery() {
 
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Official Store Listing</p>
+                      <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">{t('Official Store Listing')}</p>
                       <h3 className="text-base font-bold text-slate-900 mt-0.5">{storeInfo.name}</h3>
                       <p className="text-xs text-slate-600 mt-0.5">{storeInfo.address}</p>
                     </div>
@@ -214,7 +216,7 @@ export default function Gallery() {
 
                   <div className="space-y-2 text-xs text-slate-700 mb-5 bg-white/70 backdrop-blur-sm p-3.5 rounded-2xl border border-slate-200/60">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">State / Region:</span>
+                      <span className="text-slate-500">{t('State / Region:')}</span>
                       <span className="font-bold text-slate-800">Surat District, Gujarat</span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -222,8 +224,8 @@ export default function Gallery() {
                       <span className="font-mono text-[11px] text-slate-800">21.1588° N, 72.9991° E</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500">Showroom Hours:</span>
-                      <span className="font-semibold text-emerald-700">Open 7 Days (09:30 AM - 09:30 PM)</span>
+                      <span className="text-slate-500">{t('Showroom Hours:')}</span>
+                      <span className="font-semibold text-emerald-700">{t('Open 7 Days (09:30 AM - 09:30 PM)')}</span>
                     </div>
                   </div>
 
@@ -234,13 +236,13 @@ export default function Gallery() {
                       rel="noopener noreferrer"
                       className="btn btn-outline flex-1 py-2.5 text-xs font-bold gap-1.5"
                     >
-                      <ExternalLink size={13} /> View Place Listing
+                      <ExternalLink size={13} /> {t('View Place Listing')}
                     </a>
                     <a
                       href={`tel:${storeInfo.phone.replace(/[^0-9+]/g, '')}`}
                       className="btn btn-ghost flex-1 py-2.5 text-xs font-bold gap-1.5 text-slate-700 bg-white hover:bg-slate-50 border border-slate-200"
                     >
-                      <Phone size={13} /> Call Store
+                      <Phone size={13} /> {t('Call Store')}
                     </a>
                   </div>
                 </div>
@@ -269,14 +271,14 @@ export default function Gallery() {
                     color: isActive ? 'var(--color-surface)' : undefined,
                   }}
                 >
-                  {tab.label}
+                  {t(tab.label)}
                 </button>
               );
             })}
           </div>
 
           <p className="text-xs font-semibold text-slate-500 hidden sm:block">
-            Showing {items.length} showroom photographs
+            {t('Showing')} {items.length} {t('showroom photographs')}
           </p>
         </div>
 
@@ -299,13 +301,13 @@ export default function Gallery() {
             }}
           >
             <Camera size={40} className="mx-auto text-slate-400 mb-3" />
-            <h3 className="text-lg font-bold text-slate-800">No photos in this category yet</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-4">Select another category or explore all photos.</p>
+            <h3 className="text-lg font-bold text-slate-800">{t('No photos in this category yet')}</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-4">{t('Select another category or explore all photos.')}</p>
             <button
               onClick={() => setActiveCategory('all')}
               className="btn btn-primary py-2 px-6 text-xs font-bold"
             >
-              View All Photos
+              {t('View All Photos')}
             </button>
           </div>
         ) : (
@@ -349,7 +351,7 @@ export default function Gallery() {
                       <button
                         onClick={(e) => handleLike(e, item.id)}
                         className="pointer-events-auto w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:scale-110 transition-transform shadow-sm"
-                        aria-label="Save photo"
+                        aria-label={t('Save photo')}
                       >
                         <Heart
                           size={14}
@@ -382,7 +384,7 @@ export default function Gallery() {
                       {item.description}
                     </span>
                     <span className="text-xs font-bold text-indigo-600 shrink-0 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
-                      View <ArrowRight size={12} />
+                      {t('View')} <ArrowRight size={12} />
                     </span>
                   </div>
                 </motion.div>
@@ -405,18 +407,18 @@ export default function Gallery() {
               {/* Map Info Box */}
               <div className="lg:col-span-5 space-y-5">
                 <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
-                  Live Showroom Location
+                  {t('Live Showroom Location')}
                 </span>
 
                 <h2
                   className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight"
                   style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}
                 >
-                  Visit Our Showroom in Jolva
+                  {t('Visit Our Showroom in Jolva')}
                 </h2>
 
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Located conveniently on the Kadodara-Bardoli arterial highway in Panchratna Complex. Ample customer parking, live electronics testing terminals, and immediate home delivery across Surat district.
+                  {t('Located conveniently on the Kadodara-Bardoli arterial highway in Panchratna Complex. Ample customer parking, live electronics testing terminals, and immediate home delivery across Surat district.')}
                 </p>
 
                 <div className="space-y-3 pt-2">
@@ -448,7 +450,7 @@ export default function Gallery() {
                     rel="noopener noreferrer"
                     className="btn btn-primary py-3 px-6 text-xs font-bold gap-2"
                   >
-                    <Camera size={14} /> See all photos on Google Maps
+                    <Camera size={14} /> {t('See all photos on Google Maps')}
                   </a>
 
                   <a
@@ -457,7 +459,7 @@ export default function Gallery() {
                     rel="noopener noreferrer"
                     className="btn btn-outline py-3 px-6 text-xs font-bold gap-2"
                   >
-                    <Navigation size={14} /> Get directions
+                    <Navigation size={14} /> {t('Get directions')}
                   </a>
                 </div>
               </div>
@@ -478,7 +480,7 @@ export default function Gallery() {
                   />
                   <div className="absolute bottom-4 left-4 glass-panel px-4 py-2.5 rounded-full text-[11px] font-bold text-slate-900 flex items-center gap-2 shadow-md">
                     <Star size={13} className="fill-amber-400 text-amber-400" />
-                    <span>4.9 Google Rating · Jolva, Gujarat</span>
+                    <span>{t('4.9 Google Rating · Jolva, Gujarat')}</span>
                   </div>
                 </div>
               </div>
@@ -497,13 +499,13 @@ export default function Gallery() {
           >
             <div className="max-w-2xl mx-auto space-y-4 relative z-10">
               <span className="glass-pill text-[10px] font-extrabold uppercase tracking-widest text-indigo-200 bg-white/10 border-white/20">
-                Community &amp; Customer Stories
+                {t('Community & Customer Stories')}
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Have You Visited Shivam Electronics Jolva?
+                {t('Have You Visited Shivam Electronics Jolva?')}
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                We love seeing our customers enjoying their new 4K TVs, refrigerators, and handcrafted furniture. Add your delivery setup photos or share a review on our Google Maps profile!
+                {t('We love seeing our customers enjoying their new 4K TVs, refrigerators, and handcrafted furniture. Add your delivery setup photos or share a review on our Google Maps profile!')}
               </p>
               <div className="pt-2 flex flex-wrap justify-center items-center gap-3">
                 <a
@@ -512,7 +514,7 @@ export default function Gallery() {
                   rel="noopener noreferrer"
                   className="px-6 py-3 rounded-full bg-white text-slate-950 font-bold text-xs uppercase tracking-wider hover:bg-slate-100 hover:scale-105 transition-all flex items-center gap-2 shadow-lg"
                 >
-                  <Camera size={14} /> Add Photo on Google Maps
+                  <Camera size={14} /> {t('Add Photo on Google Maps')}
                 </a>
                 <button
                   onClick={() => {

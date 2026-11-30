@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Star, Eye, ArrowUpRight, ShoppingBag, Check } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 import type { Product } from '../types/electronics';
 
 interface Props {
@@ -12,7 +14,12 @@ export default function ProductCard({ product }: Props) {
   const [wishlisted, setWishlisted] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const { addToCart, items } = useCart();
+  const { language, t } = useLanguage();
   const isInCart = items.some(i => i.productId === product.id);
+  const productName = getLocalizedValue(product.name, product.translations, 'name', language);
+  const brandName = product.brand
+    ? getLocalizedValue(product.brand.name, product.brand.translations, 'name', language)
+    : '';
 
   const primaryImage =
     product.images?.find(img => img.isPrimary)?.imageUrl ||
@@ -47,12 +54,12 @@ export default function ProductCard({ product }: Props) {
       <Link
         to={`/products/${product.slug}`}
         className="block relative overflow-hidden mb-4 rounded-[1.6rem] aspect-[4/5] bg-[var(--color-surface-soft)]"
-        aria-label={`View ${product.name}`}
+        aria-label={`${t('View')} ${productName}`}
       >
         {primaryImage ? (
           <img
             src={primaryImage}
-            alt={product.name}
+            alt={productName}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
             loading="lazy"
             onError={(e) => {
@@ -65,7 +72,7 @@ export default function ProductCard({ product }: Props) {
               SHIVAM
             </span>
             <span className="text-[10px] uppercase font-bold tracking-widest mt-1 opacity-40 text-[var(--color-text-muted)]">
-              Showroom Preview
+              {t('Showroom Preview')}
             </span>
           </div>
         )}
@@ -79,17 +86,17 @@ export default function ProductCard({ product }: Props) {
           )}
           {product.newArrival && (
             <span className="glass-pill px-3 py-1 rounded-full text-[10px] font-extrabold text-emerald-700 shadow-sm">
-              NEW ARRIVAL
+              {t('NEW ARRIVAL')}
             </span>
           )}
           {isLowStock && (
             <span className="glass-pill px-3 py-1 rounded-full text-[10px] font-extrabold text-amber-700 shadow-sm">
-              ONLY {product.stockQuantity} LEFT
+              {t('ONLY')} {product.stockQuantity} {t('LEFT')}
             </span>
           )}
           {isOutOfStock && (
             <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-black/70 text-white backdrop-blur-md">
-              OUT OF STOCK
+              {t('OUT OF STOCK')}
             </span>
           )}
         </div>
@@ -101,7 +108,7 @@ export default function ProductCard({ product }: Props) {
             e.stopPropagation();
             setWishlisted(w => !w);
           }}
-          aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+          aria-label={wishlisted ? t('Remove from wishlist') : t('Add to wishlist')}
           className="absolute top-3 right-3 z-10 w-9 h-9 flex items-center justify-center rounded-full glass-pill opacity-0 group-hover:opacity-100 transition-all duration-300 hover:scale-110 shadow-sm"
         >
           <Heart
@@ -114,7 +121,7 @@ export default function ProductCard({ product }: Props) {
         <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 pointer-events-none">
           <div className="glass-pill flex-1 py-2 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--color-primary)] shadow-sm pointer-events-auto hover:bg-white transition-colors">
             <Eye size={13} />
-            <span>View</span>
+            <span>{t('View')}</span>
           </div>
           <button
             onClick={handleAddToCart}
@@ -124,7 +131,7 @@ export default function ProductCard({ product }: Props) {
             }`}
           >
             {justAdded ? <Check size={13} className="text-emerald-300" /> : <ShoppingBag size={13} />}
-            <span>{justAdded ? 'Added' : 'Add'}</span>
+            <span>{justAdded ? t('Added') : t('Add')}</span>
           </button>
         </div>
       </Link>
@@ -134,7 +141,7 @@ export default function ProductCard({ product }: Props) {
         {/* Brand Tag */}
         {(product as any).brand?.name && (
           <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--color-accent)]">
-            {(product as any).brand.name}
+            {brandName}
           </p>
         )}
 
@@ -144,7 +151,7 @@ export default function ProductCard({ product }: Props) {
           className="line-clamp-2 text-sm font-bold leading-snug hover:text-[var(--color-accent)] transition-colors"
           style={{ color: 'var(--color-text)', textDecoration: 'none' }}
         >
-          {product.name}
+          {productName}
         </Link>
 
         {/* Ratings */}
@@ -187,7 +194,7 @@ export default function ProductCard({ product }: Props) {
         {/* Zero-Cost EMI Tag */}
         {emiAmount && (
           <p className="text-[11px] font-medium text-[var(--color-text-muted)] mt-0.5">
-            EMI from <span className="font-bold text-[var(--color-text)]">₹{emiAmount.toLocaleString('en-IN')}/mo</span>
+            {t('EMI from')} <span className="font-bold text-[var(--color-text)]">₹{emiAmount.toLocaleString('en-IN')}/{t('cta.perMonth')}</span>
           </p>
         )}
 
@@ -195,7 +202,7 @@ export default function ProductCard({ product }: Props) {
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-[var(--color-border)]/40">
           <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Showroom Ready</span>
+            <span>{t('Showroom Ready')}</span>
           </div>
           <button
             onClick={handleAddToCart}
@@ -211,7 +218,7 @@ export default function ProductCard({ product }: Props) {
             }`}
           >
             {justAdded ? <Check size={12} /> : <ShoppingBag size={12} />}
-            <span>{justAdded ? 'Added!' : isOutOfStock ? 'Out of Stock' : isInCart ? 'In Cart (+)' : 'Add'}</span>
+            <span>{justAdded ? t('Added!') : isOutOfStock ? t('Out of Stock') : isInCart ? t('In Cart (+)') : t('Add')}</span>
           </button>
         </div>
       </div>

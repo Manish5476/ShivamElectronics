@@ -2,6 +2,7 @@
 // ============================================
 // SHIVAM ELECTRONICS - TYPE DEFINITIONS
 // ============================================
+import type { LocalizedContent } from '../lib/localization';
 
 // ============================================
 // BRAND TYPES
@@ -12,6 +13,7 @@ export interface Brand {
   slug: string;
   logoUrl?: string;
   description?: string;
+  translations?: LocalizedContent;
   website?: string;
   featured: boolean;
   status: 'ACTIVE' | 'INACTIVE';
@@ -30,6 +32,7 @@ export interface Category {
   name: string;
   slug: string;
   description?: string;
+  translations?: LocalizedContent;
   imageUrl?: string;
   iconUrl?: string;
   parentId?: string;
@@ -82,6 +85,7 @@ export interface Product {
   category?: Category;
   description?: string;
   shortDescription?: string;
+  translations?: LocalizedContent;
   mrp?: number;
   sellingPrice?: number;
   offerPrice?: number;
@@ -149,6 +153,7 @@ export interface Banner {
   desktopStorageKey?: string;
   mobileStorageKey?: string;
   ctaText?: string;
+  translations?: LocalizedContent;
   ctaLink?: string;
   ctaTargetType?: BannerCTATargetType;
   status: BannerStatus;
@@ -174,6 +179,7 @@ export interface Offer {
   name: string;
   slug: string;
   description?: string;
+  translations?: LocalizedContent;
   offerType: OfferType;
   discountValue?: number;
   startDate?: string;

@@ -5,8 +5,11 @@ import { contentApi } from '../services/contentApi';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
 import type { CompanyPolicy, CompanyProfile } from '../types/business';
 import ScrollReveal from '../components/ScrollReveal';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 
 export function Privacy() {
+  const { language, t } = useLanguage();
   const [policy, setPolicy] = useState<CompanyPolicy | null>(null);
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
   const [loading, setLoading] = useState(true);
@@ -32,7 +35,7 @@ export function Privacy() {
           className="inline-flex items-center gap-2 text-xs font-bold mb-8 hover:opacity-75 transition-opacity"
           style={{ color: 'var(--color-text-muted)' }}
         >
-          <ArrowLeft size={14} /> Back to Showroom
+          <ArrowLeft size={14} /> {t('Back to Showroom')}
         </Link>
 
         {/* Header Container */}
@@ -45,14 +48,14 @@ export function Privacy() {
               <ShieldCheck size={20} />
             </div>
             <span className="text-xs font-extrabold uppercase tracking-widest" style={{ color: 'var(--color-accent)' }}>
-              Legal & Trust
+              {t('Legal & Trust')}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-3" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-            {policy?.title || 'Privacy Policy'}
+            {policy ? getLocalizedValue(policy.title, policy.translations, 'title', language) : t('Privacy Policy')}
           </h1>
           <p className="text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            Last revised: {policy?.updatedAt ? new Date(policy.updatedAt).toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Current Version'} · Version {policy?.version || '1.0'}
+            {t('Last revised')}: {policy?.updatedAt ? new Date(policy.updatedAt).toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' }) : t('Current Version')} · {t('Version')} {policy?.version || '1.0'}
           </p>
         </div>
 
@@ -63,24 +66,24 @@ export function Privacy() {
         >
           {policy?.content ? (
             <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed" style={{ color: 'var(--color-text)' }}>
-              {policy.content}
+              {getLocalizedValue(policy.content, policy.translations, 'content', language)}
             </div>
           ) : (
-            <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>Loading policy details...</p>
+            <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('Loading policy details...')}</p>
           )}
 
           {/* Contact Verification */}
           <div className="mt-12 pt-8 border-t not-prose space-y-3" style={{ borderColor: 'var(--color-border)' }}>
             <h4 className="text-sm font-extrabold uppercase tracking-wider" style={{ color: 'var(--color-primary)' }}>
-              Privacy & Data Inquiries
+              {t('Privacy & Data Inquiries')}
             </h4>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-              If you have any questions regarding your data privacy, invoice records, or warranty data, please contact our showroom office directly:
+              {t('If you have any questions regarding your data privacy, invoice records, or warranty data, please contact our showroom office directly:')}
             </p>
             <div className="flex flex-wrap gap-6 pt-2 text-xs font-semibold" style={{ color: 'var(--color-primary)' }}>
               <span className="flex items-center gap-1.5"><Mail size={13} /> {profile.email}</span>
               <span className="flex items-center gap-1.5"><Phone size={13} /> {profile.phone}</span>
-              <span className="flex items-center gap-1.5"><MapPin size={13} /> {profile.city}, {profile.state}</span>
+              <span className="flex items-center gap-1.5"><MapPin size={13} /> {getLocalizedValue(profile.city, profile.translations, 'city', language)}, {getLocalizedValue(profile.state, profile.translations, 'state', language)}</span>
             </div>
           </div>
         </div>
@@ -91,6 +94,7 @@ export function Privacy() {
 }
 
 export function Terms() {
+  const { language, t } = useLanguage();
   const [policy, setPolicy] = useState<CompanyPolicy | null>(null);
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
   const [loading, setLoading] = useState(true);
@@ -116,7 +120,7 @@ export function Terms() {
           className="inline-flex items-center gap-2 text-xs font-bold mb-8 hover:opacity-75 transition-opacity"
           style={{ color: 'var(--color-text-muted)' }}
         >
-          <ArrowLeft size={14} /> Back to Showroom
+          <ArrowLeft size={14} /> {t('Back to Showroom')}
         </Link>
 
         {/* Header Container */}
@@ -129,14 +133,14 @@ export function Terms() {
               <FileText size={20} />
             </div>
             <span className="text-xs font-extrabold uppercase tracking-widest" style={{ color: 'var(--color-accent)' }}>
-              Retail Policy
+              {t('Retail Policy')}
             </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-3" style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-heading)' }}>
-            {policy?.title || 'Terms & Showroom Policy'}
+            {policy ? getLocalizedValue(policy.title, policy.translations, 'title', language) : t('Terms & Showroom Policy')}
           </h1>
           <p className="text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-            Last revised: {policy?.updatedAt ? new Date(policy.updatedAt).toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Current Version'} · Version {policy?.version || '1.0'}
+            {t('Last revised')}: {policy?.updatedAt ? new Date(policy.updatedAt).toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' }) : t('Current Version')} · {t('Version')} {policy?.version || '1.0'}
           </p>
         </div>
 
@@ -147,29 +151,29 @@ export function Terms() {
         >
           {policy?.content ? (
             <div className="whitespace-pre-line text-sm sm:text-base leading-relaxed" style={{ color: 'var(--color-text)' }}>
-              {policy.content}
+              {getLocalizedValue(policy.content, policy.translations, 'content', language)}
             </div>
           ) : (
-            <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>Loading terms & conditions...</p>
+            <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('Loading terms & conditions...')}</p>
           )}
 
           {/* Showroom Registration Details */}
           <div className="mt-12 pt-8 border-t not-prose space-y-3" style={{ borderColor: 'var(--color-border)' }}>
             <h4 className="text-sm font-extrabold uppercase tracking-wider" style={{ color: 'var(--color-primary)' }}>
-              Business Registration Details
+              {t('Business Registration Details')}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs" style={{ color: 'var(--color-text-muted)' }}>
               <div>
-                <span className="font-bold text-[var(--color-primary)]">Legal Entity:</span> {profile.legalName}
+                <span className="font-bold text-[var(--color-primary)]">{t('Legal Entity')}:</span> {profile.legalName}
               </div>
               <div>
-                <span className="font-bold text-[var(--color-primary)]">GST Identification Number:</span> {profile.gstNumber || 'Available on invoice'}
+                <span className="font-bold text-[var(--color-primary)]">{t('GST Identification Number')}:</span> {profile.gstNumber || t('Available on invoice')}
               </div>
               <div>
-                <span className="font-bold text-[var(--color-primary)]">Registered Address:</span> {profile.addressLine1}, {profile.city}, {profile.state}
+                <span className="font-bold text-[var(--color-primary)]">{t('Registered Address')}:</span> {profile.addressLine1}, {getLocalizedValue(profile.city, profile.translations, 'city', language)}, {getLocalizedValue(profile.state, profile.translations, 'state', language)}
               </div>
               <div>
-                <span className="font-bold text-[var(--color-primary)]">Support Desk:</span> {profile.phone}
+                <span className="font-bold text-[var(--color-primary)]">{t('Support Desk')}:</span> {profile.phone}
               </div>
             </div>
           </div>

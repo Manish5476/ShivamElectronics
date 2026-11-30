@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, User, Lock, Mail, Phone, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface Props {
   isOpen: boolean;
@@ -11,6 +12,7 @@ interface Props {
 
 export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialTab = 'signin' }: Props) {
   const { signIn, signUp } = useAuth();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<'signin' | 'signup'>(initialTab);
 
   // Form states
@@ -38,19 +40,19 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
           setLoading(false);
           return;
         }
-        setSuccessMsg('Signed in successfully!');
+        setSuccessMsg(t('Signed in successfully!'));
         setTimeout(() => {
           onSuccess?.();
           onClose();
         }, 600);
       } else {
         if (!fullName.trim()) {
-          setError('Please enter your full name');
+          setError(t('Please enter your full name'));
           setLoading(false);
           return;
         }
         if (password.length < 6) {
-          setError('Password must be at least 6 characters');
+          setError(t('Password must be at least 6 characters'));
           setLoading(false);
           return;
         }
@@ -61,14 +63,14 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
           setLoading(false);
           return;
         }
-        setSuccessMsg('Account created successfully! Session is now active.');
+        setSuccessMsg(t('Account created successfully! Session is now active.'));
         setTimeout(() => {
           onSuccess?.();
           onClose();
         }, 700);
       }
     } catch (err: any) {
-      setError(err?.message || 'Authentication failed. Please try again.');
+      setError(err?.message || t('Authentication failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
         <button
           onClick={onClose}
           className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors"
-          aria-label="Close modal"
+          aria-label={t('Close modal')}
         >
           <X size={16} />
         </button>
@@ -94,15 +96,15 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
         <div className="mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-indigo-50 text-indigo-700 border border-indigo-100 mb-2.5">
             <ShieldCheck size={12} className="text-indigo-600" />
-            Shivam Electronics Account
+            {t('Shivam Electronics Account')}
           </div>
           <h2 className="text-2xl font-bold text-slate-900 leading-tight" style={{ fontFamily: 'var(--font-heading)' }}>
-            {tab === 'signin' ? 'Sign In to Your Account' : 'Create Showroom Account'}
+            {tab === 'signin' ? t('Sign In to Your Account') : t('Create Showroom Account')}
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             {tab === 'signin'
-              ? 'Access your purchase tokens, locked prices, and showroom reservations.'
-              : 'Register once to generate instant purchase tokens and track orders.'}
+              ? t('Access your purchase tokens, locked prices, and showroom reservations.')
+              : t('Register once to generate instant purchase tokens and track orders.')}
           </p>
         </div>
 
@@ -117,7 +119,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Sign In
+            {t('Sign In')}
           </button>
           <button
             type="button"
@@ -128,7 +130,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Create Account
+            {t('Create Account')}
           </button>
         </div>
 
@@ -150,14 +152,14 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
           {tab === 'signup' && (
             <div>
               <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Full Name
+                {t('Full Name')}
               </label>
               <div className="relative">
                 <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Ramesh Patel"
+                  placeholder={t('e.g. Ramesh Patel')}
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
                   className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600 shadow-xs transition-colors"
@@ -168,7 +170,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Email Address
+              {t('Email Address')}
             </label>
             <div className="relative">
               <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -186,7 +188,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
           {tab === 'signup' && (
             <div>
               <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                WhatsApp Phone Number
+                {t('WhatsApp Phone Number')}
               </label>
               <div className="relative">
                 <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -203,7 +205,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-              Password
+              {t('Password')}
             </label>
             <div className="relative">
               <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -227,7 +229,7 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
               <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
-                <span>{tab === 'signin' ? 'Sign In' : 'Create Account'}</span>
+                <span>{tab === 'signin' ? t('Sign In') : t('Create Account')}</span>
                 <ArrowRight size={14} />
               </>
             )}
@@ -239,22 +241,22 @@ export default function CustomerAuthModal({ isOpen, onClose, onSuccess, initialT
           <p className="text-[11px] text-slate-500">
             {tab === 'signin' ? (
               <>
-                New customer?{' '}
+                {t('New customer?')}{' '}
                 <button
                   onClick={() => { setTab('signup'); setError(null); }}
                   className="text-indigo-600 font-bold hover:underline"
                 >
-                  Create an account
+                  {t('Create an account')}
                 </button>
               </>
             ) : (
               <>
-                Already have an account?{' '}
+                {t('Already have an account?')}{' '}
                 <button
                   onClick={() => { setTab('signin'); setError(null); }}
                   className="text-indigo-600 font-bold hover:underline"
                 >
-                  Sign in here
+                  {t('Sign in here')}
                 </button>
               </>
             )}

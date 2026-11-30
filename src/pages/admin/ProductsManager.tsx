@@ -7,6 +7,7 @@ import {
 import { productsApi, brandsApi, categoriesApi } from '../../services/electronicsApi';
 import { mediaApi } from '../../services/cmsApi';
 import type { Product, Brand, Category } from '../../types/electronics';
+import LocalizedFieldsEditor from '../../components/admin/LocalizedFieldsEditor';
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -682,6 +683,17 @@ export default function ProductsManager() {
                           onChange={e => set('description', e.target.value)} 
                         />
                       </div>
+
+                      <LocalizedFieldsEditor
+                        fields={[
+                          { key: 'name', label: 'Product name' },
+                          { key: 'shortDescription', label: 'Short description', multiline: true },
+                          { key: 'description', label: 'Full description', multiline: true },
+                          { key: 'warranty', label: 'Warranty information' },
+                        ]}
+                        value={form.translations}
+                        onChange={value => set('translations', value)}
+                      />
                     </div>
                   </section>
 

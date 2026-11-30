@@ -2,15 +2,18 @@ import { Link } from 'react-router-dom';
 import { useBrands } from '../hooks/useElectronicsData';
 import { Award, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 
 export default function Brands() {
   const { brands, loading } = useBrands();
+  const { language, t } = useLanguage();
 
   if (loading) {
     return (
       <div className="bg-[var(--color-bg)] min-h-[60vh] flex flex-col items-center justify-center">
         <div className="w-10 h-10 border-3 border-[var(--color-border)] border-t-[var(--color-primary)] rounded-full animate-spin mb-4" />
-        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-widest font-bold">Loading Brand Partners...</p>
+        <p className="text-[var(--color-text-muted)] text-xs uppercase tracking-widest font-bold">{t('Loading Brand Partners...')}</p>
       </div>
     );
   }
@@ -27,13 +30,13 @@ export default function Brands() {
           <div className="relative z-10 max-w-3xl">
             <span className="glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-[var(--color-primary)] mb-5 shadow-sm">
               <ShieldCheck size={13} className="text-emerald-600" />
-              100% Authorized Retailer
+              {t('100% Authorized Retailer')}
             </span>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              World-Class <span className="text-gradient">Brand Partners</span>
+              {t('World-Class')} <span className="text-gradient">{t('Brand Partners')}</span>
             </h1>
             <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)]">
-              Direct Tier-1 relationships with leading global innovators: Sony, LG, Samsung, Haier, Godrej, and handcrafted home furnishings with authentic manufacturer warranties.
+              {t('Direct Tier-1 relationships with leading global innovators: Sony, LG, Samsung, Haier, Godrej, and handcrafted home furnishings with authentic manufacturer warranties.')}
             </p>
           </div>
         </section>
@@ -52,12 +55,12 @@ export default function Brands() {
                     {brand.logoUrl ? (
                       <img 
                         src={brand.logoUrl} 
-                        alt={brand.name} 
+                        alt={getLocalizedValue(brand.name, brand.translations, 'name', language)} 
                         className="max-w-[70%] max-h-[70%] object-contain"
                       />
                     ) : (
                       <span className="text-2xl font-black text-[var(--color-primary)]" style={{ fontFamily: 'var(--font-heading)' }}>
-                        {brand.name[0]}
+                        {getLocalizedValue(brand.name, brand.translations, 'name', language)[0]}
                       </span>
                     )}
                   </div>
@@ -65,14 +68,14 @@ export default function Brands() {
                   {/* Brand Info */}
                   <div className="text-center">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 mb-3 border border-emerald-200">
-                      <ShieldCheck size={11} /> Authorized Partner
+                      <ShieldCheck size={11} /> {t('Authorized Partner')}
                     </div>
                     <h3 className="text-2xl font-bold text-[var(--color-text)] mb-3 group-hover:text-[var(--color-primary)] transition-colors" style={{ fontFamily: 'var(--font-heading)' }}>
-                      {brand.name}
+                      {getLocalizedValue(brand.name, brand.translations, 'name', language)}
                     </h3>
                     {brand.description && (
                       <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed line-clamp-3 mb-6">
-                        {brand.description}
+                        {getLocalizedValue(brand.description, brand.translations, 'description', language)}
                       </p>
                     )}
                   </div>
@@ -81,7 +84,7 @@ export default function Brands() {
                 {/* Bottom Action Pill */}
                 <div className="pt-4 border-t border-[var(--color-border)]/60 flex items-center justify-center">
                   <span className="glass-pill px-4 py-2 rounded-full text-xs font-bold text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-all inline-flex items-center gap-1.5 shadow-sm">
-                    Explore Brand Collection <ArrowRight size={13} />
+                    {t('Explore Brand Collection')} <ArrowRight size={13} />
                   </span>
                 </div>
               </Link>

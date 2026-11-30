@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCategories, useProducts } from '../hooks/useElectronicsData';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
 import { ArrowLeft, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
@@ -9,9 +11,16 @@ export default function CategoryDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { categories } = useCategories();
   const { products } = useProducts();
+  const { language, t } = useLanguage();
 
   const category = categories.find(c => c.slug === slug);
   const categoryProducts = products.filter(p => p.categoryId === category?.id);
+  const categoryName = category
+    ? getLocalizedValue(category.name, category.translations, 'name', language)
+    : '';
+  const categoryDescription = category
+    ? getLocalizedValue(category.description, category.translations, 'description', language)
+    : '';
 
   const filterableAttributes = useMemo(() => {
     const attributesMap = new Map();
@@ -59,8 +68,8 @@ export default function CategoryDetail() {
     return (
       <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center p-6">
         <div className="glass-panel p-12 rounded-[2.5rem] text-center max-w-md shadow-soft">
-          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-3" style={{ fontFamily: 'var(--font-heading)' }}>Category Not Found</h1>
-          <Link to="/categories" className="btn btn-primary py-2.5 px-6 text-xs font-bold">Back to Collections</Link>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-3" style={{ fontFamily: 'var(--font-heading)' }}>{t('Category Not Found')}</h1>
+          <Link to="/categories" className="btn btn-primary py-2.5 px-6 text-xs font-bold">{t('Back to Collections')}</Link>
         </div>
       </div>
     );
@@ -76,7 +85,7 @@ export default function CategoryDetail() {
             <div className="absolute inset-0 z-0 pointer-events-none opacity-15">
               <img
                 src={category.imageUrl}
-                alt={category.name}
+                alt={categoryName}
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85';
@@ -90,16 +99,16 @@ export default function CategoryDetail() {
               to="/categories"
               className="glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] hover:text-[var(--color-primary)] mb-6 transition-colors shadow-sm"
             >
-              <ArrowLeft size={13} /> All Collections
+              <ArrowLeft size={13} /> {t('All Collections')}
             </Link>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              {category.name}
+              {categoryName}
             </h1>
 
-            {category.description && (
+            {categoryDescription && (
               <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)] max-w-2xl">
-                {category.description}
+                {categoryDescription}
               </p>
             )}
           </div>
@@ -114,14 +123,14 @@ export default function CategoryDetail() {
               <div className="glass-panel p-6 rounded-[2rem] border border-white/60 shadow-soft sticky top-24 space-y-6">
                 <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                   <span className="text-xs font-extrabold uppercase tracking-widest text-[var(--color-text)] flex items-center gap-2">
-                    <SlidersHorizontal size={14} /> Filter Specs
+                    <SlidersHorizontal size={14} /> {t('Filter Specs')}
                   </span>
                   {Object.keys(activeFilters).length > 0 && (
                     <button
                       onClick={() => setActiveFilters({})}
                       className="text-[11px] font-bold text-rose-600 hover:underline"
                     >
-                      Reset
+                      {t('Reset')}
                     </button>
                   )}
                 </div>
@@ -159,18 +168,18 @@ export default function CategoryDetail() {
           <div className="flex-1 w-full">
             <div className="flex items-center justify-between mb-6 px-1">
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-                Showing <strong className="text-[var(--color-text)]">{filteredProducts.length}</strong> items in this department
+                {t('Showing')} <strong className="text-[var(--color-text)]">{filteredProducts.length}</strong> {t('items in this department')}
               </p>
             </div>
 
             {filteredProducts.length === 0 ? (
               <div className="glass-panel p-16 rounded-[2.5rem] text-center max-w-xl mx-auto shadow-soft">
-                <p className="text-sm text-[var(--color-text-muted)] mb-4">No products found matching these exact specifications.</p>
+                <p className="text-sm text-[var(--color-text-muted)] mb-4">{t('No products found matching these exact specifications.')}</p>
                 <button
                   onClick={() => setActiveFilters({})}
                   className="btn btn-primary py-2 px-5 text-xs font-bold"
                 >
-                  Clear Specifications
+                  {t('Clear Specifications')}
                 </button>
               </div>
             ) : (

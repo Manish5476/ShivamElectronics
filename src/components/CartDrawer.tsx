@@ -8,6 +8,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { purchaseTokenService, type PurchaseToken } from '../services/purchaseTokenService';
 import CustomerAuthModal from './CustomerAuthModal';
 import PurchaseTokenModal from './PurchaseTokenModal';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getLocalizedValue } from '../lib/localization';
 
 export default function CartDrawer() {
   const {
@@ -25,6 +27,7 @@ export default function CartDrawer() {
   } = useCart();
 
   const { customer, isCustomerLoggedIn } = useAuth();
+  const { language, t } = useLanguage();
 
   const [fulfillmentType, setFulfillmentType] = useState<'SHOWROOM_PICKUP' | 'DOORSTEP_DELIVERY'>('SHOWROOM_PICKUP');
   const [deliveryAddress, setDeliveryAddress] = useState('');
@@ -65,10 +68,10 @@ export default function CartDrawer() {
         closeCart();
         setIsTokenModalOpen(true);
       } else {
-        setErrorMsg(res.error || 'Failed to generate purchase token');
+        setErrorMsg(res.error || t('Failed to generate purchase token'));
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Error creating purchase token');
+      setErrorMsg(err?.message || t('Error creating purchase token'));
     } finally {
       setSubmitting(false);
     }
@@ -94,9 +97,9 @@ export default function CartDrawer() {
               <ShoppingBag size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900">Showroom Cart</h3>
+              <h3 className="font-bold text-base text-slate-900">{t('Showroom Cart')}</h3>
               <p className="text-[11px] text-slate-500 font-medium">
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} selected
+                {totalItems} {totalItems === 1 ? t('item') : t('items')} {t('selected')}
               </p>
             </div>
           </div>
@@ -106,9 +109,9 @@ export default function CartDrawer() {
               <button
                 onClick={clearCart}
                 className="px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
-                title="Empty cart"
+                title={t('Empty cart')}
               >
-                Clear Cart
+                {t('Clear Cart')}
               </button>
             )}
             <button
@@ -127,15 +130,15 @@ export default function CartDrawer() {
               <div className="w-16 h-16 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center mb-4">
                 <ShoppingBag size={28} />
               </div>
-              <h4 className="font-bold text-lg text-slate-900 mb-1">Your Cart is Empty</h4>
+              <h4 className="font-bold text-lg text-slate-900 mb-1">{t('Your Cart is Empty')}</h4>
               <p className="text-xs text-slate-500 max-w-xs mb-6">
-                Explore our authentic 4K televisions, inverter refrigeration, and handcrafted teakwood furniture.
+                {t('Explore our authentic 4K televisions, inverter refrigeration, and handcrafted teakwood furniture.')}
               </p>
               <button
                 onClick={closeCart}
                 className="btn btn-primary py-2.5 px-6 text-xs font-bold"
               >
-                Explore Catalogue
+                {t('Explore Catalogue')}
               </button>
             </div>
           ) : (
@@ -150,7 +153,7 @@ export default function CartDrawer() {
 
                   <div className="flex-1 min-w-0">
                     <h5 className="font-bold text-xs text-slate-900 line-clamp-1">
-                      {item.name}
+                      {getLocalizedValue(item.name, item.translations, 'name', language)}
                     </h5>
 
                     <div className="flex items-baseline gap-2 mt-0.5">
@@ -185,7 +188,7 @@ export default function CartDrawer() {
                       <button
                         onClick={() => removeFromCart(item.productId)}
                         className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
-                        title="Remove item"
+                        title={t('Remove item')}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -197,7 +200,7 @@ export default function CartDrawer() {
               {/* Fulfillment Option */}
               <div className="pt-4 space-y-3">
                 <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                  Select Showroom Fulfillment
+                  {t('Select Showroom Fulfillment')}
                 </span>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <button
@@ -210,8 +213,8 @@ export default function CartDrawer() {
                     }`}
                   >
                     <MapPin size={14} className="mb-1 text-indigo-600" />
-                    <p className="leading-tight">Pickup in Jolva</p>
-                    <span className="text-[10px] font-normal text-slate-500">Free Showroom Demo</span>
+                    <p className="leading-tight">{t('Pickup in Jolva')}</p>
+                    <span className="text-[10px] font-normal text-slate-500">{t('Free Showroom Demo')}</span>
                   </button>
 
                   <button
@@ -224,19 +227,19 @@ export default function CartDrawer() {
                     }`}
                   >
                     <Truck size={14} className="mb-1 text-emerald-600" />
-                    <p className="leading-tight">Home Delivery</p>
-                    <span className="text-[10px] font-normal text-slate-500">Free in Jolva &amp; Surat</span>
+                    <p className="leading-tight">{t('Home Delivery')}</p>
+                    <span className="text-[10px] font-normal text-slate-500">{t('Free in Jolva & Surat')}</span>
                   </button>
                 </div>
 
                 {fulfillmentType === 'DOORSTEP_DELIVERY' && (
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Delivery Address / Village (Surat District)
+                      {t('Delivery Address / Village (Surat District)')}
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Near Jolva Bridge, Kadodara Road"
+                      placeholder={t('e.g. Near Jolva Bridge, Kadodara Road')}
                       value={deliveryAddress}
                       onChange={e => setDeliveryAddress(e.target.value)}
                       className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-indigo-600"
@@ -254,24 +257,24 @@ export default function CartDrawer() {
             {/* Price Breakdown */}
             <div className="space-y-1 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Subtotal ({totalItems} items)</span>
+                <span>{t('Subtotal')} ({totalItems} {t('items')})</span>
                 <span>₹{totalMrp.toLocaleString('en-IN')}</span>
               </div>
               {totalSavings > 0 && (
                 <div className="flex justify-between text-emerald-700 font-bold">
-                  <span>Showroom Savings</span>
+                  <span>{t('Showroom Savings')}</span>
                   <span>- ₹{totalSavings.toLocaleString('en-IN')}</span>
                 </div>
               )}
               <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-bold text-sm text-slate-900">
-                <span>Total Amount:</span>
+                <span>{t('Total Amount')}:</span>
                 <span className="text-xl font-black text-slate-900">
                   ₹{totalPrice.toLocaleString('en-IN')}
                 </span>
               </div>
               {estimatedMonthlyEmi && (
                 <p className="text-[11px] font-semibold text-indigo-700 pt-0.5">
-                  ✦ 0% No-Cost EMI: ~₹{estimatedMonthlyEmi.toLocaleString('en-IN')}/month
+                  ✦ {t('0% No-Cost EMI')}: ~₹{estimatedMonthlyEmi.toLocaleString('en-IN')}/{t('cta.perMonth')}
                 </p>
               )}
             </div>
@@ -287,14 +290,14 @@ export default function CartDrawer() {
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
                   <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                  <span>Logged in as <b>{customer.name}</b></span>
+                  <span>{t('Logged in as')} <b>{customer.name}</b></span>
                 </div>
-                <span className="text-[10px] text-emerald-700 font-bold uppercase">Ready</span>
+                <span className="text-[10px] text-emerald-700 font-bold uppercase">{t('Ready')}</span>
               </div>
             ) : (
               <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
                 <Lock size={13} className="text-amber-600 shrink-0" />
-                <span>Login or create an account to issue your purchase token.</span>
+                <span>{t('Login or create an account to issue your purchase token.')}</span>
               </div>
             )}
 
@@ -309,12 +312,12 @@ export default function CartDrawer() {
               ) : isCustomerLoggedIn ? (
                 <>
                   <Sparkles size={14} className="text-amber-300" />
-                  <span>Generate Purchase Token</span>
+                  <span>{t('Generate Purchase Token')}</span>
                   <ArrowRight size={14} />
                 </>
               ) : (
                 <>
-                  <span>Sign In &amp; Generate Token</span>
+                  <span>{t('Sign In & Generate Token')}</span>
                   <ArrowRight size={14} />
                 </>
               )}

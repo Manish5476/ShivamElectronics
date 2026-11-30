@@ -13,6 +13,7 @@ import { useLanguage, type Language } from '../contexts/LanguageContext';
 import CustomerAuthModal from './CustomerAuthModal';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
 import type { CompanyProfile } from '../types/business';
+import { getLocalizedValue } from '../lib/localization';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -131,70 +132,40 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </div>
 
       {/* ── Floating Architectural Luxury Header ───────────────── */}
-      <header className="sticky top-0 sm:top-2.5 z-50 px-2 sm:px-6 md:px-8 transition-all duration-300">
+      <header className="sticky top-1 z-50 px-3 sm:px-6 md:px-8 lg:px-10 transition-all duration-300">
         <div
           className={`max-w-7xl mx-auto rounded-[2rem] sm:rounded-full transition-all duration-300 border ${
             isScrolled
-              ? 'bg-white/95 backdrop-blur-2xl border-slate-200/90 shadow-[0_12px_40px_rgba(0,0,0,0.08)] py-2 px-3.5 sm:px-6'
-              : 'bg-white/92 backdrop-blur-xl border-slate-200/70 shadow-soft py-2.5 px-3.5 sm:px-6'
+              ? 'bg-white/95 backdrop-blur-2xl border-slate-200/90 shadow-[0_12px_40px_rgba(0,0,0,0.08)] py-3 px-3.5 sm:px-6'
+              : 'bg-white/92 backdrop-blur-xl border-slate-200/70 shadow-soft py-3 px-3.5 sm:px-6'
           }`}
         >
-          <div className="flex items-center justify-between h-12 sm:h-14">
+          <div className="flex items-center justify-between gap-2 sm:gap-4 h-12 sm:h-14">
 
             {/* Brand Logo with Circular Monogram Emblem */}
-            <Link to="/" className="flex items-center gap-3 flex-shrink-0 group">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-white/20 group-hover:scale-105 transition-transform duration-300">
+            <Link to="/" className="flex items-center gap-1 sm:gap-3 flex-shrink-0 group">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-white/20 group-hover:scale-105 transition-transform duration-300">
                 <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent font-black">
                   S
                 </span>
               </div>
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col">
                 <span
-                  className="font-extrabold text-sm sm:text-base tracking-tight leading-none text-slate-900 group-hover:text-indigo-600 transition-colors"
-                  style={{ fontFamily: 'var(--font-heading)' }}
+                  className="font-extrabold text-[10px] sm:text-lg tracking-tight leading-none text-slate-900 whitespace-nowrap group-hover:text-indigo-600 transition-colors"
                 >
                   SHIVAM ELECTRONICS
                 </span>
-                <span className="text-[9px] font-extrabold tracking-[0.24em] uppercase text-indigo-600 mt-1">
-                  Jolva Flagship Showroom
+                <span className="text-[7px] sm:text-[10px] font-extrabold tracking-[0.2em] sm:tracking-[0.24em] uppercase text-indigo-600 mt-1 whitespace-nowrap">
+                  {t('Jolva Flagship Showroom')}
                 </span>
               </div>
             </Link>
 
-            {/* Curated Desktop Pill Navigation */}
-            <nav className="hidden lg:flex items-center gap-1 bg-slate-100/70 p-1 rounded-full border border-slate-200/60">
-              {navLinks.map(link => {
-                const isActive =
-                  link.to === '/'
-                    ? location.pathname === '/'
-                    : location.pathname.startsWith(link.to);
-
-                return (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    className={`relative px-4 py-1.5 text-xs font-bold rounded-full transition-all flex items-center gap-1 ${
-                      isActive
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/90'
-                    }`}
-                  >
-                    <span>{link.label}</span>
-                    {link.isBadge && (
-                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-950 uppercase leading-none">
-                        ✦
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-
             {/* Right Action Suite */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
               
               {/* Language Switcher Pill Widget */}
-              <div className="relative">
+              <div className="relative hidden lg:block">
                 <button
                   onClick={() => setIsLangMenuOpen(p => !p)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-200 transition-colors"
@@ -243,9 +214,13 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
 
               {/* Search Trigger */}
               <button
-                onClick={() => setIsSearchOpen(p => !p)}
+                onClick={() => {
+                  setIsSearchOpen(p => !p);
+                  setIsMobileMenuOpen(false);
+                }}
                 aria-label="Search Catalog"
-                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
+                aria-expanded={isSearchOpen}
+                className="hidden lg:flex w-9 h-9 items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
                 title={t('header.search')}
               >
                 <Search size={17} />
@@ -267,7 +242,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               </button>
 
               {/* Customer Account / Sign In Dropdown */}
-              <div className="relative">
+              <div className="relative hidden lg:block">
                 {isCustomerLoggedIn && customer ? (
                   <div>
                     <button
@@ -314,7 +289,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 ) : (
                   <button
                     onClick={() => setIsAuthModalOpen(true)}
-                    className="flex items-center gap-1.5 py-1.5 px-3 text-xs font-bold rounded-full hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors"
+                    className="flex items-center gap-1.5 py-1.5 px-3 text-xs font-bold rounded-full whitespace-nowrap hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors"
                     title="Customer Sign In"
                   >
                     <User size={14} />
@@ -326,17 +301,19 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               {/* Book Showroom Visit CTA */}
               <Link
                 to="/contact?tab=booking"
-                className="hidden md:inline-flex items-center gap-2 px-5 py-2 text-xs font-bold rounded-full bg-indigo-600 text-white hover:bg-slate-900 hover:shadow-md transition-all active:scale-95 shadow-sm"
+                className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full whitespace-nowrap bg-indigo-600 text-white hover:bg-slate-900 hover:shadow-md transition-all active:scale-95 shadow-sm"
               >
                 <span>{t('header.bookShort')}</span>
                 <ArrowRight size={13} />
               </Link>
 
-              {/* Mobile Menu Toggle Button */}
+              {/* Menu Toggle Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(p => !p)}
                 aria-label="Toggle menu"
-                className="lg:hidden w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-900 transition-colors"
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="showroom-navigation"
+                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-900 transition-colors"
               >
                 {isMobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
               </button>
@@ -377,7 +354,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
           )}
         </AnimatePresence>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Showroom Navigation Menu */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
@@ -385,10 +362,22 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
-              className="lg:hidden border-t border-slate-200/80 bg-white/98 backdrop-blur-2xl overflow-hidden shadow-strong rounded-b-[2.5rem]"
+              id="showroom-navigation"
+              className="absolute left-3 right-3 sm:left-6 sm:right-6 md:left-8 md:right-8 lg:left-10 lg:right-10 top-full mt-2 mx-auto max-w-7xl max-h-[calc(100vh-7rem)] border border-slate-200/80 bg-white/98 backdrop-blur-2xl overflow-y-auto shadow-strong rounded-[2rem]"
             >
               <nav className="max-w-7xl mx-auto px-6 py-6 flex flex-col gap-2">
                 
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setIsSearchOpen(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-3 text-sm font-bold rounded-2xl text-slate-800 hover:bg-slate-100 transition-colors text-left"
+                >
+                  <Search size={16} />
+                  {t('header.search')}
+                </button>
+
                 {/* Mobile Language Switcher Segmented Pills */}
                 <div className="p-1 rounded-full bg-slate-100/90 border border-slate-200 flex items-center justify-between gap-1 mb-2">
                   {[
@@ -439,7 +428,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     {t('nav.tokens')}
                   </span>
                   <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-600 text-white">
-                    Vouchers
+                    {t('Vouchers')}
                   </span>
                 </Link>
 
@@ -525,13 +514,13 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     SHIVAM ELECTRONICS
                   </span>
                   <span className="block text-[9px] font-extrabold tracking-[0.24em] uppercase text-indigo-400">
-                    Electronics &amp; Furniture · Jolva
+                    {t('Electronics & Furniture · Jolva')}
                   </span>
                 </div>
               </Link>
 
               <p className="text-xs text-slate-400 leading-relaxed max-w-sm font-normal">
-                Jolva's premier destination for 4K OLED televisions, inverter refrigeration, AI smart laundry appliances, and handcrafted solid teakwood furniture.
+                {getLocalizedValue(profile.description, profile.translations, 'description', language) || t("Jolva's premier destination for 4K OLED televisions, inverter refrigeration, AI smart laundry appliances, and handcrafted solid teakwood furniture.")}
               </p>
 
               {/* Verified Contact Points */}
@@ -549,7 +538,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                   </a>
                   <span className="text-slate-600">·</span>
                   <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 transition-colors font-semibold">
-                    WhatsApp Chat
+                    {t('WhatsApp Chat')}
                   </a>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -604,7 +593,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
             {/* Col 2 (3 cols): Curated Showroom Departments */}
             <div className="lg:col-span-3">
               <h4 className="text-xs font-extrabold uppercase tracking-[0.2em] text-white mb-5">
-                Showroom Departments
+                {t('Showroom Departments')}
               </h4>
               <ul className="space-y-2.5 text-xs">
                 <li><Link to="/categories/televisions" className="hover:text-white transition-colors">4K OLED TVs &amp; Home Cinema</Link></li>
@@ -621,14 +610,14 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
             {/* Col 3 (2 cols): Showroom & Experience */}
             <div className="lg:col-span-2">
               <h4 className="text-xs font-extrabold uppercase tracking-[0.2em] text-white mb-5">
-                Experience
+                {t('Experience')}
               </h4>
               <ul className="space-y-2.5 text-xs">
-                <li><Link to="/gallery" className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">Showroom Gallery</Link></li>
-                <li><Link to="/about" className="hover:text-white transition-colors">About Our Store</Link></li>
-                <li><Link to="/brands" className="hover:text-white transition-colors">Authorized Brands</Link></li>
-                <li><Link to="/offers" className="hover:text-white transition-colors">Festive Savings</Link></li>
-                <li><Link to="/contact?tab=booking" className="hover:text-white transition-colors">Book a Live Demo</Link></li>
+                <li><Link to="/gallery" className="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">                {t('Showroom Gallery')}</Link></li>
+                <li><Link to="/about" className="hover:text-white transition-colors">                {t('About Our Store')}</Link></li>
+                <li><Link to="/brands" className="hover:text-white transition-colors">                {t('Authorized Brands')}</Link></li>
+                <li><Link to="/offers" className="hover:text-white transition-colors">                {t('Festive Savings')}</Link></li>
+                <li><Link to="/contact?tab=booking" className="hover:text-white transition-colors">                {t('Book a Live Demo')}</Link></li>
                 <li>
                   <a
                     href="https://maps.app.goo.gl/yaPUQR26M6jbg49F9"
@@ -636,7 +625,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
                   >
-                    Google Maps Listing <ExternalLink size={11} />
+                    {t('Google Maps Listing')} <ExternalLink size={11} />
                   </a>
                 </li>
               </ul>
@@ -645,29 +634,29 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
             {/* Col 4 (3 cols): Showroom Visiting Hours Card */}
             <div className="lg:col-span-3">
               <h4 className="text-xs font-extrabold uppercase tracking-[0.2em] text-white mb-5">
-                Visiting Hours
+                {t('Visiting Hours')}
               </h4>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3.5 shadow-soft">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs font-bold text-white uppercase tracking-wider">
-                    Open All 7 Days
+                    {t('Open All 7 Days')}
                   </span>
                 </div>
 
                 <div className="text-xs space-y-1 text-slate-300">
                   <p className="flex justify-between font-medium">
-                    <span>Monday – Saturday:</span>
+                    <span>{t('Monday – Saturday:')}</span>
                     <span className="text-white font-bold">10 AM – 9 PM</span>
                   </p>
                   <p className="flex justify-between font-medium">
-                    <span>Sunday:</span>
+                    <span>{t('Sunday:')}</span>
                     <span className="text-white font-bold">11 AM – 7 PM</span>
                   </p>
                 </div>
 
                 <div className="pt-3 border-t border-slate-800/80">
-                  <p className="text-[11px] text-slate-400 mb-1.5 font-medium">Showroom Direct Line:</p>
+                  <p className="text-[11px] text-slate-400 mb-1.5 font-medium">{t('Showroom Direct Line:')}</p>
                   <a
                     href={`tel:${cleanPhone}`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
@@ -683,33 +672,33 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
           {/* Trust Guarantees Bar */}
           <div className="pt-8 pb-10 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-semibold text-slate-400">
             <span className="flex items-center gap-2">
-              <ShieldCheck size={16} className="text-indigo-400 shrink-0" /> 100% Genuine Brand Warranty
+              <ShieldCheck size={16} className="text-indigo-400 shrink-0" /> {t('100% Genuine Brand Warranty')}
             </span>
             <span className="flex items-center gap-2">
-              <Sparkles size={16} className="text-amber-400 shrink-0" /> Zero-Cost EMI Available
+              <Sparkles size={16} className="text-amber-400 shrink-0" /> {t('Zero-Cost EMI Available')}
             </span>
             <span className="flex items-center gap-2">
-              <Truck size={16} className="text-emerald-400 shrink-0" /> Free Jolva &amp; Surat Delivery
+              <Truck size={16} className="text-emerald-400 shrink-0" /> {t('Free Jolva & Surat Delivery')}
             </span>
             <span className="flex items-center gap-2">
-              <MapPin size={16} className="text-rose-400 shrink-0" /> Live In-Store Demo
+              <MapPin size={16} className="text-rose-400 shrink-0" /> {t('Live In-Store Demo')}
             </span>
           </div>
 
           {/* Bottom Copyright & Policy Strip */}
           <div className="pt-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <p>
-              &copy; {new Date().getFullYear()} Shivam Electronics &amp; Home Furnishings Pvt. Ltd. All rights reserved.
+              &copy; {new Date().getFullYear()} Shivam Electronics &amp; Home Furnishings Pvt. Ltd. {t('All rights reserved.')}
             </p>
             <div className="flex items-center gap-6">
-              <Link to="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
-              <Link to="/terms" className="hover:text-slate-300 transition-colors">Terms of Service</Link>
-              <Link to="/contact" className="hover:text-slate-300 transition-colors">Showroom Pin</Link>
+              <Link to="/privacy" className="hover:text-slate-300 transition-colors">{t('Privacy Policy')}</Link>
+              <Link to="/terms" className="hover:text-slate-300 transition-colors">{t('Terms of Service')}</Link>
+              <Link to="/contact" className="hover:text-slate-300 transition-colors">{t('Showroom Pin')}</Link>
               <button
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="hover:text-white transition-colors flex items-center gap-1 font-semibold ml-2"
               >
-                Top <ChevronUp size={14} />
+                {t('Top')} <ChevronUp size={14} />
               </button>
             </div>
           </div>

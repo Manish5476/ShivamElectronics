@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Send, CheckCircle, Package, Phone, Mail, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { enquiriesApi } from '../services/electronicsApi';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface EnquiryModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface EnquiryModalProps {
 }
 
 export default function EnquiryModal({ isOpen, onClose, prefillProduct }: EnquiryModalProps) {
+  const { t } = useLanguage();
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +42,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.customerName || !formData.customerPhone) {
-      setError('Please provide your name and phone number.');
+      setError(t('Please provide your name and phone number.'));
       return;
     }
 
@@ -63,7 +65,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
         setFormData({ customerName: '', customerEmail: '', customerPhone: '', message: '', quantity: '1' });
       }, 3000);
     } else {
-      setError('Failed to submit enquiry. Please try again or call us directly.');
+      setError(t('Failed to submit enquiry. Please try again or call us directly.'));
     }
   };
 
@@ -93,16 +95,16 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                   <CheckCircle size={32} />
                 </div>
                 <h2 className="text-2xl font-bold text-[var(--color-text)] tracking-tight mb-2" style={{ fontFamily: 'var(--font-heading)' }}>
-                  Enquiry Received
+                  {t('Enquiry Received')}
                 </h2>
                 <p className="text-sm text-[var(--color-text-muted)] mb-6 max-w-sm mx-auto leading-relaxed">
-                  Thank you, {formData.customerName}. Our showroom sales specialists will call or WhatsApp you shortly.
+                  {t('Thank you')}, {formData.customerName}. {t('Our showroom sales specialists will call or WhatsApp you shortly.')}
                 </p>
                 <button
                   onClick={onClose}
                   className="btn btn-primary py-2.5 px-6 text-xs font-bold"
                 >
-                  Close Window
+                  {t('Close Window')}
                 </button>
               </div>
             ) : (
@@ -111,10 +113,10 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                 <div className="flex items-center justify-between pb-4 mb-6 border-b border-[var(--color-border)]">
                   <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-[var(--color-accent)] block mb-1">
-                      Direct Showroom Desk
+                      {t('Direct Showroom Desk')}
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-                      {prefillProduct ? 'Product Price Enquiry' : 'General Showroom Enquiry'}
+                      {prefillProduct ? t('Product Price Enquiry') : t('General Showroom Enquiry')}
                     </h2>
                   </div>
                   <button
@@ -134,7 +136,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-[var(--color-text)] truncate">{prefillProduct.name}</p>
                       {prefillProduct.sku && (
-                        <p className="text-[10px] text-[var(--color-text-muted)] font-mono">Model: {prefillProduct.sku}</p>
+                        <p className="text-[10px] text-[var(--color-text-muted)] font-mono">{t('Model')}: {prefillProduct.sku}</p>
                       )}
                     </div>
                   </div>
@@ -150,7 +152,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                        Your Name *
+                        {t('Your Name')} *
                       </label>
                       <input
                         type="text"
@@ -164,7 +166,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                        Mobile Phone Number *
+                        {t('Mobile Phone Number')} *
                       </label>
                       <input
                         type="tel"
@@ -180,7 +182,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
 
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                      Email Address (Optional)
+                      {t('Email Address (Optional)')}
                     </label>
                     <input
                       type="email"
@@ -194,14 +196,14 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
 
                   <div>
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                      Enquiry Details / Requirements
+                      {t('Enquiry Details / Requirements')}
                     </label>
                     <textarea
                       name="message"
                       rows={3}
                       value={formData.message}
                       onChange={handleChange}
-                      placeholder="Ask about current festive cashbacks, brand warranty, delivery timeline, or payment options..."
+                      placeholder={t('Ask about current festive cashbacks, brand warranty, delivery timeline, or payment options...')}
                       className="w-full p-4 rounded-2xl glass-input text-xs font-semibold"
                     />
                   </div>
@@ -211,7 +213,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
                     disabled={loading}
                     className="btn btn-primary w-full py-3.5 text-xs font-bold shadow-md hover:scale-[1.01] transition-transform disabled:opacity-50"
                   >
-                    {loading ? 'Submitting...' : <><Send size={13} /> Send Showroom Enquiry</>}
+                    {loading ? t('Submitting...') : <><Send size={13} /> {t('Send Showroom Enquiry')}</>}
                   </button>
                 </form>
               </div>
