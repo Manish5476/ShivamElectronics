@@ -2,7 +2,7 @@
   "name": "sandbox-workspace",
   "private": true,
   "type": "module",
-  "homepage": "https://manish5476.github.io/ShivamElectronicsLanding/",
+  "homepage": "https://manish5476.github.io/ShivamElectronics/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

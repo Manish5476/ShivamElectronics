@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(({ command }) => ({
-  base: command === 'serve' ? '/' : '/ShivamElectronicsLanding/',
+  base: command === 'serve' ? '/' : '/ShivamElectronics/',
   plugins: [react(), tailwindcss()],
   server: {
     host: "0.0.0.0",
