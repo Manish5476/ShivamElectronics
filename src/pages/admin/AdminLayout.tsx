@@ -95,7 +95,7 @@ function AdminLayoutInner() {
 
   return (
     <div 
-      className="h-screen w-screen overflow-hidden flex font-sans antialiased select-none"
+      className="h-screen w-screen overflow-hidden flex font-sans antialiased"
       style={{ backgroundColor: theme.colors.bg, color: theme.colors.text }}
     >
       {/* ================== SIDEBAR (Desktop) ================== */}

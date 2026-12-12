@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ChevronRight, Star, Phone, MessageCircle, Share2, Heart,
   ShieldCheck, Truck, Sparkles, CreditCard, Wrench, ArrowLeft,
@@ -26,6 +26,20 @@ export default function ProductDetail() {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const product = products.find(p => p.slug === slug);
+
+  useEffect(() => {
+    if (!product) return;
+    const name = getLocalizedValue(product.name, product.translations, 'name', language);
+    const description = getLocalizedValue(product.description, product.translations, 'description', language);
+    document.title = `${name} | Shivam Electronics`;
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'description');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', description || `${name} at Shivam Electronics, Surat.`);
+  }, [product, language]);
 
   if (loading) {
     return (
@@ -72,64 +86,17 @@ export default function ProductDetail() {
     ? getLocalizedValue(product.brand.name, product.brand.translations, 'name', language)
     : '';
 
-  // Smart multi-angle photo gallery engine
-  const primaryImgUrl = product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80';
-  
-  const getAugmentedImages = () => {
-    if (product.images && product.images.length > 1) {
-      return product.images;
-    }
-    const cat = (product.category?.slug || product.categoryId || product.name || '').toLowerCase();
-    
-    if (cat.includes('tv') || cat.includes('televis')) {
-      return [
-        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Front Studio Display')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=80', altText: `${productName} - ${t('In-Room Living Perspective')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=1200&q=80', altText: `${productName} - ${t('Slim Bezel & Side Profile')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=1200&q=80', altText: `${productName} - ${t('4K Home Cinema Perspective')}` },
-      ];
-    }
-    if (cat.includes('refrig') || cat.includes('fridge')) {
-      return [
-        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Exterior Front View')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=1200&q=80', altText: `${productName} - ${t('Open Interior Shelving Capacity')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${productName} - ${t('Luxury Modular Kitchen Environment')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=1200&q=80', altText: `${productName} - ${t('Digital Inverter Control Panel')}` },
-      ];
-    }
-    if (cat.includes('bed') || cat.includes('furn') || cat.includes('sofa') || cat.includes('dining') || cat.includes('almirah')) {
-      return [
-        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Handcrafted Studio Angle')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1200&q=80', altText: `${productName} - ${t('Showroom Suite Environment')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?w=1200&q=80', altText: `${productName} - ${t('Solid Timber Grain & Polish Detail')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${productName} - ${t('Ambient Living Perspective')}` },
-      ];
-    }
-    if (cat.includes('wash') || cat.includes('laundry')) {
-      return [
-        { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Front View')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=1200&q=80', altText: `${productName} - ${t('Open Drum & Wash Chamber')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=1200&q=80', altText: `${productName} - ${t('Modern Utility Setup')}` },
-        { imageUrl: 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=1200&q=80', altText: `${productName} - ${t('Smart Dial & Digital Interface')}` },
-      ];
-    }
-    return [
-      { imageUrl: primaryImgUrl, altText: `${productName} - ${t('Studio Front Profile')}` },
-      { imageUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80', altText: `${productName} - ${t('Showroom Display Angle')}` },
-      { imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=80', altText: `${productName} - ${t('Interior Perspective')}` },
-      { imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80', altText: `${productName} - ${t('Lifestyle Presentation')}` },
-    ];
-  };
-
-  const images = getAugmentedImages();
+  const images = (product.images || []).sort((a, b) => a.sortOrder - b.sortOrder);
 
   const handlePrevImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
+    if (!images.length) return;
     setActiveImage(prev => (prev - 1 + images.length) % images.length);
   };
 
   const handleNextImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
+    if (!images.length) return;
     setActiveImage(prev => (prev + 1) % images.length);
   };
 
@@ -176,22 +143,22 @@ export default function ProductDetail() {
   );
 
   return (
-    <div className="bg-[#FAF9F6] min-h-screen text-slate-900 pb-20 overflow-x-hidden">
+    <div data-product-detail className="min-h-screen pb-20 overflow-x-hidden">
       
       {/* ── Cinematic Marquee Advertising Ribbon ───────────────────── */}
       <div className="bg-slate-950 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-[0.22em] py-2.5 px-4 overflow-hidden border-b border-white/10 flex items-center justify-center">
         <div className="flex items-center gap-6 animate-pulse text-center">
           <span className="flex items-center gap-1.5 text-amber-300">
             <Sparkles size={12} className="text-amber-400" />
-            {t('SHOWROOM EXCLUSIVE CAMPAIGN')}
+            {t('SHIVAM ELECTRONICS SHOWROOM')}
           </span>
           <span className="hidden md:inline text-white/30">✦</span>
           <span className="hidden md:inline text-slate-300">
-            {t('JOLVA FLAGSHIP SHOWROOM · 7-DAY PRICE LOCK RESERVATION')}
+            {t('SHIVAM ELECTRONICS · SURAT SHOWROOM')}
           </span>
           <span className="hidden sm:inline text-white/30">✦</span>
           <span className="text-emerald-400">
-            {t('0% ZERO-COST EMI AVAILABLE ON AADHAAR & PAN')}
+            {t('CONTACT US FOR CURRENT EMI OPTIONS')}
           </span>
         </div>
       </div>
@@ -258,7 +225,7 @@ export default function ProductDetail() {
                 )}
                 {discount > 0 && (
                   <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-rose-50 text-rose-700 border border-rose-200/80 shadow-xs">
-                    {discount}% {t('OFF FESTIVE SPECIAL')}
+                    {discount}% {t('OFF')}
                   </span>
                 )}
                 {product.newArrival && (
@@ -280,14 +247,20 @@ export default function ProductDetail() {
               onClick={() => setIsLightboxOpen(true)}
               className="relative z-10 my-4 sm:my-8 aspect-[4/3] sm:aspect-[16/11] rounded-[2.2rem] sm:rounded-[3rem] bg-gradient-to-b from-slate-50/90 to-[#F4F6FB]/80 border border-slate-100/90 flex items-center justify-center p-6 sm:p-12 overflow-hidden shadow-inner cursor-zoom-in group/stage"
             >
-              <img
-                src={images[activeImage]?.imageUrl}
-                alt={images[activeImage]?.altText || productName}
-                className="w-full h-full object-contain filter drop-shadow-xl transition-transform duration-700 ease-out group-hover/stage:scale-105"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1000&q=80';
-                }}
-              />
+              {images.length ? (
+                <img
+                  src={images[activeImage]?.imageUrl}
+                  alt={images[activeImage]?.altText || productName}
+                  className="w-full h-full object-contain filter drop-shadow-xl transition-transform duration-700 ease-out group-hover/stage:scale-105"
+                  loading="eager"
+                  fetchPriority="high"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                />
+              ) : (
+                <div className="grid h-full w-full place-items-center text-center text-sm font-bold text-[var(--text-muted)]">
+                  Product image not available
+                </div>
+              )}
 
               {/* Angle Navigation Arrows */}
               {images.length > 1 && (
@@ -395,7 +368,7 @@ export default function ProductDetail() {
 
               {/* Short Teaser Description */}
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-3 mb-6">
-                {productDescription || productShortDescription || t('Experience unmatched brand reliability, superior build quality, and exclusive authorized showroom pricing backed by our 7-day price lock guarantee.')}
+                {productDescription || productShortDescription || t('Ask the showroom for complete product details, warranty coverage and current availability.')}
               </p>
 
               {/* ── The Pricing Bento Pod (Curved Pill Box) ────────────── */}
@@ -433,7 +406,7 @@ export default function ProductDetail() {
                   <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
                     <span className="flex items-center gap-1.5 font-medium">
                       <CreditCard size={14} className="text-indigo-400" />
-                      {t('Zero-Cost EMI from')}
+                      {t('Estimated EMI from')}
                     </span>
                     <span className="font-extrabold text-amber-300 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-300/30">
                       ₹{emiAmount.toLocaleString('en-IN')} / {t('cta.perMonth')}
@@ -452,7 +425,7 @@ export default function ProductDetail() {
                 className="w-full py-4 px-6 rounded-full text-xs font-black tracking-wide uppercase bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-500 text-white shadow-xl hover:shadow-indigo-500/30 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/40"
               >
                 {justAdded ? <Check size={16} className="text-emerald-300" /> : <ShoppingBag size={16} />}
-                <span>{justAdded ? t('Reserved in Cart!') : t('Lock Showroom Price & Add to Cart')}</span>
+                <span>{justAdded ? t('Added to Cart') : t('Add to Showroom Cart')}</span>
               </button>
 
               {/* SECONDARY ROW: WhatsApp + Demo */}
@@ -478,7 +451,7 @@ export default function ProductDetail() {
               {/* Showroom Live Readiness Status */}
               <div className="pt-2 flex items-center justify-center gap-2 text-[11px] font-semibold text-emerald-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{t('Verified Stock at Jolva Flagship Showroom')}</span>
+                <span>{product.availability === 'IN_STOCK' ? t('Showroom stock status available') : t('Please confirm availability')}</span>
               </div>
             </div>
 
@@ -490,7 +463,7 @@ export default function ProductDetail() {
            ════════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-12">
           
-          {/* Tile 3: 4-Hour Express Showroom Delivery */}
+          {/* Tile 3: Delivery */}
           <div className="bg-white rounded-[2.5rem] p-7 border border-slate-200/90 shadow-soft flex flex-col justify-between hover:shadow-medium transition-shadow">
             <div className="w-13 h-13 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
               <Zap size={24} />
@@ -500,15 +473,15 @@ export default function ProductDetail() {
                 {t('Same-Day Fulfillment')}
               </span>
               <h3 className="text-base font-bold text-slate-900 mb-2">
-                {t('4-Hour Local Express Delivery')}
+                {t('Surat-area delivery')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {t('Order before 2 PM for doorstep unboxing and installation tonight anywhere in Jolva, Palsana, or Kadodara.')}
+                {t('Ask for delivery coverage, installation and the available delivery slot.')}
               </p>
             </div>
           </div>
 
-          {/* Tile 4: Spot 0% Zero Down Payment Finance */}
+          {/* Tile 4: Flexible Finance */}
           <div className="bg-white rounded-[2.5rem] p-7 border border-slate-200/90 shadow-soft flex flex-col justify-between hover:shadow-medium transition-shadow">
             <div className="w-13 h-13 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5">
               <BadgePercent size={24} />
@@ -518,15 +491,15 @@ export default function ProductDetail() {
                 {t('Paperless Spot Financing')}
               </span>
               <h3 className="text-base font-bold text-slate-900 mb-2">
-                {t('₹0 Down Payment · 10-Min EMI')}
+                {t('Flexible EMI plans')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {t('Instant digital approvals with Bajaj Finserv, TVS Credit, IDFC First Bank, and HDFC using Aadhaar & PAN card.')}
+                {t('Ask the showroom for current finance partners, eligibility and monthly payment options.')}
               </p>
             </div>
           </div>
 
-          {/* Tile 5: 100% Genuine Authorized Brand Warranty */}
+          {/* Tile 5: Brand Warranty */}
           <div className="bg-white rounded-[2.5rem] p-7 border border-slate-200/90 shadow-soft flex flex-col justify-between hover:shadow-medium transition-shadow">
             <div className="w-13 h-13 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-5">
               <Award size={24} />
@@ -539,7 +512,7 @@ export default function ProductDetail() {
                 {t('Official Brand Warranty')}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {product.warranty ? `${product.warranty} ${t('coverage')}` : t('100% Genuine Brand Warranty')} {t('with official GST invoice and doorstep authorized company service.')}
+                {product.warranty ? `${product.warranty} ${t('coverage')}` : t('Warranty details available at the showroom')}
               </p>
             </div>
           </div>
@@ -598,11 +571,11 @@ export default function ProductDetail() {
             </span>
             
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3" style={{ fontFamily: 'var(--font-heading)' }}>
-              See It. Hear It. Test It in Person at Jolva.
+              See and compare it at the Surat showroom.
             </h2>
             
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-8">
-              Why guess on a phone screen? Visit Shivam Electronics on the Jolva Main Road. Compare screen panels side-by-side, test refrigerator cooling, feel the teakwood finish, and get instant festive cash discounts with a warm cup of Gujarati chai.
+              Visit Shivam Electronics to inspect the product, confirm specifications and ask about current stock, delivery and installation options.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -684,7 +657,7 @@ export default function ProductDetail() {
                 {productName}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Angle {activeImage + 1} of {images.length} · {images[activeImage]?.altText}
+                {images.length ? `Angle ${activeImage + 1} of ${images.length} · ${images[activeImage]?.altText || productName}` : 'No product images uploaded'}
               </p>
             </div>
             
@@ -721,11 +694,15 @@ export default function ProductDetail() {
               </>
             )}
 
-            <img
-              src={images[activeImage]?.imageUrl}
-              alt={images[activeImage]?.altText || productName}
-              className="max-w-full max-h-[72vh] object-contain drop-shadow-2xl rounded-3xl transition-transform duration-300"
-            />
+            {images.length ? (
+              <img
+                src={images[activeImage]?.imageUrl}
+                alt={images[activeImage]?.altText || productName}
+                className="max-w-full max-h-[72vh] object-contain drop-shadow-2xl rounded-3xl transition-transform duration-300"
+              />
+            ) : (
+              <div className="rounded-3xl border border-white/15 px-8 py-16 text-sm font-bold text-white/70">Product image not available</div>
+            )}
           </div>
 
           {/* Bottom Thumbnails Strip */}
