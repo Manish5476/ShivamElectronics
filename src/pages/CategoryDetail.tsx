@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCategories, useProducts } from '../hooks/useElectronicsData';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -45,6 +45,9 @@ export default function CategoryDetail() {
   }, [categoryProducts]);
 
   const [activeFilters, setActiveFilters] = useState<Record<string, string>>({});
+  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'newest'>('featured');
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
 
   const handleFilterChange = (attributeId: string, value: string) => {
     setActiveFilters(prev => {
@@ -64,6 +67,34 @@ export default function CategoryDetail() {
     });
   });
 
+  useEffect(() => {
+    setPage(1);
+  }, [slug, activeFilters, sortBy]);
+
+  useEffect(() => {
+    if (!category) return;
+    document.title = `${categoryName} | Shivam Electronics`;
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'description');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', categoryDescription || `${categoryName} at Shivam Electronics, Surat.`);
+  }, [category, categoryName, categoryDescription]);
+
+  const sortedProducts = useMemo(() => {
+    const copy = [...filteredProducts];
+    if (sortBy === 'price-low') return copy.sort((a, b) => (a.sellingPrice || a.mrp || 0) - (b.sellingPrice || b.mrp || 0));
+    if (sortBy === 'price-high') return copy.sort((a, b) => (b.sellingPrice || b.mrp || 0) - (a.sellingPrice || a.mrp || 0));
+    if (sortBy === 'newest') return copy.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return copy.sort((a, b) => Number(b.featured) - Number(a.featured));
+  }, [filteredProducts, sortBy]);
+
+  const subcategories = categories.filter(item => item.parentId === category?.id && item.status === 'ACTIVE');
+  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
+  const paginatedProducts = sortedProducts.slice((page - 1) * pageSize, page * pageSize);
+
   if (!category) {
     return (
       <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center p-6">
@@ -81,15 +112,15 @@ export default function CategoryDetail() {
         
         {/* Editorial Showroom Hero Frame */}
         <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-20 mb-10 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-hero)' }}>
-          {category.imageUrl && (
+          {(category.bannerImageUrl || category.imageUrl) && (
             <div className="absolute inset-0 z-0 pointer-events-none opacity-15">
               <img
-                src={category.imageUrl}
+                src={category.bannerImageUrl || category.imageUrl}
                 alt={categoryName}
                 className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85';
-                }}
+                loading="eager"
+                fetchPriority="high"
+                onError={(e) => { e.currentTarget.style.display = 'none'; }}
               />
             </div>
           )}
@@ -113,6 +144,19 @@ export default function CategoryDetail() {
             )}
           </div>
         </section>
+
+        {subcategories.length > 0 && (
+          <section className="mb-8" aria-labelledby="subcategory-heading">
+            <h2 id="subcategory-heading" className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-text-muted)]">Subcategories</h2>
+            <div className="flex flex-wrap gap-2">
+              {subcategories.map(subcategory => (
+                <Link key={subcategory.id} to={`/category/${subcategory.slug}`} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-bold hover:border-[var(--action-primary)]">
+                  {getLocalizedValue(subcategory.name, subcategory.translations, 'name', language)}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Dynamic Filters Toolbar & Product Grid */}
         <div className="flex flex-col lg:flex-row gap-8 items-start mb-16">
@@ -167,12 +211,23 @@ export default function CategoryDetail() {
           {/* Product Cards Grid */}
           <div className="flex-1 w-full">
             <div className="flex items-center justify-between mb-6 px-1">
-              <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-                {t('Showing')} <strong className="text-[var(--color-text)]">{filteredProducts.length}</strong> {t('items in this department')}
-              </p>
+              <div className="flex w-full items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  {t('Showing')} <strong className="text-[var(--color-text)]">{sortedProducts.length}</strong> {t('items in this department')}
+                </p>
+                <label className="text-xs font-bold text-[var(--color-text-muted)]">
+                  <span className="sr-only">Sort products</span>
+                  <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)} className="glass-input px-3 py-2 text-xs">
+                    <option value="featured">Featured</option>
+                    <option value="price-low">Price: low to high</option>
+                    <option value="price-high">Price: high to low</option>
+                    <option value="newest">Newest</option>
+                  </select>
+                </label>
+              </div>
             </div>
 
-            {filteredProducts.length === 0 ? (
+            {paginatedProducts.length === 0 ? (
               <div className="glass-panel p-16 rounded-[2.5rem] text-center max-w-xl mx-auto shadow-soft">
                 <p className="text-sm text-[var(--color-text-muted)] mb-4">{t('No products found matching these exact specifications.')}</p>
                 <button
@@ -183,11 +238,20 @@ export default function CategoryDetail() {
                 </button>
               </div>
             ) : (
+              <>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-                {filteredProducts.map(product => (
+                {paginatedProducts.map(product => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
+              {totalPages > 1 && (
+                <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Category pagination">
+                  <button type="button" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} className="btn btn-outline py-2 disabled:opacity-40">Previous</button>
+                  <span className="px-3 text-xs font-bold">Page {page} of {totalPages}</span>
+                  <button type="button" disabled={page >= totalPages} onClick={() => setPage(value => Math.min(totalPages, value + 1))} className="btn btn-outline py-2 disabled:opacity-40">Next</button>
+                </nav>
+              )}
+              </>
             )}
           </div>
         </div>

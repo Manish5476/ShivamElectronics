@@ -14,6 +14,8 @@ import CustomerAuthModal from './CustomerAuthModal';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
 import type { CompanyProfile } from '../types/business';
 import { getLocalizedValue } from '../lib/localization';
+import { categoriesApi } from '../services/electronicsApi';
+import { useSiteSettings } from '../contexts/SiteSettingsContext';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -56,15 +58,28 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
   const { totalItems, openCart } = useCart();
   const { customer, isCustomerLoggedIn, signOut } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { settings: siteSettings } = useSiteSettings();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
+  const [categoryLinks, setCategoryLinks] = useState<Array<{ to: string; label: string }>>([]);
 
   useEffect(() => {
     companyApi.getProfile().then(res => {
       if (res.data) setProfile(res.data);
     });
-  }, []);
+    categoriesApi.getAll().then(result => {
+      if (result.success) {
+        setCategoryLinks((result.data || [])
+          .filter(category => category.status === 'ACTIVE' && category.showOnLanding !== false)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map(category => ({
+            to: `/category/${category.slug}`,
+            label: getLocalizedValue(category.name, category.translations, 'name', language),
+          })));
+      }
+    });
+  }, [language]);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 25);
@@ -88,7 +103,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
     }
   };
 
-  const navLinks = [
+  const navLinks: Array<{ to: string; label: string; isBadge?: boolean }> = [
     { to: '/', label: t('nav.home') },
     { to: '/categories', label: t('nav.collections') },
     { to: '/products', label: t('nav.shop') },
@@ -144,19 +159,21 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
 
             {/* Brand Logo with Circular Monogram Emblem */}
             <Link to="/" className="flex items-center gap-1 sm:gap-3 flex-shrink-0 group">
-              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-white/20 group-hover:scale-105 transition-transform duration-300">
-                <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent font-black">
-                  S
-                </span>
-              </div>
+              {siteSettings.logoUrl ? (
+                <img src={siteSettings.logoUrl} alt={`${siteSettings.siteName} logo`} className="h-9 w-9 rounded-full object-contain sm:h-12 sm:w-12" />
+              ) : (
+                <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-white/20 group-hover:scale-105 transition-transform duration-300">
+                  <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent font-black">S</span>
+                </div>
+              )}
               <div className="flex min-w-0 flex-col">
                 <span
                   className="font-extrabold text-[10px] sm:text-lg tracking-tight leading-none text-slate-900 whitespace-nowrap group-hover:text-indigo-600 transition-colors"
                 >
-                  SHIVAM ELECTRONICS
+                  {siteSettings.siteName || 'SHIVAM ELECTRONICS'}
                 </span>
                 <span className="text-[7px] sm:text-[10px] font-extrabold tracking-[0.2em] sm:tracking-[0.24em] uppercase text-indigo-600 mt-1 whitespace-nowrap">
-                  {t('Jolva Flagship Showroom')}
+                  {siteSettings.siteTagline || t('Jolva Flagship Showroom')}
                 </span>
               </div>
             </Link>
@@ -401,15 +418,15 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 </div>
 
                 {/* Nav Links */}
-                {navLinks.map(link => (
+                {[...navLinks, ...categoryLinks].map(link => (
                   <Link
                     key={link.to}
                     to={link.to}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center justify-between px-4 py-3 text-sm font-bold rounded-2xl text-slate-800 hover:bg-slate-100 transition-colors"
                   >
-                    <span>{link.label}</span>
-                    {link.isBadge && (
+                    <span>{String(link.label)}</span>
+                    {'isBadge' in link && link.isBadge && (
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400 text-slate-950 uppercase">
                         ✦
                       </span>

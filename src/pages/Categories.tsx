@@ -227,31 +227,30 @@ export default function Categories() {
         {/* ─── Curated Architectural Showroom Cards Grid ───────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-16">
           {filteredCategories.map((category, idx) => {
-            const fallbackImage =
-              CATEGORY_IMAGE_MAP[category.slug] ||
-              'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85';
-            const categoryImage = category.imageUrl || fallbackImage;
-            const tags = CATEGORY_TAGS_MAP[category.slug] || ['Showroom Models', 'Live Demos', 'Warranty'];
-            const eyebrow = CATEGORY_EYEBROWS[category.slug] || 'Showroom Collection';
+            const categoryImage = category.imageUrl || category.bannerImageUrl;
+            const tags = CATEGORY_TAGS_MAP[category.slug] || [];
+            const eyebrow = CATEGORY_EYEBROWS[category.slug] || '';
 
             return (
               <ScrollReveal key={category.id} delay={idx * 0.04}>
                 <Link
-                  to={`/categories/${category.slug}`}
+                  to={`/category/${category.slug}`}
                   className="group relative bg-white rounded-[2rem] sm:rounded-[2.4rem] p-4 sm:p-5 border border-slate-200/80 hover:border-indigo-200 shadow-soft hover:shadow-strong transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between block h-full"
                 >
                   <div>
                     {/* Architectural Image Viewport (Clean & 100% Uncluttered) */}
                     <div className="relative rounded-[1.4rem] sm:rounded-[1.7rem] overflow-hidden aspect-[16/11] bg-slate-100 mb-5">
-                      <img
-                        src={categoryImage}
-                        alt={getLocalizedValue(category.name, category.translations, 'name', language)}
-                        className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-700 ease-out"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.src = fallbackImage;
-                        }}
-                      />
+                      {categoryImage ? (
+                        <img
+                          src={categoryImage}
+                          alt={getLocalizedValue(category.name, category.translations, 'name', language)}
+                          className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-700 ease-out"
+                          loading="lazy"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <div className="grid h-full place-items-center text-sm text-[var(--text-muted)]">Missing category image</div>
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
 
                       {/* Top Badges */}

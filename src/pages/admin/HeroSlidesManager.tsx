@@ -55,7 +55,7 @@ export default function HeroSlidesManager() {
       title: form.title.trim(),
       heading: form.heading?.trim() || form.title.trim(),
       subheading: form.subheading?.trim() || '',
-      status: form.active ? 'ACTIVE' : 'PAUSED',
+      status: (form.active ? 'ACTIVE' : 'PAUSED') as Banner['status'],
       displayOrder: Number(form.sortOrder || form.displayOrder || 1),
       sortOrder: Number(form.sortOrder || form.displayOrder || 1),
     };
