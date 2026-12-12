@@ -1,31 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  /* ============ PALETTE: Light, gradient-led SaaS / Retail ============
-     Base:    cool off-white  #F7F9FC  /  pure white surfaces
-     Brand:   indigo-blue     #4F46E5  ->  #2563EB (gradient pair)
-     Accent:  sky / cyan      #0EA5E9
-     Ink:     deep navy-slate #0F172A
+  /* ============ SHIVAM ELECTRONICS CORE BRAND TOKENS ============
+     Deep terracotta + warm cream + espresso + soft cream surfaces
   ====================================================================== */
 
-  --color-primary: #4F46E5;          /* Brand indigo */
-  --color-primary-dark: #4338CA;
-  --color-primary-light: #EEF2FF;
-  --color-secondary: #F7F9FC;
-  --color-accent: #0EA5E9;           /* Fresh sky accent */
-  --color-accent-dark: #0284C7;
-  --color-accent-light: #E0F2FE;
+  --se-terracotta-deep: #9E2A0B;
+  --se-terracotta-warm: #C84312;
+  --se-terracotta-gradient: linear-gradient(135deg, #9E2A0B 0%, #C84312 100%);
+  --se-cream: #F6E4C8;
+  --se-cream-soft: #FFF9EF;
+  --se-espresso-dark: #3B1004;
+  --se-espresso-muted: #5D1907;
 
-  --color-background: #F7F9FC;
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
+  --color-primary: var(--se-terracotta-deep);
+  --color-primary-dark: var(--se-espresso-dark);
+  --color-primary-light: var(--se-cream);
+  --color-secondary: var(--se-espresso-muted);
+  --color-accent: var(--se-terracotta-warm);
+  --color-accent-dark: var(--se-terracotta-deep);
+  --color-accent-light: var(--se-cream);
 
-  --color-text: #0F172A;
-  --color-text-muted: #64748B;
+  --color-background: var(--se-cream-soft);
+  --color-surface: #FFFDF8;
+  --color-surface-muted: var(--se-cream);
 
-  --color-border: #E2E8F0;
-  --color-border-soft: #EDF1F7;
+  --color-text: var(--se-espresso-dark);
+  --color-text-muted: #725044;
+
+  --color-border: #DFCDAF;
+  --color-border-soft: #EAD9BE;
 
   --color-success: #10B981;
   --color-warning: #F59E0B;
@@ -34,7 +39,7 @@
   --color-sale: #F43F5E;
 
   --font-sans: var(--font-body, 'Inter', sans-serif);
-  --font-display: var(--font-heading, 'Inter', sans-serif);
+  --font-display: var(--font-heading, 'Oswald', sans-serif);
 
   /* Additional aliases mapped to user tokens */
   --color-brand: var(--color-primary);
@@ -46,8 +51,8 @@
 
 /* ============ EXTRA TOKENS (used by pages/components) ============ */
 :root {
-  /* Fonts: elegant serif for headings, Inter for body */
-  --font-heading: 'Playfair Display', Georgia, serif;
+  /* Fonts: condensed display for headings, Inter for body */
+  --font-heading: 'Oswald', 'Arial Narrow', sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
 
   /* Soft surfaces */
@@ -61,10 +66,10 @@
   --radius-btn: 999px;
 
   /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #FAFBFF 0%, #EEF2FF 48%, #E0F2FE 100%);
-  --gradient-accent: linear-gradient(135deg, #312E81 0%, #1E40AF 55%, #0369A1 100%);
-  --gradient-soft: linear-gradient(135deg, #F8FAFF 0%, #EEF2FF 50%, #E8F4FD 100%);
-  --gradient-brand: linear-gradient(135deg, #4F46E5 0%, #2563EB 100%);
+  --gradient-hero: var(--se-terracotta-gradient);
+  --gradient-accent: var(--se-terracotta-gradient);
+  --gradient-soft: linear-gradient(135deg, #FFF9EF 0%, #F8EBD5 55%, #F6E4C8 100%);
+  --gradient-brand: var(--se-terracotta-gradient);
 }
 
 /* ============ UTILITY CLASSES ============ */

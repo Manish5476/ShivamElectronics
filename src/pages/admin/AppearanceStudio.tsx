@@ -71,7 +71,7 @@ export default function AppearanceStudio() {
         </div>
         <div className="flex items-center gap-3">
           <button 
-            onClick={() => setLocalTheme({ theme_preset: 'pearl-commerce', font_family: 'Inter' })} 
+            onClick={() => setLocalTheme({ theme_preset: 'shivam-showroom', font_family: 'Oswald' })}
             className="inline-flex items-center gap-2 px-4 py-2 border border-[var(--color-border)] text-sm font-semibold rounded hover:bg-[var(--color-surface)]"
           >
             <RotateCcw size={16} /> Default

@@ -8,8 +8,8 @@ export interface ThemeSettings {
 }
 
 const defaultTheme: ThemeSettings = {
-  theme_preset: 'pearl-commerce',
-  font_family: 'Inter',
+  theme_preset: 'shivam-showroom',
+  font_family: 'Oswald',
 };
 
 interface ThemeContextType {
@@ -23,7 +23,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType>({
   theme: defaultTheme,
   setTheme: () => {},
-  activePreset: getThemePreset('pearl-commerce'),
+  activePreset: getThemePreset('shivam-showroom'),
   loading: true,
   isConfigured: false,
 });
@@ -38,7 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loadTheme = async () => {
       // Try loading from localStorage first
-      const saved = localStorage.getItem('mimiko_theme_v2');
+      const saved = localStorage.getItem('shivam_theme_v2');
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -59,7 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           
           const newTheme = { theme_preset: preset, font_family: font };
           setThemeState(newTheme);
-          localStorage.setItem('mimiko_theme_v2', JSON.stringify(newTheme));
+          localStorage.setItem('shivam_theme_v2', JSON.stringify(newTheme));
         }
       } catch (e) {
         // Fallback to default
@@ -74,7 +74,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const preset = getThemePreset(theme.theme_preset);
     
     // Validate font
-    const validFont = ALLOWED_FONTS.find(f => f.id === theme.font_family)?.id || 'Inter';
+    const validFont = ALLOWED_FONTS.find(f => f.id === theme.font_family)?.id || 'Oswald';
 
     // Apply Colors
     root.style.setProperty('--color-primary', preset.colors.primary);
@@ -116,7 +116,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = (updates: Partial<ThemeSettings>) => {
     setThemeState(prev => {
       const newTheme = { ...prev, ...updates };
-      localStorage.setItem('mimiko_theme_v2', JSON.stringify(newTheme));
+      localStorage.setItem('shivam_theme_v2', JSON.stringify(newTheme));
       return newTheme;
     });
   };

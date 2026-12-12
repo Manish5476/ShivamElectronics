@@ -33,6 +33,32 @@ export interface ThemePresetDefinition {
 
 export const THEME_PRESETS: ThemePresetDefinition[] = [
   {
+    id: 'shivam-showroom',
+    name: 'Shivam Showroom',
+    description: 'Terracotta warmth, cream surfaces and espresso contrast',
+    colors: {
+      background: '#FFF9EF',
+      surface: '#FFFDF8',
+      surfaceSoft: '#F6E4C8',
+      primary: '#9E2A0B',
+      secondary: '#5D1907',
+      accent: '#C84312',
+      accentSoft: '#F6E4C8',
+      text: '#3B1004',
+      muted: '#725044',
+      border: '#DFCDAF',
+      success: '#2F6B45',
+      warning: '#A66B22',
+      danger: '#B94A48',
+    },
+    gradients: {
+      hero: 'linear-gradient(135deg, #9E2A0B 0%, #C84312 100%)',
+      accent: 'linear-gradient(135deg, #9E2A0B 0%, #C84312 100%)',
+    },
+    radius: { sm: '8px', md: '14px', button: '8px' },
+    shadows: { intensity: 'medium' },
+  },
+  {
     id: 'pearl-commerce',
     name: 'Pearl Commerce',
     description: 'Bright, Premium, Modern, Clean',
@@ -243,6 +269,7 @@ export const THEME_PRESETS: ThemePresetDefinition[] = [
 ];
 
 export const ALLOWED_FONTS = [
+  { id: 'Oswald', name: 'Oswald', desc: 'Bold condensed display type for showroom headlines.' },
   { id: 'Inter', name: 'Inter', desc: 'The modern choice for digital commerce.' },
   { id: 'Manrope', name: 'Manrope', desc: 'Clean and sophisticated.' },
   { id: 'Plus Jakarta Sans', name: 'Plus Jakarta Sans', desc: 'Contemporary and polished.' },
