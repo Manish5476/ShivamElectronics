@@ -190,9 +190,24 @@ export const brandsApi = {
 // ============================================
 // CATEGORIES API
 // ============================================
+const getFallbackCategories = (): Category[] => {
+  const image = (fileName: string) => `${import.meta.env.BASE_URL}Images/${encodeURI(fileName)}`;
+  const now = '2026-10-01T00:00:00Z';
+  return [
+    { id: 'televisions', name: 'Televisions', slug: 'televisions', description: 'Smart 4K televisions and home entertainment.', imageUrl: image('image copy 20.png'), bannerImageUrl: image('image copy 24.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 1, createdAt: now, updatedAt: now },
+    { id: 'refrigerators', name: 'Refrigerators & Cooling', slug: 'refrigerators', description: 'Refrigerators, cooling appliances and comfort products.', imageUrl: image('image copy 33.png'), bannerImageUrl: image('image copy 22.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 2, createdAt: now, updatedAt: now },
+    { id: 'washing-machines', name: 'Washing Machines', slug: 'washing-machines', description: 'Front load, top load and everyday fabric care.', imageUrl: image('image copy 34.png'), bannerImageUrl: image('image copy 2.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 3, createdAt: now, updatedAt: now },
+    { id: 'kitchen-flour-mills', name: 'Kitchen & Flour Mills', slug: 'kitchen-flour-mills', description: 'Flour mills, stoves and kitchen appliances.', imageUrl: image('image copy 23.png'), bannerImageUrl: image('image copy 35.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 4, createdAt: now, updatedAt: now },
+    { id: 'beds', name: 'Beds & Wardrobes', slug: 'beds', description: 'Bedroom furniture, beds and wardrobes.', imageUrl: image('image copy 19.png'), bannerImageUrl: image('image copy 29.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 5, createdAt: now, updatedAt: now },
+    { id: 'home-mandir', name: 'Pooja Mandirs', slug: 'home-mandir', description: 'Sacred mandirs and devotional furniture.', imageUrl: image('image copy 39.png'), bannerImageUrl: image('image copy 40.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 6, createdAt: now, updatedAt: now },
+    { id: 'smartphones', name: 'TV, Phones & DTH', slug: 'smartphones', description: 'Televisions, smartphones and connected entertainment.', imageUrl: image('image copy 18.png'), bannerImageUrl: image('image copy 20.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 7, createdAt: now, updatedAt: now },
+    { id: 'audio-speakers', name: 'Tower Speakers & Audio', slug: 'audio-speakers', description: 'Tower speakers, soundbars and home audio.', imageUrl: image('image copy 46.png'), bannerImageUrl: image('image copy 47.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 8, createdAt: now, updatedAt: now },
+  ];
+};
+
 export const categoriesApi = {
   async getAll(): Promise<ApiResponse<Category[]>> {
-    if (!isSupabaseConfigured()) return { success: true, data: [] };
+    if (!isSupabaseConfigured()) return { success: true, data: getFallbackCategories() };
     
     try {
       const { data, error } = await supabase
@@ -201,7 +216,7 @@ export const categoriesApi = {
         .order('sort_order');
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: [] };
+        if (isTableMissingError(error)) return { success: true, data: getFallbackCategories() };
         return { success: false, error: error.message };
       }
       
@@ -225,9 +240,9 @@ export const categoriesApi = {
         updatedAt: c.updated_at,
       }));
       
-      return { success: true, data: categories };
+      return { success: true, data: categories.length ? categories : getFallbackCategories() };
     } catch (err: any) {
-      return { success: false, error: err.message };
+      return { success: true, data: getFallbackCategories() };
     }
   },
 

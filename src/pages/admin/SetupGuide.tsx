@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, AlertCircle, Copy, ExternalLink, Database, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { getSupabaseStatus, isSupabaseConfigured } from '../../lib/supabase';
 import { supabase } from '../../lib/supabase';
 
 // The full SQL to create all tables — embedded so users can copy with one click
@@ -396,6 +396,7 @@ export default function SetupGuide() {
 
   const allComplete = Object.values(checks).every(v => v);
   const completedCount = Object.values(checks).filter(Boolean).length;
+  const supabaseStatus = getSupabaseStatus();
 
   if (loading) {
     return (
@@ -407,6 +408,12 @@ export default function SetupGuide() {
 
   return (
     <div className="max-w-3xl">
+      {!supabaseStatus.configured && (
+        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong className="block mb-1">Supabase environment is missing or invalid</strong>
+          Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code>, restart Vite locally, or add both GitHub Actions secrets and rebuild Pages.
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>

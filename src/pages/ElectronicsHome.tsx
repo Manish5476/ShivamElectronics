@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Truck, CreditCard, Store, PackageSearch } from 'lucide-react';
 import { bannersApi, categoriesApi, productsApi } from '../services/electronicsApi';
 import { homepageApi } from '../services/cmsApi';
-import { useSiteSettings } from '../contexts/SiteSettingsContext';
 import ProductCard from '../components/ProductCard';
 import type { Banner, Category, Product } from '../types/electronics';
 
@@ -20,8 +19,37 @@ type LandingSection = {
 
 const sectionSettings = (section: LandingSection) => section.settings || section.config || {};
 
+const publicImage = (fileName: string) => `${import.meta.env.BASE_URL}Images/${encodeURI(fileName)}`;
+
+const DEFAULT_LANDING_SECTIONS: LandingSection[] = [
+  { id: 'default-announcement', type: 'announcement', title: 'Announcement', active: true, sort_order: 1, settings: { text: 'Free Surat delivery and installation', link: '/offers' } },
+  { id: 'default-hero', type: 'hero', title: 'Hero Slider', active: true, sort_order: 2, settings: { autoplay: true, interval: 5500 } },
+  { id: 'default-categories', type: 'category_grid', title: 'Shop by Category', active: true, sort_order: 3, settings: { count: 8 } },
+  { id: 'default-featured', type: 'featured_products', title: 'Featured Products', active: true, sort_order: 4, settings: { count: 8 } },
+  { id: 'default-new', type: 'new_arrivals', title: 'New Arrivals', active: true, sort_order: 5, settings: { count: 8 } },
+  { id: 'default-promo', type: 'promo_banner', title: 'Festival & Combo Offers', active: true, sort_order: 6, settings: { image: publicImage('image copy 44.png'), link: '/offers' } },
+  { id: 'default-benefits', type: 'benefits', title: 'Why Shop With Us', active: true, sort_order: 7, settings: {} },
+  { id: 'default-newsletter', type: 'newsletter', title: 'Stay Updated', active: true, sort_order: 8, settings: { placeholder: 'Enter your email address' } },
+];
+
+const DEFAULT_LANDING_CATEGORIES: Category[] = [
+  { id: 'televisions', name: 'Televisions', slug: 'televisions', description: 'Smart 4K televisions and home entertainment.', imageUrl: publicImage('image copy 20.png'), bannerImageUrl: publicImage('image copy 24.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 1, createdAt: '', updatedAt: '' },
+  { id: 'refrigerators-cooling', name: 'Refrigerators & Cooling', slug: 'refrigerators-cooling', description: 'Refrigerators, cooling appliances and comfort products.', imageUrl: publicImage('image copy 33.png'), bannerImageUrl: publicImage('image copy 22.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 2, createdAt: '', updatedAt: '' },
+  { id: 'washing-machines', name: 'Washing Machines', slug: 'washing-machines', description: 'Front load, top load and everyday fabric care.', imageUrl: publicImage('image copy 34.png'), bannerImageUrl: publicImage('image copy 2.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 3, createdAt: '', updatedAt: '' },
+  { id: 'kitchen-flour-mills', name: 'Kitchen & Flour Mills', slug: 'kitchen-flour-mills', description: 'Flour mills, stoves and kitchen appliances.', imageUrl: publicImage('image copy 23.png'), bannerImageUrl: publicImage('image copy 35.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 4, createdAt: '', updatedAt: '' },
+  { id: 'beds-wardrobes', name: 'Beds & Wardrobes', slug: 'beds-wardrobes', description: 'Bedroom furniture, beds and wardrobes.', imageUrl: publicImage('image copy 19.png'), bannerImageUrl: publicImage('image copy 29.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 5, createdAt: '', updatedAt: '' },
+  { id: 'pooja-mandirs', name: 'Pooja Mandirs', slug: 'pooja-mandirs', description: 'Sacred mandirs and devotional furniture.', imageUrl: publicImage('image copy 39.png'), bannerImageUrl: publicImage('image copy 40.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 6, createdAt: '', updatedAt: '' },
+  { id: 'tv-phones-dth', name: 'TV, Phones & DTH', slug: 'tv-phones-dth', description: 'Televisions, smartphones and connected entertainment.', imageUrl: publicImage('image copy 18.png'), bannerImageUrl: publicImage('image copy 20.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 7, createdAt: '', updatedAt: '' },
+  { id: 'tower-speakers-audio', name: 'Tower Speakers & Audio', slug: 'tower-speakers-audio', description: 'Tower speakers, soundbars and home audio.', imageUrl: publicImage('image copy 46.png'), bannerImageUrl: publicImage('image copy 47.png'), status: 'ACTIVE', featured: true, showOnLanding: true, sortOrder: 8, createdAt: '', updatedAt: '' },
+];
+
+const DEFAULT_LANDING_SLIDES: Banner[] = [
+  { id: 'default-showroom', title: 'Trusted Showroom', heading: 'Complete Home Living', subheading: 'Appliances and furniture for modern Surat homes', subtitle: 'Appliances and furniture for modern Surat homes', desktopImageUrl: publicImage('image copy 21.png'), mobileImageUrl: publicImage('image copy 15.png'), ctaText: 'Explore categories', ctaLink: '/categories', status: 'ACTIVE', active: true, displayOrder: 1, sortOrder: 1, priority: 1, backgroundType: 'IMAGE', overlayOpacity: 0.5, createdAt: '', updatedAt: '' },
+  { id: 'default-festival', title: 'Festive Mega Offer', heading: 'Festive Mega Offer', subheading: 'Seasonal savings across appliances and furniture', subtitle: 'Seasonal savings across appliances and furniture', desktopImageUrl: publicImage('image copy 43.png'), mobileImageUrl: publicImage('image copy 41.png'), ctaText: 'View offers', ctaLink: '/offers', status: 'ACTIVE', active: true, displayOrder: 2, sortOrder: 2, priority: 2, backgroundType: 'IMAGE', overlayOpacity: 0.5, createdAt: '', updatedAt: '' },
+  { id: 'default-combo', title: 'Shaadi & Home Combo', heading: 'Shaadi & Home Combo', subheading: 'Coordinate appliances and furniture in one bundle', subtitle: 'Coordinate appliances and furniture in one bundle', desktopImageUrl: publicImage('image copy 32.png'), mobileImageUrl: publicImage('image copy 26.png'), ctaText: 'Ask for a combo', ctaLink: '/offers', status: 'ACTIVE', active: true, displayOrder: 3, sortOrder: 3, priority: 3, backgroundType: 'IMAGE', overlayOpacity: 0.5, createdAt: '', updatedAt: '' },
+];
+
 export default function ElectronicsHome() {
-  const { settings } = useSiteSettings();
   const [sections, setSections] = useState<LandingSection[]>([]);
   const [slides, setSlides] = useState<Banner[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -32,12 +60,11 @@ export default function ElectronicsHome() {
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      homepageApi.getActive(),
       homepageApi.getAllSections(),
       bannersApi.getAll(),
       categoriesApi.getAll(),
       productsApi.getAll(),
-    ]).then(([homepage, sectionResult, slideResult, categoryResult, productResult]) => {
+    ]).then(([sectionResult, slideResult, categoryResult, productResult]) => {
       if (!mounted) return;
       if (sectionResult.success && sectionResult.data?.length) {
         setSections(
@@ -45,13 +72,18 @@ export default function ElectronicsHome() {
             .filter((section: any) => section.active !== false && section.enabled !== false)
             .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
         );
-      } else if (homepage.success) {
-        setSections([]);
+      } else {
+        setSections(DEFAULT_LANDING_SECTIONS);
       }
-      if (slideResult.success) setSlides(slideResult.data || []);
-      if (categoryResult.success) setCategories((categoryResult.data || []).filter(category =>
-        category.status === 'ACTIVE' && category.showOnLanding !== false
-      ));
+      if (slideResult.success && slideResult.data?.length) setSlides(slideResult.data);
+      else setSlides(DEFAULT_LANDING_SLIDES);
+      if (categoryResult.success && categoryResult.data?.length) {
+        setCategories(categoryResult.data.filter(category =>
+          category.status === 'ACTIVE' && category.showOnLanding !== false
+        ));
+      } else {
+        setCategories(DEFAULT_LANDING_CATEGORIES);
+      }
       if (productResult.success) setProducts(productResult.data || []);
       setLoading(false);
     });

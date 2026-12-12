@@ -26,3 +26,21 @@ npm run typecheck
 ```
 
 The primary Shivam theme is `shivam-showroom`. It uses terracotta, cream and espresso design tokens and can be switched in the Appearance Studio.
+
+## Supabase setup
+
+Create `.env` locally:
+
+```env
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+```
+
+Restart Vite after changing `.env`.
+
+For GitHub Pages, add the same two values as repository Actions secrets named:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+The Pages workflow passes these secrets into the Vite build. Changes to secrets require a new workflow run or push.

@@ -135,6 +135,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(custUser));
         return {};
       }
+      return {
+        error: error?.message
+          ? `Supabase login failed: ${error.message}`
+          : 'Supabase login failed. Check the project URL, anon key and admin account.',
+      };
     }
 
     // 2. Fallback to Local Verified Customer Registry (enables smooth client logins on GitHub Pages)

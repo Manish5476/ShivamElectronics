@@ -7,10 +7,23 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Check if Supabase is configured
 export const isSupabaseConfigured = () => {
+  const url = String(import.meta.env.VITE_SUPABASE_URL || '').trim();
+  const key = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
   return Boolean(
-    import.meta.env.VITE_SUPABASE_URL &&
-    import.meta.env.VITE_SUPABASE_ANON_KEY &&
-    import.meta.env.VITE_SUPABASE_URL !== 'your-project-url' &&
-    !import.meta.env.VITE_SUPABASE_URL.includes('placeholder')
+    /^https:\/\/[^.\s]+\.supabase\.co\/?$/.test(url) &&
+    key &&
+    !/placeholder|your-anon-key|your-project|example/i.test(key) &&
+    key !== 'placeholder-anon-key'
   );
+};
+
+export const getSupabaseStatus = () => {
+  const url = String(import.meta.env.VITE_SUPABASE_URL || '').trim();
+  const key = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  return {
+    configured: isSupabaseConfigured(),
+    urlConfigured: Boolean(url && !url.includes('placeholder') && !url.includes('your-project')),
+    url,
+    keyConfigured: Boolean(key && !/placeholder|your-anon-key/i.test(key)),
+  };
 };
