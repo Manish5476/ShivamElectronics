@@ -426,7 +426,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     className="flex items-center justify-between px-4 py-3 text-sm font-bold rounded-2xl text-slate-800 hover:bg-slate-100 transition-colors"
                   >
                     <span>{String(link.label)}</span>
-                    {'isBadge' in link && link.isBadge && (
+                    {(link as { isBadge?: boolean }).isBadge === true && (
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400 text-slate-950 uppercase">
                         ✦
                       </span>
