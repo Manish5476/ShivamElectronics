@@ -6,7 +6,7 @@ import {
   Users, Activity, Globe, Settings, Menu, X, 
   ExternalLink, LogOut, Bell, Search, ChevronDown, User,
   Building2, Warehouse, Calendar, FileText, ShoppingBag,
-  Sparkles, PanelLeft, Download
+  Sparkles, PanelLeft, Download, Monitor
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { PERMISSIONS } from '../../lib/permissions';
@@ -59,6 +59,7 @@ function AdminLayoutInner() {
       title: 'Content & Media',
       items: [
         { to: '/admin/appearance', icon: Palette, label: 'Appearance Studio', permission: PERMISSIONS.APPEARANCE_VIEW },
+        { to: '/admin/slides', icon: Monitor, label: 'Hero Slides', permission: PERMISSIONS.HOMEPAGE_EDIT },
         { to: '/admin/media', icon: FileImage, label: 'Media Library', permission: PERMISSIONS.MEDIA_VIEW },
         { to: '/admin/documents', icon: FileText, label: 'Documents & Catalogues', permission: PERMISSIONS.DASHBOARD_VIEW },
       ]

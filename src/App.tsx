@@ -41,6 +41,7 @@ import UsersManager from './pages/admin/UsersManager';
 import ActivityLog from './pages/admin/ActivityLog';
 import SiteSettingsManager from './pages/admin/SiteSettingsManager';
 import OrdersManager from './pages/admin/OrdersManager';
+import HeroSlidesManager from './pages/admin/HeroSlidesManager';
 
 export default function App() {
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
@@ -79,6 +80,7 @@ export default function App() {
                   <Route path="users" element={<UsersManager />} />
                   <Route path="activity" element={<ActivityLog />} />
                   <Route path="settings" element={<SiteSettingsManager />} />
+                  <Route path="slides" element={<HeroSlidesManager />} />
                 </Route>
 
                 {/* Public Routes */}
@@ -90,6 +92,7 @@ export default function App() {
                       <Route path="/products/:slug" element={<ProductDetail />} />
                       <Route path="/categories" element={<Categories />} />
                       <Route path="/categories/:slug" element={<CategoryDetail />} />
+                      <Route path="/category/:slug" element={<CategoryDetail />} />
                       <Route path="/brands" element={<Brands />} />
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/gallery" element={<Gallery />} />

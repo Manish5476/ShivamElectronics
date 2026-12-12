@@ -169,6 +169,25 @@ export const mediaApi = {
     }
   },
 
+  async update(id: string, updates: any) {
+    if (!isSupabaseConfigured()) return { success: true, data: { id, ...updates } };
+    try {
+      const { data, error } = await supabase
+        .from('media_assets')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) {
+        if (isTableMissingError(error)) return { success: true, data: { id, ...updates } };
+        return { success: false, error: error.message };
+      }
+      return { success: true, data };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Failed to update media' };
+    }
+  },
+
   async delete(id: string) {
     if (!isSupabaseConfigured()) return { success: true };
     

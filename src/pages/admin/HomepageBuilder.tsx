@@ -3,8 +3,11 @@ import { Plus, Edit2, Trash2, Eye, EyeOff, Save, X, GripVertical, Monitor, Smart
 import { homepageApi } from '../../services/cmsApi';
 
 const SECTION_TYPES = [
+  { type: 'announcement', label: 'Announcement Bar', icon: '📣' },
   { type: 'hero', label: 'Hero', icon: '🖼️' },
+  { type: 'category_grid', label: 'Category Grid', icon: '🗂️' },
   { type: 'featured_products', label: 'Featured Products', icon: '✨' },
+  { type: 'new_arrivals', label: 'New Arrivals', icon: '🆕' },
   { type: 'categories', label: 'Categories', icon: '📦' },
   { type: 'brands', label: 'Brands', icon: '🏷️' },
   { type: 'promo_banner', label: 'Promotional Banner', icon: '🎉' },
@@ -18,12 +21,18 @@ const SECTION_TYPES = [
   { type: 'dark_showcase', label: 'Dark Showcase', icon: '🌙' },
   { type: 'cta', label: 'Call to Action', icon: '🎯' },
   { type: 'gallery', label: 'Gallery', icon: '🖼️' },
+  { type: 'benefits', label: 'Why Shop With Us', icon: '🛡️' },
+  { type: 'newsletter', label: 'Newsletter', icon: '✉️' },
+  { type: 'footer', label: 'Footer', icon: '⬇️' },
   { type: 'booking_cta', label: 'Booking CTA', icon: '📅' },
 ];
 
 const DEFAULT_CONFIGS: Record<string, any> = {
+  announcement: { text: 'Free Surat delivery and installation', link: '/offers' },
   hero: { label: 'WELCOME', heading: 'Your Heading Here', description: 'Your description here.', primaryButton: { text: 'Explore', link: '/' }, secondaryButton: { text: 'Learn More', link: '/' }, image: { url: 'https://images.unsplash.com/photo-1515562141589-67f0d569b6f5?w=1600&q=80' } },
+  category_grid: { label: 'Shop by Category', heading: 'Explore our departments', columnsDesktop: 4, columnsMobile: 2 },
   featured_products: { label: 'Trending Now', heading: 'Featured Products', count: 4 },
+  new_arrivals: { label: 'Just Arrived', heading: 'New Arrivals', count: 4 },
   categories: { label: 'Shop by Category', heading: 'Categories', count: 4 },
   brands: { heading: 'Our Trusted Brands' },
   promo_banner: { heading: 'Special Offer!', description: 'Get 20% off your first order.', button: { text: 'Shop Now', link: '/' }, backgroundImage: { url: '' } },
@@ -37,6 +46,9 @@ const DEFAULT_CONFIGS: Record<string, any> = {
   cta: { heading: 'Made Especially for You', description: 'Your description.', button: { text: 'Request Design', link: '/custom-design' }, backgroundImage: { url: '' } },
   gallery: { label: 'Our Creations', heading: 'Visual Journey', count: 8 },
   booking_cta: { heading: 'Find Something You Love?', description: 'Browse our collections and book your favourite design.', primaryButton: { text: 'Explore', link: '/collections' }, secondaryButton: { text: 'Book', link: '/booking' } },
+  benefits: { heading: 'Why Shop With Us', items: [] },
+  newsletter: { heading: 'Stay Updated', placeholder: 'Enter your email address' },
+  footer: { footerText: 'Appliances & Furniture • Surat' },
 };
 
 const PreviewRenderer = ({ section }: { section: any }) => {
@@ -152,7 +164,7 @@ export default function HomepageBuilder() {
   useEffect(() => { loadSections(); }, []);
 
   const loadSections = async () => {
-    const saved = localStorage.getItem('mimiko_homepage_sections');
+    const saved = localStorage.getItem('shivam_homepage_sections');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -167,13 +179,13 @@ export default function HomepageBuilder() {
     const res = await homepageApi.getAllSections();
     if (res.success && res.data) {
       setSections(res.data);
-      localStorage.setItem('mimiko_homepage_sections', JSON.stringify(res.data));
+      localStorage.setItem('shivam_homepage_sections', JSON.stringify(res.data));
     }
     setLoading(false);
   };
 
   const saveToLocalStorage = (newSections: any[]) => {
-    localStorage.setItem('mimiko_homepage_sections', JSON.stringify(newSections));
+    localStorage.setItem('shivam_homepage_sections', JSON.stringify(newSections));
   };
 
   const addSection = async (type: string) => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSiteSettings } from '../../contexts/SiteSettingsContext';
 import { Save, Upload, Info, Image as ImageIcon } from 'lucide-react';
+import { mediaApi } from '../../services/cmsApi';
 
 export default function SiteSettingsManager() {
   const { settings, updateSettings } = useSiteSettings();
@@ -23,15 +24,31 @@ export default function SiteSettingsManager() {
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'logoUrl' | 'logoDarkUrl') => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // For now, convert to base64 and store in localStorage
-    // In production, you'd upload to Supabase Storage
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      handleChange(field, base64);
-    };
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert('Logo files must be 10 MB or smaller.');
+      return;
+    }
+    const result = await mediaApi.uploadFile(file);
+    if (!result.success || !result.url) {
+      alert(result.error || 'Logo upload failed.');
+      return;
+    }
+    if (result.url) {
+      await mediaApi.create({
+        source_type: 'UPLOAD',
+        url: result.url,
+        storage_key: result.storageKey || null,
+        alt_text: `${file.name} logo`,
+        name: file.name,
+        mime_type: file.type,
+        file_size: file.size,
+      });
+    }
+    handleChange(field, result.url);
   };
 
   return (

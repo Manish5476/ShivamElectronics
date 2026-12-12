@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Upload, Link as LinkIcon, Trash2, Copy, ExternalLink, Search, FileImage, Cloud, Settings, Check, AlertCircle, X } from 'lucide-react';
+import { Upload, Link as LinkIcon, Trash2, Copy, ExternalLink, Search, FileImage, Cloud, Settings, Check, AlertCircle, X, Pencil } from 'lucide-react';
 import { mediaApi } from '../../services/cmsApi';
 import { cloudinaryService, type CloudinaryConfig } from '../../services/cloudinaryService';
 
@@ -15,6 +15,9 @@ export default function MediaLibrary() {
   const [cConfig, setCConfig] = useState<CloudinaryConfig>(cloudinaryService.getConfig());
   const [cSaved, setCSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editingAsset, setEditingAsset] = useState<any | null>(null);
+  const [editAlt, setEditAlt] = useState('');
+  const [editName, setEditName] = useState('');
 
   useEffect(() => { loadAssets(); }, []);
 
@@ -30,6 +33,14 @@ export default function MediaLibrary() {
     setUploading(true);
 
     for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) {
+        alert(`${file.name} is not an image.`);
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        alert(`${file.name} exceeds the 10 MB upload limit.`);
+        continue;
+      }
       const result = await mediaApi.uploadFile(file);
       if (result.success && result.url) {
         await mediaApi.create({
@@ -73,8 +84,34 @@ export default function MediaLibrary() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this image?')) return;
-    await mediaApi.delete(id);
+    const asset = assets.find(item => item.id === id);
+    if (!asset) return;
+    if (!confirm(`Delete "${asset.name || asset.alt_text || 'this image'}"? It may be used by categories, hero slides or products.`)) return;
+    const res = await mediaApi.delete(id);
+    if (!res.success) {
+      alert(res.error || 'Could not delete this image.');
+      return;
+    }
+    await loadAssets();
+  };
+
+  const openEdit = (asset: any) => {
+    setEditingAsset(asset);
+    setEditName(asset.name || '');
+    setEditAlt(asset.alt_text || '');
+  };
+
+  const saveEdit = async () => {
+    if (!editingAsset) return;
+    const res = await mediaApi.update(editingAsset.id, {
+      name: editName.trim(),
+      alt_text: editAlt.trim(),
+    });
+    if (!res.success) {
+      alert(res.error || 'Could not update image details.');
+      return;
+    }
+    setEditingAsset(null);
     await loadAssets();
   };
 
@@ -92,6 +129,32 @@ export default function MediaLibrary() {
         <div className="w-8 h-8 border-4 border-[var(--color-brand)]/20 border-t-[var(--color-brand)] rounded-full animate-spin"></div>
         <p className="text-sm text-[var(--color-text-muted)] font-medium">Loading media...</p>
       </div>
+      {editingAsset && (
+        <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-bold text-[var(--color-text)]">Edit media details</h2>
+              <button onClick={() => setEditingAsset(null)} className="p-2 rounded-lg hover:bg-[var(--color-surface-soft)]" aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <label className="block text-xs font-bold text-[var(--color-text-muted)]">
+                File name
+                <input value={editName} onChange={e => setEditName(e.target.value)} className="mt-2 w-full rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm" />
+              </label>
+              <label className="block text-xs font-bold text-[var(--color-text-muted)]">
+                Alt text
+                <textarea value={editAlt} onChange={e => setEditAlt(e.target.value)} rows={3} className="mt-2 w-full resize-y rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm" />
+              </label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setEditingAsset(null)} className="btn btn-outline">Cancel</button>
+              <button onClick={saveEdit} className="btn btn-primary">Save details</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -313,6 +376,9 @@ export default function MediaLibrary() {
                     <img src={asset.url} alt={asset.alt_text || ''} className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     
                     <div className="absolute inset-0 bg-[var(--color-brand)]/80 backdrop-blur-sm flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => openEdit(asset)} className="p-2 bg-white rounded-md text-[var(--color-text)] hover:bg-[var(--color-bg-soft)] transition-colors shadow-sm" title="Edit name and alt text">
+                        <Pencil size={16} />
+                      </button>
                       <button onClick={() => copyUrl(asset.url)} className="p-2 bg-white rounded-md text-[var(--color-text)] hover:bg-[var(--color-bg-soft)] transition-colors shadow-sm" title="Copy URL">
                         <Copy size={16} />
                       </button>

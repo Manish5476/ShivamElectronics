@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:storefront": "node scripts/seed_storefront_content.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

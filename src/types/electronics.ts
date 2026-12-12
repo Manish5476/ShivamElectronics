@@ -34,6 +34,8 @@ export interface Category {
   description?: string;
   translations?: LocalizedContent;
   imageUrl?: string;
+  bannerImageUrl?: string;
+  showOnLanding?: boolean;
   iconUrl?: string;
   parentId?: string;
   parent?: Category;
@@ -148,6 +150,12 @@ export interface Banner {
   title: string;
   subtitle?: string;
   description?: string;
+  heading?: string;
+  subheading?: string;
+  buttonText?: string;
+  buttonLink?: string;
+  active?: boolean;
+  sortOrder?: number;
   desktopImageUrl?: string;
   mobileImageUrl?: string;
   desktopStorageKey?: string;

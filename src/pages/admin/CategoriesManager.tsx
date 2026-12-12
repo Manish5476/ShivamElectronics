@@ -12,7 +12,7 @@ function slugify(text: string) {
 }
 
 const EMPTY_FORM: Partial<Category> = {
-  name: '', slug: '', description: '', imageUrl: '', parentId: undefined,
+  name: '', slug: '', description: '', imageUrl: '', bannerImageUrl: '', showOnLanding: true, parentId: undefined,
   status: 'ACTIVE', featured: false, sortOrder: 0, seoTitle: '', seoDescription: '',
 };
 
@@ -498,6 +498,17 @@ export default function CategoriesManager() {
               </div>
 
               <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category Banner Image URL</label>
+                <input
+                  type="text"
+                  value={form.bannerImageUrl || ''}
+                  onChange={e => set('bannerImageUrl', e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Images/category-banner.png"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Description</label>
                 <textarea
                   rows={3}
@@ -526,6 +537,15 @@ export default function CategoriesManager() {
                     className="w-4 h-4 rounded text-indigo-600"
                   />
                   Feature on Homepage
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={form.showOnLanding !== false}
+                    onChange={e => set('showOnLanding', e.target.checked)}
+                    className="w-4 h-4 rounded text-indigo-600"
+                  />
+                  Show on Landing Page
                 </label>
 
                 <label className="flex items-center gap-2 cursor-pointer text-sm font-semibold">
