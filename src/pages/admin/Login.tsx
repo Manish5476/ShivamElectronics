@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Lock, Eye, EyeOff, AlertCircle, CheckCircle, ArrowLeft, Mail } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function AdminLogin() {
@@ -9,8 +9,15 @@ export default function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordUpdated, setPasswordUpdated] = useState(false);
+  const [updateLoading, setUpdateLoading] = useState(false);
   const navigate = useNavigate();
-  const { signIn, isConfigured } = useAuth();
+  const { signIn, resetPassword, updatePassword, isPasswordRecovery, isConfigured } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,6 +37,44 @@ export default function AdminLogin() {
       navigate('/admin/dashboard');
     }
     setLoading(false);
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setResetLoading(true);
+    if (!isConfigured) {
+      setError('Supabase not configured. Password reset email cannot be sent.');
+      setResetLoading(false);
+      return;
+    }
+    const result = await resetPassword(email);
+    setResetLoading(false);
+    if (result.error) {
+      setError(result.error);
+    } else {
+      setResetSent(true);
+      setError('');
+    }
+  };
+
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setUpdateLoading(true);
+    const result = await updatePassword(newPassword);
+    setUpdateLoading(false);
+    if (result.error) {
+      setError(result.error);
+    } else {
+      setPasswordUpdated(true);
+      setNewPassword('');
+      setConfirmPassword('');
+    }
   };
 
   return (
@@ -54,6 +99,97 @@ export default function AdminLogin() {
             </div>
           )}
 
+          {isPasswordRecovery ? (
+            passwordUpdated ? (
+              <div className="text-center py-2">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <CheckCircle size={28} />
+                </div>
+                <h2 className="text-lg font-semibold text-espresso mb-2">Password updated</h2>
+                <p className="text-sm text-taupe">You can now sign in with your new password.</p>
+                <button type="button" onClick={() => { setPasswordUpdated(false); navigate('/admin/login'); }} className="mt-6 btn btn-primary w-full">Continue to login</button>
+              </div>
+            ) : (
+              <form onSubmit={handlePasswordUpdate} className="space-y-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-espresso">Create a new password</h2>
+                  <p className="mt-1 text-sm text-taupe">Your reset link is verified. Choose a secure new password.</p>
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-taupe font-sans mb-1.5">New password</label>
+                  <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password" className="w-full border border-champagne bg-ivory px-4 py-3 text-sm text-espresso rounded-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-taupe font-sans mb-1.5">Confirm password</label>
+                  <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required minLength={8} autoComplete="new-password" className="w-full border border-champagne bg-ivory px-4 py-3 text-sm text-espresso rounded-sm" />
+                </div>
+                {error && (
+                  <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded">
+                    <AlertCircle size={16} /> {error}
+                  </div>
+                )}
+                <button type="submit" disabled={updateLoading} className="w-full bg-espresso text-ivory py-3 text-sm font-medium disabled:opacity-50">
+                  {updateLoading ? 'Updating password...' : 'Update password'}
+                </button>
+              </form>
+            )
+          ) : showReset ? (
+            resetSent ? (
+              <div className="text-center py-2">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <CheckCircle size={28} />
+                </div>
+                <h2 className="text-lg font-semibold text-espresso mb-2">Check your email</h2>
+                <p className="text-sm text-taupe leading-relaxed">
+                  If an account exists for <strong>{email}</strong>, a password reset link has been sent.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { setShowReset(false); setResetSent(false); setError(''); }}
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-espresso hover:underline"
+                >
+                  <ArrowLeft size={16} /> Back to login
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleReset} className="space-y-5">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => { setShowReset(false); setError(''); }}
+                    className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-taupe hover:text-espresso"
+                  >
+                    <ArrowLeft size={14} /> Back to login
+                  </button>
+                  <h2 className="text-lg font-semibold text-espresso">Reset your password</h2>
+                  <p className="mt-1 text-sm text-taupe">Enter your admin email to receive a secure reset link.</p>
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-taupe font-sans mb-1.5">Email</label>
+                  <div className="relative">
+                    <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-taupe" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full border border-champagne bg-ivory px-4 py-3 pl-10 text-sm text-espresso rounded-sm focus:border-light-gold focus:outline-none transition-colors"
+                      placeholder="admin@shivamelectronics.com"
+                      required
+                      autoComplete="email"
+                    />
+                  </div>
+                </div>
+                {error && (
+                  <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded">
+                    <AlertCircle size={16} /> {error}
+                  </div>
+                )}
+                <button type="submit" disabled={resetLoading} className="w-full bg-espresso text-ivory py-3 text-sm font-sans font-medium hover:bg-espresso/90 transition-colors disabled:opacity-50">
+                  {resetLoading ? 'Sending reset link...' : 'Send reset link'}
+                </button>
+              </form>
+            )
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-xs uppercase tracking-wider text-taupe font-sans mb-1.5">
@@ -99,6 +235,16 @@ export default function AdminLogin() {
               </div>
             )}
 
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => { setShowReset(true); setResetSent(false); setError(''); }}
+                className="text-xs font-medium text-espresso hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -108,6 +254,7 @@ export default function AdminLogin() {
               {loading ? 'Logging in...' : 'Login'}
             </button>
           </form>
+          )}
         </div>
 
         <p className="text-center text-xs text-taupe mt-6">

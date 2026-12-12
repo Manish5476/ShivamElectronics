@@ -23,6 +23,9 @@ interface AuthContextType {
   loading: boolean;
   isCustomerLoggedIn: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  resetPassword: (email: string) => Promise<{ error?: string }>;
+  updatePassword: (password: string) => Promise<{ error?: string }>;
+  isPasswordRecovery: boolean;
   signUp: (email: string, password: string, fullName?: string, phone?: string) => Promise<{ error?: string; user?: CustomerUser }>;
   signOut: () => Promise<void>;
   updateCustomerProfile: (data: Partial<CustomerUser>) => void;
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   const [loading, setLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const configured = isSupabaseConfigured();
 
   const loadProfile = async (userId: string) => {
@@ -94,7 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } =     supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setIsPasswordRecovery(true);
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -158,6 +163,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return { error: 'Invalid email or password. Please check your credentials.' };
+  };
+
+  const resetPassword = async (email: string): Promise<{ error?: string }> => {
+    if (!configured) {
+      return { error: 'Supabase is not configured. Password reset email cannot be sent.' };
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return { error: 'Enter your account email address.' };
+
+    const redirectTo = `${window.location.origin}${window.location.pathname}#/admin/login`;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo });
+      if (error) return { error: `Password reset failed: ${error.message}` };
+      return {};
+    } catch (error: any) {
+      return { error: `Password reset failed: ${error?.message || 'Unknown network error'}` };
+    }
+  };
+
+  const updatePassword = async (password: string): Promise<{ error?: string }> => {
+    if (!configured) return { error: 'Supabase is not configured.' };
+    if (password.length < 8) return { error: 'Password must be at least 8 characters.' };
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return { error: `Could not update password: ${error.message}` };
+      setIsPasswordRecovery(false);
+      return {};
+    } catch (error: any) {
+      return { error: `Could not update password: ${error?.message || 'Unknown network error'}` };
+    }
   };
 
   // Customer Registration & User Creation
@@ -263,6 +298,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     isCustomerLoggedIn: !!customer,
     signIn,
+    resetPassword,
+    updatePassword,
+    isPasswordRecovery,
     signUp,
     signOut,
     updateCustomerProfile,
