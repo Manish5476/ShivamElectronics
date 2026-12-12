@@ -6,7 +6,7 @@ import {
   Sparkles, Clock, ShieldCheck, Heart, ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { galleryApi, type GalleryItem, type GooglePlaceInfo, GOOGLE_MAPS_STORE_INFO } from '../services/galleryApi';
+import { galleryApi, mapCompanyToStoreInfo, type GalleryItem, type GooglePlaceInfo, GOOGLE_MAPS_STORE_INFO } from '../services/galleryApi';
 import { companyApi } from '../services/companyApi';
 import type { CompanyProfile } from '../types/business';
 import EnquiryModal from '../components/EnquiryModal';
@@ -38,9 +38,11 @@ export default function Gallery() {
 
   useEffect(() => {
     loadGallery(activeCategory);
-    setStoreInfo(galleryApi.getStorePlaceInfo());
     companyApi.getProfile().then(res => {
-      if (res.data) setProfile(res.data);
+      if (res.data) {
+        setProfile(res.data);
+        setStoreInfo(mapCompanyToStoreInfo(res.data));
+      }
     });
   }, [activeCategory]);
 

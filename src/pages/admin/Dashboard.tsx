@@ -45,7 +45,7 @@ export default function Dashboard() {
 
   const loadData = async () => {
     try {
-      const tokens = purchaseTokenService.getAllTokens();
+      const tokens = await purchaseTokenService.getAllTokens();
       setOrderTokensCount(tokens.length);
       const activeGmv = tokens
         .filter(t => t.status === 'ACTIVE')

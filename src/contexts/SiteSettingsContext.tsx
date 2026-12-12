@@ -49,23 +49,26 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadSettings = async () => {
-    // Try localStorage first
+    // 1. Optional fast initial paint from cache (do NOT return early!)
     const saved = localStorage.getItem('shivam_site_settings');
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        setSettings({ ...defaultSettings, ...parsed });
-        setLoading(false);
-        return;
-      } catch (e) {
-        // Invalid JSON
+        setSettings({ ...defaultSettings, ...JSON.parse(saved) });
+      } catch {
+        // Ignore invalid cache
       }
     }
 
-    // Try Supabase
+    // 2. Always sync live from Supabase site_settings
     const res = await siteSettingsApi.getAll();
     if (res.success && res.data) {
-      const merged = { ...defaultSettings, ...res.data };
+      const cleanDb: Record<string, string> = {};
+      for (const [k, v] of Object.entries(res.data)) {
+        // Filter out empty values and legacy Mimiko Studio seed placeholders
+        if (!v || /mimiko/i.test(v) || v === 'Crafted to Adorn. Designed to Remember.') continue;
+        cleanDb[k] = v;
+      }
+      const merged = { ...defaultSettings, ...cleanDb };
       setSettings(merged);
       localStorage.setItem('shivam_site_settings', JSON.stringify(merged));
     }

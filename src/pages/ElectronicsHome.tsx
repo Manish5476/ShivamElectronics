@@ -13,7 +13,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { bannersApi, categoriesApi, productsApi } from '../services/electronicsApi';
-import { homepageApi } from '../services/cmsApi';
+import { homepageApi, newsletterApi } from '../services/cmsApi';
+import { isSupabaseConfigured } from '../lib/supabase';
 import ProductCard from '../components/ProductCard';
 import type { Banner, Category, Product } from '../types/electronics';
 import { resolvePublicImageUrl } from '../lib/publicImages';
@@ -70,36 +71,45 @@ export default function ElectronicsHome() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [newsletterDone, setNewsletterDone] = useState(false);
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
+  const [newsletterError, setNewsletterError] = useState('');
 
   useEffect(() => {
     let mounted = true;
+    const configured = isSupabaseConfigured();
     Promise.all([
       homepageApi.getAllSections(),
-      bannersApi.getAll(),
+      bannersApi.getAll({ activeOnly: true }),
       categoriesApi.getAll(),
       productsApi.getAll(),
     ]).then(([sectionResult, slideResult, categoryResult, productResult]) => {
       if (!mounted) return;
-      if (sectionResult.success && sectionResult.data?.length) {
+      if (sectionResult.success) {
         setSections(
-          sectionResult.data
+          (sectionResult.data || [])
             .filter((section: any) => section.active !== false && section.enabled !== false)
             .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
         );
-      } else {
+      } else if (!configured) {
         setSections(DEFAULT_LANDING_SECTIONS);
       }
-      if (slideResult.success && slideResult.data?.length) setSlides(slideResult.data);
-      else setSlides(DEFAULT_LANDING_SLIDES);
-      if (categoryResult.success && categoryResult.data?.length) {
+
+      if (slideResult.success) {
+        setSlides(slideResult.data || []);
+      } else if (!configured) {
+        setSlides(DEFAULT_LANDING_SLIDES);
+      }
+
+      if (categoryResult.success) {
         setCategories(
-          categoryResult.data.filter(
+          (categoryResult.data || []).filter(
             category => category.status === 'ACTIVE' && category.showOnLanding !== false
           )
         );
-      } else {
+      } else if (!configured) {
         setCategories(DEFAULT_LANDING_CATEGORIES);
       }
+
       if (productResult.success) setProducts(productResult.data || []);
       setLoading(false);
     });
@@ -535,33 +545,44 @@ export default function ElectronicsHome() {
                 </div>
               ) : (
                 <form
-                  className="flex w-full max-w-lg gap-2"
-                  onSubmit={event => {
+                  className="flex w-full max-w-lg flex-col gap-2"
+                  onSubmit={async event => {
                     event.preventDefault();
                     const form = event.currentTarget;
                     const email = new FormData(form).get('email');
-                    if (typeof email === 'string' && email) {
-                      const saved = JSON.parse(localStorage.getItem('shivam_newsletter_signups') || '[]');
-                      localStorage.setItem(
-                        'shivam_newsletter_signups',
-                        JSON.stringify([...saved.filter((item: string) => item !== email), email])
-                      );
-                      form.reset();
-                      setNewsletterDone(true);
+                    if (typeof email === 'string' && email.trim()) {
+                      setNewsletterSubmitting(true);
+                      setNewsletterError('');
+                      const res = await newsletterApi.subscribe(email.trim());
+                      setNewsletterSubmitting(false);
+                      if (res.success) {
+                        form.reset();
+                        setNewsletterDone(true);
+                      } else {
+                        setNewsletterError(res.error || 'Subscription failed. Please try again.');
+                      }
                     }
                   }}
                 >
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    placeholder={settingsForSection.placeholder || 'Email address'}
-                    className="input min-w-0 flex-1"
-                    aria-label="Email address"
-                  />
-                  <button type="submit" className="btn btn-accent shrink-0">
-                    Subscribe
-                  </button>
+                  <div className="flex w-full gap-2">
+                    <input
+                      name="email"
+                      type="email"
+                      required
+                      disabled={newsletterSubmitting}
+                      placeholder={settingsForSection.placeholder || 'Email address'}
+                      className="input min-w-0 flex-1"
+                      aria-label="Email address"
+                    />
+                    <button type="submit" disabled={newsletterSubmitting} className="btn btn-accent shrink-0">
+                      {newsletterSubmitting ? 'Saving...' : 'Subscribe'}
+                    </button>
+                  </div>
+                  {newsletterError && (
+                    <p className="text-xs font-medium text-rose-300" role="alert">
+                      {newsletterError}
+                    </p>
+                  )}
                 </form>
               )}
             </div>

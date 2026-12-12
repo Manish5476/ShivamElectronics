@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import type { Product } from '../types/electronics';
 import { useAuth } from './AuthContext';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export interface CartItem {
   productId: string;
@@ -76,11 +77,13 @@ function saveCartItemsForIdentity(userId: string | null, items: CartItem[]) {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { customer } = useAuth();
-  const currentUserId = customer?.id || null;
+  const { customer, user } = useAuth();
+  const currentUserId = user?.id || customer?.id || null;
+  const supabaseAuthUserId = user?.id || null;
 
   // Track the active user ID to manage transition boundaries (Guest -> User, User -> Logout, User A -> User B)
   const activeUserIdRef = useRef<string | null>(currentUserId);
+  const skipNextRemoteSyncRef = useRef<boolean>(false);
 
   const [items, setItems] = useState<CartItem[]>(() => {
     return loadCartItemsForIdentity(currentUserId);
@@ -88,19 +91,73 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
 
+  const mergeCartItems = (base: CartItem[], incoming: CartItem[]): CartItem[] => {
+    const itemMap = new Map<string, CartItem>();
+    base.forEach(item => itemMap.set(item.productId, { ...item }));
+    incoming.forEach(item => {
+      if (itemMap.has(item.productId)) {
+        const existing = itemMap.get(item.productId)!;
+        itemMap.set(item.productId, {
+          ...existing,
+          quantity: existing.quantity + item.quantity,
+        });
+      } else {
+        itemMap.set(item.productId, { ...item });
+      }
+    });
+    return Array.from(itemMap.values());
+  };
+
+  // Load remote Supabase user_carts when authenticated
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabaseAuthUserId) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('user_carts')
+          .select('items')
+          .eq('user_id', supabaseAuthUserId)
+          .maybeSingle();
+
+        if (!active || error) return;
+        const remoteItems = Array.isArray(data?.items) ? (data.items as CartItem[]) : [];
+        const guestItems = loadCartItemsForIdentity(null);
+
+        if (guestItems.length > 0) {
+          const merged = mergeCartItems(remoteItems, guestItems);
+          saveCartItemsForIdentity(null, []);
+          saveCartItemsForIdentity(supabaseAuthUserId, merged);
+          setItems(merged);
+          await supabase
+            .from('user_carts')
+            .upsert({ user_id: supabaseAuthUserId, items: merged, updated_at: new Date().toISOString() });
+        } else if (remoteItems.length > 0) {
+          skipNextRemoteSyncRef.current = true;
+          saveCartItemsForIdentity(supabaseAuthUserId, remoteItems);
+          setItems(remoteItems);
+        }
+      } catch {
+        // user_carts table may not exist yet before running FULL_DYNAMIC_SUPABASE_SETUP.sql
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [supabaseAuthUserId]);
+
   // Sync state whenever customer changes (Log In, Log Out, Switch User)
   useEffect(() => {
     const prevUserId = activeUserIdRef.current;
-    const newUserId = customer?.id || null;
+    const newUserId = currentUserId;
 
     if (prevUserId === newUserId) return;
 
     // 1. Customer Logged Out (was User A, now null)
     if (prevUserId && !newUserId) {
-      // Save User A's current items safely to their personal user key
       saveCartItemsForIdentity(prevUserId, items);
-
-      // Clean slate for the logged out / guest session
       saveCartItemsForIdentity(null, []);
       setItems([]);
       activeUserIdRef.current = null;
@@ -112,27 +169,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const guestItems = items;
       const userSavedItems = loadCartItemsForIdentity(newUserId);
 
-      let resolvedItems: CartItem[];
-      // If guest had added items right before signing in, merge them with the user's account cart
+      const resolvedItems = guestItems.length > 0 ? mergeCartItems(userSavedItems, guestItems) : userSavedItems;
       if (guestItems.length > 0) {
-        const itemMap = new Map<string, CartItem>();
-        userSavedItems.forEach(item => itemMap.set(item.productId, { ...item }));
-        guestItems.forEach(item => {
-          if (itemMap.has(item.productId)) {
-            const existing = itemMap.get(item.productId)!;
-            itemMap.set(item.productId, {
-              ...existing,
-              quantity: existing.quantity + item.quantity,
-            });
-          } else {
-            itemMap.set(item.productId, { ...item });
-          }
-        });
-        resolvedItems = Array.from(itemMap.values());
-        // Clean out guest storage after merge
         saveCartItemsForIdentity(null, []);
-      } else {
-        resolvedItems = userSavedItems;
       }
 
       saveCartItemsForIdentity(newUserId, resolvedItems);
@@ -149,12 +188,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
       activeUserIdRef.current = newUserId;
       return;
     }
-  }, [customer?.id]);
+  }, [currentUserId]);
 
   // Persist items whenever items list changes
   useEffect(() => {
     saveCartItemsForIdentity(activeUserIdRef.current, items);
-  }, [items]);
+
+    if (skipNextRemoteSyncRef.current) {
+      skipNextRemoteSyncRef.current = false;
+      return;
+    }
+
+    if (isSupabaseConfigured() && supabaseAuthUserId) {
+      supabase
+        .from('user_carts')
+        .upsert({
+          user_id: supabaseAuthUserId,
+          items,
+          updated_at: new Date().toISOString(),
+        })
+        .then(() => {
+          // synced silently
+        });
+    }
+  }, [items, supabaseAuthUserId]);
 
   const addToCart = (product: Product, quantity: number = 1) => {
     const primaryImg =

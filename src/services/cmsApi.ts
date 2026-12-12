@@ -140,17 +140,16 @@ export const mediaApi = {
         .order('created_at', { ascending: false });
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: [] };
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, data: [] };
       }
       return { success: true, data: data || [] };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message, data: [] };
     }
   },
 
   async create(asset: any) {
-    if (!isSupabaseConfigured()) return { success: true, data: asset };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
     
     try {
       const { data, error } = await supabase
@@ -160,12 +159,11 @@ export const mediaApi = {
         .single();
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: asset };
         return { success: false, error: error.message };
       }
       return { success: true, data };
     } catch (err: any) {
-      return { success: true, data: asset };
+      return { success: false, error: err.message || 'Failed to save media asset' };
     }
   },
 
@@ -390,55 +388,68 @@ export const homepageApi = {
 // ============ SITE SETTINGS ============
 export const siteSettingsApi = {
   async getAll() {
-    let localData: Record<string, string> = {};
-    try {
-      const saved = localStorage.getItem('shivam_site_settings_kv');
-      if (saved) localData = JSON.parse(saved);
-    } catch (e) {
-      // ignore
-    }
-
-    if (!isSupabaseConfigured()) return { success: true, data: localData };
+    if (!isSupabaseConfigured()) return { success: true, data: {} as Record<string, string> };
     
     try {
       const { data, error } = await supabase.from('site_settings').select('*');
       if (error) {
-        // Table not in schema cache or missing - gracefully use local cached data
-        return { success: true, data: localData };
+        return { success: false, error: error.message, data: {} as Record<string, string> };
       }
-      const settings: Record<string, string> = { ...localData };
-      (data || []).forEach((s: any) => { settings[s.key] = s.value; });
+      const settings: Record<string, string> = {};
+      (data || []).forEach((s: any) => {
+        if (typeof s.value === 'string') settings[s.key] = s.value;
+        else if (s.value !== null && typeof s.value === 'object') {
+          if (s.key === 'general') {
+            if (s.value.storeName) settings.siteName = String(s.value.storeName);
+          } else {
+            settings[s.key] = JSON.stringify(s.value);
+          }
+        }
+      });
       return { success: true, data: settings };
     } catch (err: any) {
-      return { success: true, data: localData };
+      return { success: false, error: err.message, data: {} as Record<string, string> };
     }
   },
 
   async update(key: string, value: string) {
-    // Always persist to local cache first
-    try {
-      const saved = localStorage.getItem('shivam_site_settings_kv');
-      const parsed = saved ? JSON.parse(saved) : {};
-      parsed[key] = value;
-      localStorage.setItem('shivam_site_settings_kv', JSON.stringify(parsed));
-    } catch (e) {
-      // ignore
-    }
-
-    if (!isSupabaseConfigured()) return { success: true };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
     
     try {
       const { error } = await supabase
         .from('site_settings')
-        .upsert({ key, value });
+        .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
       
       if (error) {
-        // PostgREST missing table or schema cache - safe to ignore since local cache holds it
-        return { success: true };
+        return { success: false, error: error.message };
       }
       return { success: true };
     } catch (err: any) {
+      return { success: false, error: err.message || 'Failed to update setting' };
+    }
+  },
+};
+
+// ============ NEWSLETTER SUBSCRIBERS ============
+export const newsletterApi = {
+  async subscribe(email: string): Promise<{ success: boolean; error?: string }> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { success: false, error: 'Please enter a valid email address.' };
+    }
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
+
+    try {
+      const { error } = await supabase
+        .from('newsletter_subscribers')
+        .upsert(
+          { email: cleanEmail, status: 'ACTIVE', subscribed_at: new Date().toISOString() },
+          { onConflict: 'email' }
+        );
+      if (error) return { success: false, error: error.message };
       return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Could not subscribe' };
     }
   },
 };

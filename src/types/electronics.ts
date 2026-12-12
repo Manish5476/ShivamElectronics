@@ -255,6 +255,7 @@ export interface ProductFilters {
   sortBy?: 'name' | 'price_asc' | 'price_desc' | 'newest' | 'popular' | 'rating';
   page?: number;
   limit?: number;
+  includeDrafts?: boolean;
 }
 
 // ============================================

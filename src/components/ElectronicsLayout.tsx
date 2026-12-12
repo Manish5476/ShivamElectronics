@@ -662,14 +662,21 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 {t('Showroom Departments')}
               </h4>
               <ul className="space-y-2.5 text-xs">
-                <li><Link to="/categories/televisions" className="hover:text-white transition-colors">4K OLED TVs &amp; Home Cinema</Link></li>
-                <li><Link to="/categories/refrigerators" className="hover:text-white transition-colors">Frost-Free Refrigerators</Link></li>
-                <li><Link to="/categories/washing-machines" className="hover:text-white transition-colors">Front &amp; Top Load Washers</Link></li>
-                <li><Link to="/categories/air-conditioners" className="hover:text-white transition-colors">Inverter Air Conditioners</Link></li>
-                <li><Link to="/categories/beds" className="hover:text-white transition-colors">Solid Teakwood Storage Beds</Link></li>
-                <li><Link to="/categories/almirahs" className="hover:text-white transition-colors">Heavy Steel Wardrobes</Link></li>
-                <li><Link to="/categories/home-mandir" className="hover:text-white transition-colors">Carved Puja Mandirs</Link></li>
-                <li><Link to="/categories/furniture" className="hover:text-white transition-colors">Living &amp; Dining Furniture</Link></li>
+                {categoryLinks.length > 0 ? (
+                  categoryLinks.slice(0, 8).map(cat => (
+                    <li key={cat.to}>
+                      <Link to={cat.to} className="hover:text-white transition-colors">
+                        {cat.label}
+                      </Link>
+                    </li>
+                  ))
+                ) : (
+                  <li>
+                    <Link to="/categories" className="hover:text-white transition-colors">
+                      {t('Browse All Departments')}
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
 
@@ -686,7 +693,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 <li><Link to="/contact?tab=booking" className="hover:text-white transition-colors">                {t('Book a Live Demo')}</Link></li>
                 <li>
                   <a
-                    href="https://maps.app.goo.gl/yaPUQR26M6jbg49F9"
+                    href={profile.googleMapsUrl || 'https://maps.app.goo.gl/yaPUQR26M6jbg49F9'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
@@ -706,19 +713,19 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs font-bold text-white uppercase tracking-wider">
-                    {t('Open All 7 Days')}
+                    {t('Showroom Hours')}
                   </span>
                 </div>
 
-                <div className="text-xs space-y-1 text-slate-300">
-                  <p className="flex justify-between font-medium">
-                    <span>{t('Monday – Saturday:')}</span>
-                    <span className="text-white font-bold">10 AM – 9 PM</span>
+                <div className="text-xs space-y-1.5 text-slate-300">
+                  <p className="font-semibold text-white leading-relaxed">
+                    {profile.openingHours || 'Monday – Sunday: 09:30 AM – 09:30 PM'}
                   </p>
-                  <p className="flex justify-between font-medium">
-                    <span>{t('Sunday:')}</span>
-                    <span className="text-white font-bold">11 AM – 7 PM</span>
-                  </p>
+                  {profile.holidayInfo && (
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      {profile.holidayInfo}
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-3 border-t border-slate-800/80">

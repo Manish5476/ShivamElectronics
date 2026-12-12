@@ -216,7 +216,6 @@ export const categoriesApi = {
         .order('sort_order');
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: getFallbackCategories() };
         return { success: false, error: error.message };
       }
       
@@ -240,9 +239,9 @@ export const categoriesApi = {
         updatedAt: c.updated_at,
       }));
       
-      return { success: true, data: categories.length ? categories : getFallbackCategories() };
+      return { success: true, data: categories };
     } catch (err: any) {
-      return { success: true, data: getFallbackCategories() };
+      return { success: false, error: err.message };
     }
   },
 
@@ -433,8 +432,11 @@ export const productsApi = {
           images:product_images(*),
           specifications:product_specifications(*, attribute:category_attributes(*))
         `)
-        .eq('status', 'ACTIVE')
         .order('created_at', { ascending: false });
+
+      if (!filters?.includeDrafts) {
+        query = query.eq('status', 'ACTIVE');
+      }
       
       // Apply filters
       if (filters?.categoryId) {
@@ -468,8 +470,7 @@ export const productsApi = {
       const { data, error } = await query;
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: filterFallback() };
-        return { success: true, data: filterFallback() };
+        return { success: false, error: error.message };
       }
       
       const products: Product[] = (data || []).map((p: any) => ({
@@ -522,13 +523,9 @@ export const productsApi = {
         updatedAt: p.updated_at,
       }));
 
-      if (products.length === 0) {
-        return { success: true, data: filterFallback() };
-      }
-      
       return { success: true, data: products };
     } catch (err: any) {
-      return { success: true, data: filterFallback() };
+      return { success: false, error: err.message };
     }
   },
 
@@ -554,7 +551,6 @@ export const productsApi = {
         .single();
       
       if (error || !data) {
-        if (fallback) return { success: true, data: fallback };
         return { success: false, error: error?.message || 'Product not found' };
       }
       
@@ -610,7 +606,6 @@ export const productsApi = {
       
       return { success: true, data: product };
     } catch (err: any) {
-      if (fallback) return { success: true, data: fallback };
       return { success: false, error: err.message };
     }
   },
@@ -774,279 +769,144 @@ export const offersApi = {
 // ============================================
 // BANNERS API
 // ============================================
-const STORAGE_BANNERS_KEY = 'shivam_home_banners_v2';
-
-export const DEFAULT_SHOWROOM_BANNERS: Banner[] = [
-  {
-    id: 'banner-hero-1',
-    title: 'Curated for Your Modern Living.',
-    subtitle: 'FLAGSHIP SHOWROOM · JOLVA, SURAT',
-    description: 'Experience side-by-side 4K OLED home entertainment, inverter cooling, smart fabric care, and handcrafted solid teakwood furniture under one prestigious roof in Jolva.',
-    desktopImageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=88',
-    ctaText: 'Explore Catalogue',
-    ctaLink: '/products',
-    ctaTargetType: 'URL',
-    status: 'ACTIVE',
-    displayOrder: 1,
-    priority: 10,
-    backgroundType: 'IMAGE',
-    overlayOpacity: 0.6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'banner-hero-2',
-    title: 'Cinematic 4K OLED & Dolby Atmos.',
-    subtitle: 'AUTHORIZED SONY BRAVIA, SAMSUNG & LG DISPLAY HUB',
-    description: 'Side-by-side display walls up to 85 inches. True infinite contrast, quantum dot realism, and immersive acoustic audio tuned for festive celebrations.',
-    desktopImageUrl: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1920&q=88',
-    ctaText: 'Discover 4K Smart TVs',
-    ctaLink: '/categories/televisions',
-    ctaTargetType: 'URL',
-    status: 'ACTIVE',
-    displayOrder: 2,
-    priority: 9,
-    backgroundType: 'IMAGE',
-    overlayOpacity: 0.6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'banner-hero-3',
-    title: 'Next-Gen Inverter Cooling & Refrigeration.',
-    subtitle: 'VOLTAS · LG DUAL INVERTER · BOSCH GERMAN ENGINEERING',
-    description: 'Energy-efficient 5-star inverter air conditioners, multi-door french door refrigerators, and smart Wi-Fi AI climate systems ready for instant Jolva delivery.',
-    desktopImageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1920&q=88',
-    ctaText: 'View Cooling Appliances',
-    ctaLink: '/categories/refrigerators',
-    ctaTargetType: 'URL',
-    status: 'ACTIVE',
-    displayOrder: 3,
-    priority: 8,
-    backgroundType: 'IMAGE',
-    overlayOpacity: 0.6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'banner-hero-4',
-    title: 'Heritage Solid Teakwood & Sheesham Furniture.',
-    subtitle: 'CUSTOM CRAFTSMANSHIP · LIFETIME TIMBER WARRANTY',
-    description: 'King & Queen storage beds, 6-seater dining sets, and solid steel almirahs built with seasoned timber to last for generations.',
-    desktopImageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1920&q=88',
-    ctaText: 'Explore Teakwood Beds & Furniture',
-    ctaLink: '/categories/beds',
-    ctaTargetType: 'URL',
-    status: 'ACTIVE',
-    displayOrder: 4,
-    priority: 7,
-    backgroundType: 'IMAGE',
-    overlayOpacity: 0.6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'banner-hero-5',
-    title: 'Festive Mega Deals & 0% EMI Carnival.',
-    subtitle: 'INSTANT AADHAAR & PAN APPROVALS',
-    description: 'Lock your festive showroom price online for 7 days. Avail zero down-payment and zero interest installments on all flagship brands.',
-    desktopImageUrl: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1920&q=88',
-    ctaText: 'Claim 0% EMI Offers',
-    ctaLink: '/offers',
-    ctaTargetType: 'URL',
-    status: 'ACTIVE',
-    displayOrder: 5,
-    priority: 6,
-    backgroundType: 'IMAGE',
-    overlayOpacity: 0.6,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  },
-];
-
-const getStoredBanners = (): Banner[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_BANNERS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
-  return DEFAULT_SHOWROOM_BANNERS;
-};
-
-const saveStoredBanners = (banners: Banner[]) => {
-  try {
-    localStorage.setItem(STORAGE_BANNERS_KEY, JSON.stringify(banners));
-  } catch {}
-};
+export const DEFAULT_SHOWROOM_BANNERS: Banner[] = [];
 
 export const bannersApi = {
-  async getAll(): Promise<ApiResponse<Banner[]>> {
-    let list = getStoredBanners();
+  async getAll(options?: { activeOnly?: boolean }): Promise<ApiResponse<Banner[]>> {
+    if (!isSupabaseConfigured()) return { success: true, data: [] };
 
-    if (isSupabaseConfigured()) {
-      try {
-        const { data, error } = await supabase
-          .from('banners')
-          .select('*')
-          .eq('status', 'ACTIVE')
-          .order('display_order');
-        
-        if (!error && data && data.length > 0) {
-          const dbBanners: Banner[] = data.map((b: any) => ({
-            id: b.id,
-            title: b.title,
-            subtitle: b.subtitle,
-            description: b.description,
-            heading: b.heading,
-            subheading: b.subheading,
-            buttonText: b.button_text,
-            buttonLink: b.button_link,
-            active: b.active,
-            sortOrder: b.sort_order,
-            translations: b.translations || undefined,
-            desktopImageUrl: b.desktop_image_url,
-            mobileImageUrl: b.mobile_image_url,
-            desktopStorageKey: b.desktop_storage_key,
-            mobileStorageKey: b.mobile_storage_key,
-            ctaText: b.cta_text,
-            ctaLink: b.cta_link,
-            ctaTargetType: b.cta_target_type,
-            status: b.status,
-            priority: b.priority,
-            startDate: b.start_date,
-            endDate: b.end_date,
-            displayOrder: b.display_order,
-            backgroundType: b.background_type,
-            overlayOpacity: b.overlay_opacity,
-            createdAt: b.created_at,
-            updatedAt: b.updated_at,
-          }));
-          list = dbBanners;
-          saveStoredBanners(dbBanners);
-        }
-      } catch {}
+    try {
+      let query = supabase
+        .from('banners')
+        .select('*')
+        .order('display_order', { ascending: true });
+
+      if (options?.activeOnly) {
+        query = query.eq('status', 'ACTIVE');
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      const dbBanners: Banner[] = (data || []).map((b: any) => ({
+        id: b.id,
+        title: b.title,
+        subtitle: b.subtitle,
+        description: b.description,
+        heading: b.heading ?? b.title,
+        subheading: b.subheading ?? b.subtitle,
+        buttonText: b.button_text ?? b.cta_text,
+        buttonLink: b.button_link ?? b.cta_link,
+        active: b.active ?? b.status === 'ACTIVE',
+        sortOrder: b.sort_order ?? b.display_order,
+        translations: b.translations || undefined,
+        desktopImageUrl: b.desktop_image_url,
+        mobileImageUrl: b.mobile_image_url,
+        desktopStorageKey: b.desktop_storage_key,
+        mobileStorageKey: b.mobile_storage_key,
+        ctaText: b.cta_text ?? b.button_text,
+        ctaLink: b.cta_link ?? b.button_link,
+        ctaTargetType: b.cta_target_type || 'URL',
+        status: b.status || 'ACTIVE',
+        priority: b.priority ?? 0,
+        startDate: b.start_date,
+        endDate: b.end_date,
+        displayOrder: b.display_order ?? b.sort_order ?? 1,
+        backgroundType: b.background_type || 'IMAGE',
+        overlayOpacity: b.overlay_opacity ?? 0.5,
+        createdAt: b.created_at,
+        updatedAt: b.updated_at,
+      }));
+
+      return { success: true, data: dbBanners };
+    } catch (err: any) {
+      return { success: false, error: err.message };
     }
-    
-    return { success: true, data: list };
   },
 
   async create(banner: Partial<Banner>): Promise<ApiResponse<Banner>> {
-    const newBanner: Banner = {
-      id: banner.id || `banner-${Date.now()}`,
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
+
+    const payload: Record<string, any> = {
       title: banner.title || 'Special Showroom Showcase',
-      subtitle: banner.subtitle || 'Jolva Flagship Showroom',
-      description: banner.description || '',
-      heading: banner.heading,
-      subheading: banner.subheading,
-      buttonText: banner.buttonText,
-      buttonLink: banner.buttonLink,
-      active: banner.active,
-      sortOrder: banner.sortOrder,
-      translations: banner.translations,
-      desktopImageUrl: banner.desktopImageUrl || 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=88',
-      mobileImageUrl: banner.mobileImageUrl,
-      desktopStorageKey: banner.desktopStorageKey,
-      mobileStorageKey: banner.mobileStorageKey,
-      ctaText: banner.ctaText || 'Explore Products',
-      ctaLink: banner.ctaLink || '/products',
-      ctaTargetType: banner.ctaTargetType || 'URL',
-      status: banner.status ?? 'ACTIVE',
-      priority: banner.priority ?? 0,
-      startDate: banner.startDate,
-      endDate: banner.endDate,
-      displayOrder: banner.displayOrder ?? Date.now(),
-      backgroundType: banner.backgroundType ?? 'IMAGE',
-      overlayOpacity: banner.overlayOpacity ?? 0.6,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      subtitle: banner.subheading ?? banner.subtitle ?? '',
+      description: banner.description || banner.subheading || '',
+      heading: banner.heading ?? banner.title,
+      subheading: banner.subheading ?? banner.subtitle ?? '',
+      button_text: banner.ctaText ?? banner.buttonText ?? 'Explore',
+      button_link: banner.ctaLink ?? banner.buttonLink ?? '/categories',
+      active: banner.active ?? true,
+      sort_order: banner.sortOrder ?? banner.displayOrder ?? 1,
+      desktop_image_url: banner.desktopImageUrl || '',
+      mobile_image_url: banner.mobileImageUrl || null,
+      cta_text: banner.ctaText ?? banner.buttonText ?? 'Explore',
+      cta_link: banner.ctaLink ?? banner.buttonLink ?? '/categories',
+      status: banner.status ?? (banner.active === false ? 'PAUSED' : 'ACTIVE'),
+      display_order: banner.displayOrder ?? banner.sortOrder ?? 1,
+      overlay_opacity: banner.overlayOpacity ?? 0.5,
+      ...(banner.startDate ? { start_date: banner.startDate } : {}),
+      ...(banner.endDate ? { end_date: banner.endDate } : {}),
+      ...(banner.translations ? { translations: banner.translations } : {}),
     };
 
-    const current = getStoredBanners();
-    current.push(newBanner);
-    saveStoredBanners(current);
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('banners').insert({
-          title: newBanner.title,
-          subtitle: newBanner.subtitle,
-          description: newBanner.description,
-          heading: newBanner.heading,
-          subheading: newBanner.subheading,
-          button_text: newBanner.buttonText,
-          button_link: newBanner.buttonLink,
-          active: newBanner.active,
-          sort_order: newBanner.sortOrder,
-          translations: newBanner.translations,
-          desktop_image_url: newBanner.desktopImageUrl,
-          mobile_image_url: newBanner.mobileImageUrl,
-          cta_text: newBanner.ctaText,
-          cta_link: newBanner.ctaLink,
-          status: newBanner.status,
-          display_order: newBanner.displayOrder,
-          overlay_opacity: newBanner.overlayOpacity,
-        });
-      } catch {}
+    try {
+      const { data, error } = await supabase.from('banners').insert(payload).select().single();
+      if (error) return { success: false, error: error.message };
+      return { success: true, data };
+    } catch (err: any) {
+      return { success: false, error: err.message };
     }
-
-    return { success: true, data: newBanner };
   },
 
   async update(id: string, banner: Partial<Banner>): Promise<ApiResponse<Banner>> {
-    const current = getStoredBanners();
-    const idx = current.findIndex(b => b.id === id);
-    if (idx !== -1) {
-      current[idx] = { ...current[idx], ...banner, updatedAt: new Date().toISOString() };
-      saveStoredBanners(current);
-    }
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
 
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase
-          .from('banners')
-          .update({
-            title: banner.title,
-            subtitle: banner.subtitle,
-            description: banner.description,
-            heading: banner.heading,
-            subheading: banner.subheading,
-            button_text: banner.buttonText,
-            button_link: banner.buttonLink,
-            active: banner.active,
-            sort_order: banner.sortOrder,
-            translations: banner.translations,
-            desktop_image_url: banner.desktopImageUrl,
-            mobile_image_url: banner.mobileImageUrl,
-            cta_text: banner.ctaText,
-            cta_link: banner.ctaLink,
-            status: banner.status,
-            display_order: banner.displayOrder,
-            overlay_opacity: banner.overlayOpacity,
-          })
-          .eq('id', id);
-      } catch {}
+    const payload: Record<string, any> = {};
+    if (banner.title !== undefined) payload.title = banner.title;
+    if (banner.subtitle !== undefined || banner.subheading !== undefined) payload.subtitle = banner.subheading ?? banner.subtitle;
+    if (banner.description !== undefined) payload.description = banner.description;
+    if (banner.heading !== undefined) payload.heading = banner.heading;
+    if (banner.subheading !== undefined) payload.subheading = banner.subheading;
+    if (banner.ctaText !== undefined || banner.buttonText !== undefined) {
+      payload.cta_text = banner.ctaText ?? banner.buttonText;
+      payload.button_text = banner.ctaText ?? banner.buttonText;
     }
+    if (banner.ctaLink !== undefined || banner.buttonLink !== undefined) {
+      payload.cta_link = banner.ctaLink ?? banner.buttonLink;
+      payload.button_link = banner.ctaLink ?? banner.buttonLink;
+    }
+    if (banner.active !== undefined) payload.active = banner.active;
+    if (banner.sortOrder !== undefined || banner.displayOrder !== undefined) {
+      payload.sort_order = banner.sortOrder ?? banner.displayOrder;
+      payload.display_order = banner.displayOrder ?? banner.sortOrder;
+    }
+    if (banner.desktopImageUrl !== undefined) payload.desktop_image_url = banner.desktopImageUrl;
+    if (banner.mobileImageUrl !== undefined) payload.mobile_image_url = banner.mobileImageUrl;
+    if (banner.status !== undefined) payload.status = banner.status;
+    if (banner.startDate !== undefined) payload.start_date = banner.startDate || null;
+    if (banner.endDate !== undefined) payload.end_date = banner.endDate || null;
+    if (banner.translations !== undefined) payload.translations = banner.translations;
 
-    return { success: true, data: (idx !== -1 ? current[idx] : banner) as Banner };
+    try {
+      const { data, error } = await supabase.from('banners').update(payload).eq('id', id).select().single();
+      if (error) return { success: false, error: error.message };
+      return { success: true, data };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
   },
 
   async delete(id: string): Promise<ApiResponse<void>> {
-    const current = getStoredBanners().filter(b => b.id !== id);
-    saveStoredBanners(current);
-
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.from('banners').delete().eq('id', id);
-      } catch {}
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
+    try {
+      const { error } = await supabase.from('banners').delete().eq('id', id);
+      if (error) return { success: false, error: error.message };
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message };
     }
-    return { success: true };
-  },
-
-  async resetToDefaults(): Promise<ApiResponse<Banner[]>> {
-    saveStoredBanners(DEFAULT_SHOWROOM_BANNERS);
-    return { success: true, data: DEFAULT_SHOWROOM_BANNERS };
   },
 };
 
@@ -1182,10 +1042,11 @@ export const dashboardApi = {
     }
     
     try {
-      const [productsRes, categoriesRes, brandsRes, bannersRes, enquiriesRes] = await Promise.all([
+      const [productsRes, categoriesRes, brandsRes, offersRes, bannersRes, enquiriesRes] = await Promise.all([
         supabase.from('products').select('id, status, featured', { count: 'exact', head: false }),
         supabase.from('categories').select('id', { count: 'exact', head: false }),
         supabase.from('brands').select('id', { count: 'exact', head: false }),
+        supabase.from('offers').select('id', { count: 'exact', head: false }).eq('status', 'ACTIVE'),
         supabase.from('banners').select('id', { count: 'exact', head: false }).eq('status', 'ACTIVE'),
         supabase.from('enquiries').select('id, status, created_at', { count: 'exact', head: false }),
       ]);
@@ -1200,7 +1061,7 @@ export const dashboardApi = {
         activeProducts: (productsRes.data || []).filter((p: any) => p.status === 'ACTIVE').length,
         totalCategories: categoriesRes.count || 0,
         totalBrands: brandsRes.count || 0,
-        activeOffers: 0, // TODO: Implement offers
+        activeOffers: offersRes.count || 0,
         activeBanners: bannersRes.count || 0,
         newEnquiries: (enquiriesRes.data || []).filter((e: any) => e.status === 'NEW').length,
         pendingEnquiries: (enquiriesRes.data || []).filter((e: any) => 

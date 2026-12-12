@@ -73,7 +73,7 @@ export default function ProductsManager() {
   const load = async () => {
     setLoading(true);
     const [pRes, bRes, cRes] = await Promise.all([
-      productsApi.getAll(),
+      productsApi.getAll({ includeDrafts: true }),
       brandsApi.getAll(),
       categoriesApi.getAll(),
     ]);

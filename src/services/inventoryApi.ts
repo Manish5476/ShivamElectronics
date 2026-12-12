@@ -14,49 +14,53 @@ const STORAGE_KEY_MOVEMENTS = 'shivam_inventory_movements_v1';
 export const inventoryApi = {
   // ─── Locations ─────────────────────────────────────────────────────────────
   async getLocations(): Promise<ApiResponse<InventoryLocation[]>> {
-    let list = [...DEFAULT_LOCATIONS];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_LOCATIONS);
-      if (cached) list = JSON.parse(cached);
-    } catch (e) {
-      // ignore
-    }
-
-    if (!isSupabaseConfigured()) return { success: true, data: list };
-
-    try {
-      const { data, error } = await supabase.from('inventory_locations').select('*').eq('status', 'ACTIVE');
-      if (!error && data && data.length > 0) {
-        const mapped = data.map((d: any) => ({
-          id: d.id,
-          name: d.name,
-          code: d.code,
-          address: d.address,
-          locationType: d.location_type || 'SHOWROOM',
-          status: d.status || 'ACTIVE',
-          createdAt: d.created_at || new Date().toISOString(),
-        }));
-        localStorage.setItem(STORAGE_KEY_LOCATIONS, JSON.stringify(mapped));
-        return { success: true, data: mapped };
+    if (!isSupabaseConfigured()) {
+      let list = [...DEFAULT_LOCATIONS];
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_LOCATIONS);
+        if (cached) list = JSON.parse(cached);
+      } catch {
+        // ignore
       }
-    } catch (e) {
-      // ignore
+      return { success: true, data: list };
     }
 
-    return { success: true, data: list };
+    try {
+      const { data, error } = await supabase
+        .from('inventory_locations')
+        .select('*')
+        .eq('status', 'ACTIVE')
+        .order('name', { ascending: true });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      const mapped = (data || []).map((d: any) => ({
+        id: d.id,
+        name: d.name,
+        code: d.code,
+        address: d.address,
+        locationType: d.location_type || 'SHOWROOM',
+        status: d.status || 'ACTIVE',
+        createdAt: d.created_at || new Date().toISOString(),
+      }));
+      return { success: true, data: mapped };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to load inventory locations' };
+    }
   },
 
   // ─── Stock Inventory Levels ────────────────────────────────────────────────
   async getInventory(productId?: string): Promise<ApiResponse<InventoryItem[]>> {
-    let items: InventoryItem[] = [];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_ITEMS);
-      if (cached) items = JSON.parse(cached);
-    } catch (e) {
-      // ignore
-    }
-
     if (!isSupabaseConfigured()) {
+      let items: InventoryItem[] = [];
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_ITEMS);
+        if (cached) items = JSON.parse(cached);
+      } catch {
+        // ignore
+      }
       const filtered = productId ? items.filter(i => i.productId === productId) : items;
       return { success: true, data: filtered };
     }
@@ -66,30 +70,28 @@ export const inventoryApi = {
       if (productId) query = query.eq('product_id', productId);
 
       const { data, error } = await query;
-      if (!error && data) {
-        const mapped: InventoryItem[] = data.map((d: any) => ({
-          id: d.id,
-          productId: d.product_id,
-          locationId: d.location_id,
-          productName: d.products?.name,
-          productSku: d.products?.sku,
-          locationName: d.inventory_locations?.name,
-          quantityOnHand: d.quantity_on_hand || 0,
-          quantityReserved: d.quantity_reserved || 0,
-          quantityAvailable: Math.max(0, (d.quantity_on_hand || 0) - (d.quantity_reserved || 0)),
-          lowStockThreshold: d.low_stock_threshold || 3,
-          reorderLevel: d.reorder_level || 5,
-          updatedAt: d.updated_at || new Date().toISOString(),
-        }));
-        if (!productId) localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(mapped));
-        return { success: true, data: mapped };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (e) {
-      // fallback
-    }
 
-    const filtered = productId ? items.filter(i => i.productId === productId) : items;
-    return { success: true, data: filtered };
+      const mapped: InventoryItem[] = (data || []).map((d: any) => ({
+        id: d.id,
+        productId: d.product_id,
+        locationId: d.location_id,
+        productName: d.products?.name,
+        productSku: d.products?.sku,
+        locationName: d.inventory_locations?.name,
+        quantityOnHand: d.quantity_on_hand || 0,
+        quantityReserved: d.quantity_reserved || 0,
+        quantityAvailable: Math.max(0, (d.quantity_on_hand || 0) - (d.quantity_reserved || 0)),
+        lowStockThreshold: d.low_stock_threshold || 3,
+        reorderLevel: d.reorder_level || 5,
+        updatedAt: d.updated_at || new Date().toISOString(),
+      }));
+      return { success: true, data: mapped };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to fetch inventory from Supabase' };
+    }
   },
 
   // ─── Record Stock Movement & Adjust Balance ────────────────────────────────
@@ -103,8 +105,7 @@ export const inventoryApi = {
     performedBy?: string;
   }): Promise<ApiResponse<{ movement: StockMovement; newQuantity: number }>> {
     const { productId, productName, locationId, movementType, quantity, reason, performedBy } = params;
-    
-    // Calculate quantity delta
+
     let delta = quantity;
     if (['STOCK_OUT', 'SALE', 'DAMAGE', 'RESERVATION'].includes(movementType)) {
       delta = -Math.abs(quantity);
@@ -112,121 +113,220 @@ export const inventoryApi = {
       delta = Math.abs(quantity);
     }
 
-    const movement: StockMovement = {
-      id: `mov-${Date.now()}`,
-      productId,
-      productName,
-      locationId,
-      movementType,
-      quantity,
-      reason: reason || `Manual adjustment (${movementType})`,
-      performedBy: performedBy || 'Admin Staff',
-      createdAt: new Date().toISOString(),
-    };
-
-    // Update local cache
-    let currentItems: InventoryItem[] = [];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_ITEMS);
-      if (cached) currentItems = JSON.parse(cached);
-    } catch (e) {}
-
-    let item = currentItems.find(i => i.productId === productId && i.locationId === locationId);
-    let newQty = 0;
-    if (item) {
-      item.quantityOnHand = Math.max(0, item.quantityOnHand + delta);
-      item.quantityAvailable = Math.max(0, item.quantityOnHand - item.quantityReserved);
-      item.updatedAt = new Date().toISOString();
-      newQty = item.quantityOnHand;
-    } else {
-      newQty = Math.max(0, delta);
-      item = {
-        id: `inv-${Date.now()}`,
+    if (!isSupabaseConfigured()) {
+      const movement: StockMovement = {
+        id: `mov-${Date.now()}`,
         productId,
         productName,
         locationId,
-        quantityOnHand: newQty,
-        quantityReserved: 0,
-        quantityAvailable: newQty,
-        lowStockThreshold: 3,
-        reorderLevel: 5,
-        updatedAt: new Date().toISOString(),
+        movementType,
+        quantity,
+        reason: reason || `Manual adjustment (${movementType})`,
+        performedBy: performedBy || 'Admin Staff',
+        createdAt: new Date().toISOString(),
       };
-      currentItems.push(item);
-    }
-    localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(currentItems));
 
-    // Save movement to history
-    let movements: StockMovement[] = [];
-    try {
-      const cachedMov = localStorage.getItem(STORAGE_KEY_MOVEMENTS);
-      if (cachedMov) movements = JSON.parse(cachedMov);
-    } catch (e) {}
-    movements.unshift(movement);
-    localStorage.setItem(STORAGE_KEY_MOVEMENTS, JSON.stringify(movements.slice(0, 100)));
-
-    // Sync to Supabase if available
-    if (isSupabaseConfigured()) {
+      let currentItems: InventoryItem[] = [];
       try {
-        await supabase.from('stock_movements').insert({
+        const cached = localStorage.getItem(STORAGE_KEY_ITEMS);
+        if (cached) currentItems = JSON.parse(cached);
+      } catch {
+        // ignore
+      }
+
+      let item = currentItems.find(i => i.productId === productId && i.locationId === locationId);
+      let newQty = 0;
+      if (item) {
+        item.quantityOnHand = Math.max(0, item.quantityOnHand + delta);
+        item.quantityAvailable = Math.max(0, item.quantityOnHand - item.quantityReserved);
+        item.updatedAt = new Date().toISOString();
+        newQty = item.quantityOnHand;
+      } else {
+        newQty = Math.max(0, delta);
+        item = {
+          id: `inv-${Date.now()}`,
+          productId,
+          productName,
+          locationId,
+          quantityOnHand: newQty,
+          quantityReserved: 0,
+          quantityAvailable: newQty,
+          lowStockThreshold: 3,
+          reorderLevel: 5,
+          updatedAt: new Date().toISOString(),
+        };
+        currentItems.push(item);
+      }
+      localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(currentItems));
+
+      let movements: StockMovement[] = [];
+      try {
+        const cachedMov = localStorage.getItem(STORAGE_KEY_MOVEMENTS);
+        if (cachedMov) movements = JSON.parse(cachedMov);
+      } catch {
+        // ignore
+      }
+      movements.unshift(movement);
+      localStorage.setItem(STORAGE_KEY_MOVEMENTS, JSON.stringify(movements.slice(0, 100)));
+
+      return { success: true, data: { movement, newQuantity: newQty } };
+    }
+
+    try {
+      const { data: existingItem, error: fetchErr } = await supabase
+        .from('inventory_items')
+        .select('*')
+        .eq('product_id', productId)
+        .eq('location_id', locationId)
+        .maybeSingle();
+
+      if (fetchErr) {
+        return { success: false, error: fetchErr.message };
+      }
+
+      let baselineQty = existingItem?.quantity_on_hand;
+      if (baselineQty === undefined || baselineQty === null) {
+        const { data: productRow } = await supabase
+          .from('products')
+          .select('stock_quantity')
+          .eq('id', productId)
+          .maybeSingle();
+        baselineQty = productRow?.stock_quantity ?? 0;
+      }
+
+      const newQty = Math.max(0, Number(baselineQty) + delta);
+      const nowIso = new Date().toISOString();
+
+      if (existingItem?.id) {
+        const { error: updateInvErr } = await supabase
+          .from('inventory_items')
+          .update({
+            quantity_on_hand: newQty,
+            updated_at: nowIso,
+          })
+          .eq('id', existingItem.id);
+        if (updateInvErr) {
+          return { success: false, error: updateInvErr.message };
+        }
+      } else {
+        const { error: insertInvErr } = await supabase
+          .from('inventory_items')
+          .insert({
+            product_id: productId,
+            location_id: locationId,
+            quantity_on_hand: newQty,
+            quantity_reserved: 0,
+            low_stock_threshold: 3,
+            reorder_level: 5,
+            updated_at: nowIso,
+          });
+        if (insertInvErr) {
+          return { success: false, error: insertInvErr.message };
+        }
+      }
+
+      const { data: movData, error: movErr } = await supabase
+        .from('stock_movements')
+        .insert({
           product_id: productId,
           location_id: locationId,
           movement_type: movementType,
           quantity,
-          reason,
-          performed_by: performedBy,
-        });
+          reason: reason || `Manual adjustment (${movementType})`,
+          performed_by: performedBy || 'Admin Staff',
+        })
+        .select('*, products(name)')
+        .single();
 
-        // Also update products.stock_quantity for compatibility
-        await supabase
-          .from('products')
-          .update({ stock_quantity: newQty, updated_at: new Date().toISOString() })
-          .eq('id', productId);
-      } catch (e) {
-        // ignore
+      if (movErr) {
+        return { success: false, error: movErr.message };
       }
-    }
 
-    return { success: true, data: { movement, newQuantity: newQty } };
+      const { data: allLocRows } = await supabase
+        .from('inventory_items')
+        .select('quantity_on_hand')
+        .eq('product_id', productId);
+
+      const totalStockAcrossLocations = (allLocRows || []).reduce(
+        (sum: number, row: any) => sum + Number(row.quantity_on_hand || 0),
+        0
+      );
+
+      const { error: prodErr } = await supabase
+        .from('products')
+        .update({
+          stock_quantity: totalStockAcrossLocations || newQty,
+          updated_at: nowIso,
+        })
+        .eq('id', productId);
+
+      if (prodErr) {
+        return { success: false, error: prodErr.message };
+      }
+
+      const movement: StockMovement = {
+        id: movData.id,
+        productId: movData.product_id,
+        productName: movData.products?.name || productName,
+        locationId: movData.location_id,
+        movementType: movData.movement_type,
+        quantity: movData.quantity,
+        referenceType: movData.reference_type,
+        referenceId: movData.reference_id,
+        reason: movData.reason,
+        performedBy: movData.performed_by,
+        createdAt: movData.created_at || nowIso,
+      };
+
+      return { success: true, data: { movement, newQuantity: newQty } };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to record stock movement in Supabase' };
+    }
   },
 
   // ─── Stock Movement History ────────────────────────────────────────────────
   async getMovements(productId?: string): Promise<ApiResponse<StockMovement[]>> {
-    let list: StockMovement[] = [];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_MOVEMENTS);
-      if (cached) list = JSON.parse(cached);
-    } catch (e) {}
-
     if (!isSupabaseConfigured()) {
+      let list: StockMovement[] = [];
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_MOVEMENTS);
+        if (cached) list = JSON.parse(cached);
+      } catch {
+        // ignore
+      }
       const filtered = productId ? list.filter(m => m.productId === productId) : list;
       return { success: true, data: filtered };
     }
 
     try {
-      let query = supabase.from('stock_movements').select('*, products(name)').order('created_at', { ascending: false }).limit(50);
+      let query = supabase
+        .from('stock_movements')
+        .select('*, products(name)')
+        .order('created_at', { ascending: false })
+        .limit(50);
       if (productId) query = query.eq('product_id', productId);
 
       const { data, error } = await query;
-      if (!error && data) {
-        const mapped: StockMovement[] = data.map((d: any) => ({
-          id: d.id,
-          productId: d.product_id,
-          productName: d.products?.name,
-          locationId: d.location_id,
-          movementType: d.movement_type,
-          quantity: d.quantity,
-          referenceType: d.reference_type,
-          referenceId: d.reference_id,
-          reason: d.reason,
-          performedBy: d.performed_by,
-          createdAt: d.created_at,
-        }));
-        return { success: true, data: mapped };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (e) {}
 
-    const filtered = productId ? list.filter(m => m.productId === productId) : list;
-    return { success: true, data: filtered };
+      const mapped: StockMovement[] = (data || []).map((d: any) => ({
+        id: d.id,
+        productId: d.product_id,
+        productName: d.products?.name,
+        locationId: d.location_id,
+        movementType: d.movement_type,
+        quantity: d.quantity,
+        referenceType: d.reference_type,
+        referenceId: d.reference_id,
+        reason: d.reason,
+        performedBy: d.performed_by,
+        createdAt: d.created_at,
+      }));
+      return { success: true, data: mapped };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to fetch stock movements from Supabase' };
+    }
   },
 };

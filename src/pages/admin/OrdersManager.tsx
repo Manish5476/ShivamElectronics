@@ -36,9 +36,9 @@ export default function OrdersManager() {
     loadTokens();
   }, []);
 
-  const loadTokens = () => {
+  const loadTokens = async () => {
     setLoading(true);
-    const list = purchaseTokenService.getAllTokens();
+    const list = await purchaseTokenService.getAllTokens();
     setTokens(list);
     setLoading(false);
   };
@@ -55,14 +55,16 @@ export default function OrdersManager() {
     showToast('success', `Copied token ${code} to clipboard`);
   };
 
-  const handleStatusChange = (idOrCode: string, newStatus: 'ACTIVE' | 'REDEEMED' | 'EXPIRED') => {
-    const updated = purchaseTokenService.updateTokenStatus(idOrCode, newStatus);
+  const handleStatusChange = async (idOrCode: string, newStatus: 'ACTIVE' | 'REDEEMED' | 'EXPIRED') => {
+    const updated = await purchaseTokenService.updateTokenStatus(idOrCode, newStatus);
     if (updated) {
-      loadTokens();
+      await loadTokens();
       if (selectedToken && selectedToken.id === updated.id) {
         setSelectedToken(updated);
       }
       showToast('success', `Token ${updated.tokenCode} marked as ${newStatus}`);
+    } else {
+      showToast('error', 'Failed to update token status in Supabase');
     }
   };
 

@@ -37,39 +37,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const loadTheme = async () => {
-      // Try loading from localStorage first
+      // Optional fast paint from cache (never skip Supabase sync)
       const saved = localStorage.getItem('shivam_theme_v2');
       if (saved) {
         try {
-          const parsed = JSON.parse(saved);
-          setThemeState({ ...defaultTheme, ...parsed });
-          setLoading(false);
-          return;
-        } catch (e) {
+          setThemeState({ ...defaultTheme, ...JSON.parse(saved) });
+        } catch {
           // Ignore
         }
       }
 
-      // Load from Supabase site_settings
+      // Always fetch live theme settings from Supabase
       try {
         const res = await siteSettingsApi.getAll();
         if (res.success && res.data) {
           const preset = res.data.theme_preset;
           const font = res.data.font_family;
-          if (preset && preset !== 'pearl-commerce' && preset !== 'arctic-silver') {
+          if (preset && preset !== 'pearl-commerce' && preset !== 'arctic-silver' && preset !== 'champagne-editorial') {
             const newTheme = {
               theme_preset: preset,
               font_family: font || defaultTheme.font_family,
             };
             setThemeState(newTheme);
             localStorage.setItem('shivam_theme_v2', JSON.stringify(newTheme));
-          } else {
-            setThemeState(defaultTheme);
-            localStorage.setItem('shivam_theme_v2', JSON.stringify(defaultTheme));
           }
         }
-      } catch (e) {
-        // Fallback to default
+      } catch {
+        // Keep current theme
       }
       setLoading(false);
     };

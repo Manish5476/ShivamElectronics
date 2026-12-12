@@ -166,18 +166,7 @@ export default function HomepageBuilder() {
   useEffect(() => { loadSections(); }, []);
 
   const loadSections = async () => {
-    const saved = localStorage.getItem('shivam_homepage_sections');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setSections(parsed);
-        setLoading(false);
-        return;
-      } catch (e) {
-        // Invalid JSON, continue to Supabase
-      }
-    }
-
+    setLoading(true);
     const res = await homepageApi.getAllSections();
     if (res.success && res.data) {
       setSections(res.data);

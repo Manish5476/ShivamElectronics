@@ -338,6 +338,7 @@ export default function SetupGuide() {
     storageBucket: false,
     adminUser: false,
   });
+  const [missingDynamicTables, setMissingDynamicTables] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [showSql, setShowSql] = useState(false);
@@ -357,10 +358,34 @@ export default function SetupGuide() {
     let userOk = false;
 
     if (envOk) {
-      try {
-        const { error } = await supabase.from('products').select('id').limit(1);
-        tablesOk = !error;
-      } catch { tablesOk = false; }
+      const requiredTables = [
+        'products',
+        'categories',
+        'brands',
+        'banners',
+        'offers',
+        'enquiries',
+        'site_settings',
+        'company_profile',
+        'media_assets',
+        'homepages',
+        'homepage_sections',
+        'gallery_items',
+        'purchase_tokens',
+        'newsletter_subscribers',
+        'user_carts',
+      ];
+      const missing: string[] = [];
+      for (const tbl of requiredTables) {
+        try {
+          const { error } = await supabase.from(tbl).select('id').limit(1);
+          if (error) missing.push(tbl);
+        } catch {
+          missing.push(tbl);
+        }
+      }
+      setMissingDynamicTables(missing);
+      tablesOk = missing.length === 0;
 
       try {
         const { data, error } = await supabase.storage.getBucket('products');
@@ -502,13 +527,20 @@ export default function SetupGuide() {
 
           {checks.tablesExist ? (
             <p className="text-sm text-green-700 bg-green-50 border border-green-200 px-3 py-2 rounded">
-              ✅ All tables exist: products, categories, brands, banners, enquiries, offers…
+              ✅ All dynamic tables exist (catalog, banners, offers, gallery, homepage builder, purchase tokens, newsletter, media library, carts).
             </p>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded">
-                ❌ Tables not found — run the SQL setup below
-              </p>
+              <div className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded space-y-1">
+                <p className="font-semibold">
+                  ❌ Missing dynamic Supabase tables ({missingDynamicTables.length}): run <code className="font-mono text-xs bg-red-100 px-1.5 py-0.5 rounded">supabase/FULL_DYNAMIC_SUPABASE_SETUP.sql</code> in Supabase SQL Editor.
+                </p>
+                {missingDynamicTables.length > 0 && (
+                  <p className="text-xs font-mono text-red-600 break-words">
+                    {missingDynamicTables.join(', ')}
+                  </p>
+                )}
+              </div>
 
               {/* ★ THE MAIN ACTION BUTTON ★ */}
               <div className="bg-espresso rounded-lg p-5 text-center">

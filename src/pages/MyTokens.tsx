@@ -15,6 +15,7 @@ export default function MyTokens() {
   const { customer, isCustomerLoggedIn } = useAuth();
   const { t } = useLanguage();
   const [tokens, setTokens] = useState<PurchaseToken[]>([]);
+  const [guestMatches, setGuestMatches] = useState<PurchaseToken[]>([]);
   const [searchCode, setSearchCode] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedToken, setSelectedToken] = useState<PurchaseToken | null>(null);
@@ -24,9 +25,21 @@ export default function MyTokens() {
     loadTokens();
   }, [customer, isCustomerLoggedIn]);
 
-  const loadTokens = () => {
+  useEffect(() => {
+    if (isCustomerLoggedIn || searchCode.trim().length < 4) {
+      setGuestMatches([]);
+      return;
+    }
+    let active = true;
+    purchaseTokenService.searchByCode(searchCode).then(res => {
+      if (active) setGuestMatches(res);
+    });
+    return () => { active = false; };
+  }, [isCustomerLoggedIn, searchCode]);
+
+  const loadTokens = async () => {
     if (isCustomerLoggedIn && customer?.email) {
-      const userTokens = purchaseTokenService.getUserTokens(customer.email, customer.id);
+      const userTokens = await purchaseTokenService.getUserTokens(customer.email, customer.id);
       setTokens(userTokens);
     } else {
       setTokens([]);
@@ -48,9 +61,7 @@ export default function MyTokens() {
           t.items.some(i => i.name.toLowerCase().includes(q))
         );
       })
-    : searchCode.trim().length >= 4
-    ? purchaseTokenService.getAllTokens().filter(t => t.tokenCode.toLowerCase().includes(searchCode.toLowerCase().trim()))
-    : [];
+    : guestMatches;
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] py-10 sm:py-16 text-slate-900">

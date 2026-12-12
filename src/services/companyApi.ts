@@ -59,22 +59,19 @@ const STORAGE_KEY = 'shivam_company_profile_v1';
 export const companyApi = {
   // ─── Profile Operations ─────────────────────────────────────────
   async getProfile(): Promise<ApiResponse<CompanyProfile>> {
-    // 1. Try local cache first for instant UI paint
-    let currentProfile = { ...DEFAULT_COMPANY_PROFILE };
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) {
-        currentProfile = { ...DEFAULT_COMPANY_PROFILE, ...JSON.parse(cached) };
-      }
-    } catch (e) {
-      // ignore
-    }
-
     if (!isSupabaseConfigured()) {
+      let currentProfile = { ...DEFAULT_COMPANY_PROFILE };
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) {
+          currentProfile = { ...DEFAULT_COMPANY_PROFILE, ...JSON.parse(cached) };
+        }
+      } catch {
+        // ignore
+      }
       return { success: true, data: currentProfile };
     }
 
-    // 2. Try fetching from Supabase
     try {
       const { data, error } = await supabase
         .from('company_profile')
@@ -83,73 +80,75 @@ export const companyApi = {
         .limit(1)
         .maybeSingle();
 
-      if (!error && data) {
-        const mapped: CompanyProfile = {
-          id: data.id,
-          legalName: data.legal_name || currentProfile.legalName,
-          displayName: data.display_name || currentProfile.displayName,
-          shortName: data.short_name || currentProfile.shortName,
-          tagline: data.tagline || currentProfile.tagline,
-          description: data.description || currentProfile.description,
-          translations: data.translations || currentProfile.translations,
-          foundedYear: data.founded_year || currentProfile.foundedYear,
-          logoUrl: data.logo_url || currentProfile.logoUrl,
-          logoLightUrl: data.logo_light_url || currentProfile.logoLightUrl,
-          logoDarkUrl: data.logo_dark_url || currentProfile.logoDarkUrl,
-          faviconUrl: data.favicon_url || currentProfile.faviconUrl,
-          coverImageUrl: data.cover_image_url || currentProfile.coverImageUrl,
-          phone: data.phone || currentProfile.phone,
-          alternatePhone: data.alternate_phone || currentProfile.alternatePhone,
-          whatsapp: data.whatsapp || currentProfile.whatsapp,
-          email: data.email || currentProfile.email,
-          alternateEmail: data.alternate_email || currentProfile.alternateEmail,
-          website: data.website || currentProfile.website,
-          addressLine1: data.address_line_1 || currentProfile.addressLine1,
-          addressLine2: data.address_line_2 || currentProfile.addressLine2,
-          area: data.area || currentProfile.area,
-          city: data.city || currentProfile.city,
-          state: data.state || currentProfile.state,
-          postalCode: data.postal_code || currentProfile.postalCode,
-          country: data.country || currentProfile.country,
-          googleMapsUrl: data.google_maps_url || currentProfile.googleMapsUrl,
-          openingHours: data.opening_hours || currentProfile.openingHours,
-          holidayInfo: data.holiday_info || currentProfile.holidayInfo,
-          gstNumber: data.gst_number || currentProfile.gstNumber,
-          businessRegistrationNumber: data.business_registration_number || currentProfile.businessRegistrationNumber,
-          supportContact: data.support_contact || currentProfile.supportContact,
-          salesContact: data.sales_contact || currentProfile.salesContact,
-          socialLinks: data.social_links || currentProfile.socialLinks,
-          status: data.status || 'ACTIVE',
-          createdAt: data.created_at || currentProfile.createdAt,
-          updatedAt: data.updated_at || currentProfile.updatedAt,
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(mapped));
-        return { success: true, data: mapped };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (err) {
-      // Gracefully fall back to local profile
-    }
 
-    return { success: true, data: currentProfile };
+      if (!data) {
+        return { success: true, data: { ...DEFAULT_COMPANY_PROFILE } };
+      }
+
+      const mapped: CompanyProfile = {
+        id: data.id,
+        legalName: data.legal_name ?? DEFAULT_COMPANY_PROFILE.legalName,
+        displayName: data.display_name ?? DEFAULT_COMPANY_PROFILE.displayName,
+        shortName: data.short_name ?? DEFAULT_COMPANY_PROFILE.shortName,
+        tagline: data.tagline ?? '',
+        description: data.description ?? '',
+        translations: data.translations || undefined,
+        foundedYear: data.founded_year ?? DEFAULT_COMPANY_PROFILE.foundedYear,
+        logoUrl: data.logo_url ?? '',
+        logoLightUrl: data.logo_light_url ?? '',
+        logoDarkUrl: data.logo_dark_url ?? '',
+        faviconUrl: data.favicon_url ?? '',
+        coverImageUrl: data.cover_image_url ?? '',
+        phone: data.phone ?? '',
+        alternatePhone: data.alternate_phone ?? '',
+        whatsapp: data.whatsapp ?? '',
+        email: data.email ?? '',
+        alternateEmail: data.alternate_email ?? '',
+        website: data.website ?? '',
+        addressLine1: data.address_line_1 ?? '',
+        addressLine2: data.address_line_2 ?? '',
+        area: data.area ?? '',
+        city: data.city ?? '',
+        state: data.state ?? '',
+        postalCode: data.postal_code ?? '',
+        country: data.country ?? 'India',
+        latitude: data.latitude != null ? Number(data.latitude) : DEFAULT_COMPANY_PROFILE.latitude,
+        longitude: data.longitude != null ? Number(data.longitude) : DEFAULT_COMPANY_PROFILE.longitude,
+        googleMapsUrl: data.google_maps_url ?? '',
+        openingHours: data.opening_hours ?? '',
+        holidayInfo: data.holiday_info ?? '',
+        gstNumber: data.gst_number ?? '',
+        businessRegistrationNumber: data.business_registration_number ?? '',
+        supportContact: data.support_contact ?? '',
+        salesContact: data.sales_contact ?? '',
+        socialLinks: data.social_links || DEFAULT_COMPANY_PROFILE.socialLinks,
+        status: data.status || 'ACTIVE',
+        createdAt: data.created_at || DEFAULT_COMPANY_PROFILE.createdAt,
+        updatedAt: data.updated_at || DEFAULT_COMPANY_PROFILE.updatedAt,
+      };
+      return { success: true, data: mapped };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to fetch company profile from Supabase' };
+    }
   },
 
   async updateProfile(updates: Partial<CompanyProfile>): Promise<ApiResponse<CompanyProfile>> {
-    // 1. Update in local cache immediately
-    let merged = { ...DEFAULT_COMPANY_PROFILE };
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) merged = { ...DEFAULT_COMPANY_PROFILE, ...JSON.parse(cached) };
-      merged = { ...merged, ...updates, updatedAt: new Date().toISOString() };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-    } catch (e) {
-      // ignore
-    }
-
     if (!isSupabaseConfigured()) {
+      let merged = { ...DEFAULT_COMPANY_PROFILE };
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) merged = { ...DEFAULT_COMPANY_PROFILE, ...JSON.parse(cached) };
+        merged = { ...merged, ...updates, updatedAt: new Date().toISOString() };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
       return { success: true, data: merged };
     }
 
-    // 2. Persist to Supabase if table exists
     try {
       const payload: Record<string, any> = {
         updated_at: new Date().toISOString(),
@@ -160,34 +159,50 @@ export const companyApi = {
       if (updates.tagline !== undefined) payload.tagline = updates.tagline;
       if (updates.description !== undefined) payload.description = updates.description;
       if (updates.translations !== undefined) payload.translations = updates.translations;
+      if (updates.foundedYear !== undefined) payload.founded_year = updates.foundedYear;
       if (updates.phone !== undefined) payload.phone = updates.phone;
+      if (updates.alternatePhone !== undefined) payload.alternate_phone = updates.alternatePhone;
       if (updates.whatsapp !== undefined) payload.whatsapp = updates.whatsapp;
       if (updates.email !== undefined) payload.email = updates.email;
+      if (updates.alternateEmail !== undefined) payload.alternate_email = updates.alternateEmail;
+      if (updates.website !== undefined) payload.website = updates.website;
       if (updates.addressLine1 !== undefined) payload.address_line_1 = updates.addressLine1;
       if (updates.addressLine2 !== undefined) payload.address_line_2 = updates.addressLine2;
       if (updates.area !== undefined) payload.area = updates.area;
       if (updates.city !== undefined) payload.city = updates.city;
       if (updates.state !== undefined) payload.state = updates.state;
       if (updates.postalCode !== undefined) payload.postal_code = updates.postalCode;
+      if (updates.country !== undefined) payload.country = updates.country;
+      if (updates.latitude !== undefined) payload.latitude = updates.latitude;
+      if (updates.longitude !== undefined) payload.longitude = updates.longitude;
       if (updates.openingHours !== undefined) payload.opening_hours = updates.openingHours;
+      if (updates.holidayInfo !== undefined) payload.holiday_info = updates.holidayInfo;
+      if (updates.gstNumber !== undefined) payload.gst_number = updates.gstNumber;
+      if (updates.businessRegistrationNumber !== undefined) payload.business_registration_number = updates.businessRegistrationNumber;
+      if (updates.supportContact !== undefined) payload.support_contact = updates.supportContact;
+      if (updates.salesContact !== undefined) payload.sales_contact = updates.salesContact;
       if (updates.googleMapsUrl !== undefined) payload.google_maps_url = updates.googleMapsUrl;
       if (updates.socialLinks !== undefined) payload.social_links = updates.socialLinks;
       if (updates.logoUrl !== undefined) payload.logo_url = updates.logoUrl;
+      if (updates.logoLightUrl !== undefined) payload.logo_light_url = updates.logoLightUrl;
+      if (updates.logoDarkUrl !== undefined) payload.logo_dark_url = updates.logoDarkUrl;
+      if (updates.faviconUrl !== undefined) payload.favicon_url = updates.faviconUrl;
       if (updates.coverImageUrl !== undefined) payload.cover_image_url = updates.coverImageUrl;
 
-      const { data, error } = await supabase
+      const targetId = updates.id || DEFAULT_COMPANY_PROFILE.id;
+      const { error } = await supabase
         .from('company_profile')
-        .upsert({ id: merged.id, ...payload })
+        .upsert({ id: targetId, ...payload })
         .select()
         .maybeSingle();
 
-      if (!error && data) {
-        return { success: true, data: merged };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (err) {
-      // ignore
-    }
 
-    return { success: true, data: merged, note: 'Profile updated locally' };
+      return this.getProfile();
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to save company profile to Supabase' };
+    }
   },
 };

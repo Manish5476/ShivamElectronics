@@ -4,10 +4,12 @@ import { MapPin, Phone, Mail, Clock, Check, Send, Calendar, Compass, ArrowRight,
 import { enquiriesApi } from '../services/electronicsApi';
 import { bookingsApi } from '../services/bookingsApi';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../services/companyApi';
+import { galleryApi, type GalleryItem } from '../services/galleryApi';
 import type { CompanyProfile, BookingType } from '../types/business';
 import ScrollReveal from '../components/ScrollReveal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function Contact() {
   const { language, t } = useLanguage();
@@ -16,7 +18,9 @@ export default function Contact() {
   const [activeTab, setActiveTab] = useState<'enquiry' | 'booking'>(initialTab);
 
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryItem[]>([]);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Enquiry Form State
@@ -44,6 +48,9 @@ export default function Contact() {
     companyApi.getProfile().then(res => {
       if (res.data) setProfile(res.data);
     });
+    galleryApi.getItems('all').then(res => {
+      if (res.success && res.data) setGalleryPhotos(res.data);
+    });
   }, []);
 
   useEffect(() => {
@@ -55,7 +62,8 @@ export default function Contact() {
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await enquiriesApi.create({
+    setSubmitError('');
+    const res = await enquiriesApi.create({
       customerName: enquiryForm.name,
       customerEmail: enquiryForm.email,
       customerPhone: enquiryForm.phone,
@@ -63,13 +71,18 @@ export default function Contact() {
       message: `${enquiryForm.subject ? `Subject: ${enquiryForm.subject}\n\n` : ''}${enquiryForm.message}`,
     });
     setLoading(false);
+    if (!res.success) {
+      setSubmitError(res.error || 'Could not submit enquiry to Supabase. Please try again.');
+      return;
+    }
     setSubmitted(true);
   };
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await bookingsApi.createBooking({
+    setSubmitError('');
+    const res = await bookingsApi.createBooking({
       customerName: bookingForm.name,
       customerPhone: bookingForm.phone,
       customerEmail: bookingForm.email,
@@ -80,8 +93,20 @@ export default function Contact() {
       message: bookingForm.notes,
     });
     setLoading(false);
+    if (!res.success) {
+      setSubmitError(res.error || 'Could not submit booking to Supabase. Please try again.');
+      return;
+    }
     setSubmitted(true);
   };
+
+  const mapLat = profile.latitude ?? 21.1587948;
+  const mapLng = profile.longitude ?? 72.9991155;
+  const fullShowroomAddress = [profile.addressLine1, profile.addressLine2, profile.city, profile.state, profile.postalCode]
+    .filter(Boolean)
+    .join(', ');
+  const featuredGalleryPhoto = galleryPhotos[0];
+  const thumbnailPhotos = galleryPhotos.slice(1, 4);
 
   return (
     <div className="min-h-screen py-10 md:py-16" style={{ backgroundColor: 'var(--color-bg)' }}>
@@ -117,21 +142,21 @@ export default function Contact() {
                     <Star size={13} className="fill-amber-400 text-amber-400" /> {t('4.9 ★ Google Maps Verified')}
                   </span>
                   <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-indigo-700 bg-indigo-50 border border-indigo-200">
-                    {t('Jolva, Surat District, Gujarat')}
+                    {[profile.city, profile.state].filter(Boolean).join(', ') || 'Jolva, Gujarat'}
                   </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900" style={{ fontFamily: 'var(--font-heading)' }}>
-                  {getLocalizedValue(profile.displayName, profile.translations, 'displayName', language) || 'Shivam Electronics Jolva'}
+                  {getLocalizedValue(profile.displayName, profile.translations, 'displayName', language) || 'Shivam Electronics'}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  {t('Panchratna Complex, Kadodara - Bardoli Road, Jolva, Gujarat 394305 · Open Monday – Sunday (09:30 AM – 09:30 PM)')}
+                  {fullShowroomAddress} · {profile.openingHours || t('Open Monday – Sunday (09:30 AM – 09:30 PM)')}
                 </p>
               </div>
 
               {/* Exact Requested Action Buttons */}
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <a
-                  href="https://www.google.com/maps/place/SHIVAM+ELECTRONICS+JOLVA/@21.1587231,72.9990783,3a,75y,90t/data=!3m8!1e2!3m6!1sCIHM0ogKEICAgIDtp_msbw!2e10!3e12!6shttps:%2F%2Flh3.googleusercontent.com%2Fgps-cs-s%2FANWiy9RMh-IsqZ2nDU6W94_-_QES_yEIZJEsJzRga6Tr2wYM8Z1UfRJJfj0HSYdWp9OQvLlm3iVVJzJ2bQprW4_7wIYt1gX8_fF-p0v0Z0RW_4KUbKVFrlWvCmAAYs8j0tmrlmfP0vaZ"
+                  href={profile.googleMapsUrl || 'https://maps.app.goo.gl/yaPUQR26M6jbg49F9'}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary py-3 px-6 text-xs sm:text-sm font-bold gap-2 shadow-md hover:scale-[1.02] transition-transform"
@@ -140,7 +165,7 @@ export default function Contact() {
                 </a>
 
                 <a
-                  href="https://www.google.com/maps/dir/?api=1&destination=21.1587948,72.9991155"
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${mapLat},${mapLng}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-outline py-3 px-6 text-xs sm:text-sm font-bold gap-2 hover:bg-[var(--color-surface-soft)] transition-colors"
@@ -157,8 +182,8 @@ export default function Contact() {
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="rounded-[2rem] overflow-hidden border border-slate-200 h-[380px] sm:h-[440px] shadow-sm relative bg-slate-100 w-full">
                   <iframe
-                    title="Shivam Electronics Jolva Google Maps Embed"
-                    src="https://maps.google.com/maps?q=21.1587948,72.9991155&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                    title={`${profile.displayName} Google Maps Embed`}
+                    src={`https://maps.google.com/maps?q=${mapLat},${mapLng}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
                     width="100%"
                     height="100%"
                     style={{ border: 0 }}
@@ -169,16 +194,16 @@ export default function Contact() {
                   />
                   <div className="absolute bottom-4 left-4 glass-panel px-4 py-2 rounded-full text-xs font-bold text-slate-900 flex items-center gap-2 shadow-md">
                     <MapPin size={13} className="text-indigo-600" />
-                    <span>{t('Panchratna Complex, Kadodara-Bardoli Rd, Jolva')}</span>
+                    <span>{[profile.addressLine1, profile.area || profile.city].filter(Boolean).join(', ')}</span>
                   </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 px-2">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Clock size={13} className="text-slate-500" /> {t('Open 7 days a week: 09:30 AM – 09:30 PM')}
+                    <Clock size={13} className="text-slate-500" /> {profile.openingHours || t('Open 7 days a week: 09:30 AM – 09:30 PM')}
                   </span>
                   <a
-                    href="https://maps.app.goo.gl/yaPUQR26M6jbg49F9"
+                    href={profile.googleMapsUrl || 'https://maps.app.goo.gl/yaPUQR26M6jbg49F9'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-bold text-indigo-600 hover:underline flex items-center gap-1"
@@ -188,7 +213,7 @@ export default function Contact() {
                 </div>
               </div>
 
-              {/* Right (5 Cols): Real Showroom Photographs from Google Maps & Store */}
+              {/* Right (5 Cols): Real Showroom Photographs from Supabase gallery_items */}
               <div className="lg:col-span-5 flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -198,72 +223,60 @@ export default function Contact() {
                     to="/gallery"
                     className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
                   >
-                    {t('Full Gallery (12+ photos)')} →
+                    {galleryPhotos.length > 0 ? `${t('Full Gallery')} (${galleryPhotos.length})` : t('Full Gallery')} →
                   </Link>
                 </div>
 
-                {/* Featured Big Google Maps Photo */}
-                <a
-                  href="https://www.google.com/maps/place/SHIVAM+ELECTRONICS+JOLVA/@21.1587231,72.9990783,3a,75y,90t/data=!3m8!1e2!3m6!1sCIHM0ogKEICAgIDtp_msbw!2e10!3e12!6shttps:%2F%2Flh3.googleusercontent.com%2Fgps-cs-s%2FANWiy9RMh-IsqZ2nDU6W94_-_QES_yEIZJEsJzRga6Tr2wYM8Z1UfRJJfj0HSYdWp9OQvLlm3iVVJzJ2bQprW4_7wIYt1gX8_fF-p0v0Z0RW_4KUbKVFrlWvCmAAYs8j0tmrlmfP0vaZ"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                {/* Featured Showroom Photo */}
+                <Link
+                  to="/gallery"
                   className="group relative rounded-[2rem] overflow-hidden aspect-[16/10] shadow-soft border border-slate-200 block bg-slate-100"
                 >
                   <img
-                    src="https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RMh-IsqZ2nDU6W94_-_QES_yEIZJEsJzRga6Tr2wYM8Z1UfRJJfj0HSYdWp9OQvLlm3iVVJzJ2bQprW4_7wIYt1gX8_fF-p0v0Z0RW_4KUbKVFrlWvCmAAYs8j0tmrlmfP0vaZ=w1200"
-                    alt="Shivam Electronics Jolva Storefront from Google Maps"
+                    src={resolvePublicImageUrl(featuredGalleryPhoto?.imageUrl || profile.coverImageUrl || 'Images/image copy 59.png')}
+                    alt={featuredGalleryPhoto?.title || `${profile.displayName} Showroom`}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={(e) => {
-                      e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85';
-                    }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end justify-between p-4 text-white">
                     <div>
                       <span className="glass-pill text-[10px] font-extrabold uppercase tracking-wider text-slate-900 bg-white/95 block mb-1">
-                        ✦ Direct Google Maps Photo
+                        ✦ {featuredGalleryPhoto?.source === 'GOOGLE_MAPS' ? 'Direct Google Maps Photo' : 'Showroom Gallery'}
                       </span>
-                      <p className="text-xs font-bold">Main Entrance &amp; Appliance Aisles</p>
+                      <p className="text-xs font-bold">{featuredGalleryPhoto?.title || 'Main Entrance & Appliance Aisles'}</p>
                     </div>
                     <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
                       <Star size={12} className="fill-amber-400" /> 4.9 ★
                     </span>
                   </div>
-                </a>
+                </Link>
 
                 {/* 3-Thumbnail Row */}
                 <div className="grid grid-cols-3 gap-3">
-                  {[
-                    {
-                      name: '4K TV Wall',
-                      img: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=500&q=80',
-                    },
-                    {
-                      name: 'Refrigerators',
-                      img: 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=500&q=80',
-                    },
-                    {
-                      name: 'Teak Beds',
-                      img: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=500&q=80',
-                    },
-                  ].map((thumb, idx) => (
+                  {thumbnailPhotos.length > 0 ? (
+                    thumbnailPhotos.map((thumb) => (
+                      <Link
+                        key={thumb.id}
+                        to="/gallery"
+                        className="group relative rounded-2xl overflow-hidden aspect-square border border-slate-200 shadow-xs block bg-slate-100"
+                      >
+                        <img
+                          src={resolvePublicImageUrl(thumb.imageUrl)}
+                          alt={thumb.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 to-transparent flex items-end p-2 text-white">
+                          <span className="text-[10px] font-bold leading-tight line-clamp-1">{thumb.title}</span>
+                        </div>
+                      </Link>
+                    ))
+                  ) : (
                     <Link
-                      key={idx}
                       to="/gallery"
-                      className="group relative rounded-2xl overflow-hidden aspect-square border border-slate-200 shadow-xs block bg-slate-100"
+                      className="col-span-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors"
                     >
-                      <img
-                        src={thumb.img}
-                        alt={thumb.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=500&q=80';
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 to-transparent flex items-end p-2 text-white">
-                        <span className="text-[10px] font-bold leading-tight line-clamp-1">{thumb.name}</span>
-                      </div>
+                      {t('Run Supabase migration to load showroom gallery thumbnails →')}
                     </Link>
-                  ))}
+                  )}
                 </div>
 
                 <div className="pt-1 flex items-center justify-between text-xs font-semibold text-slate-500">
@@ -417,7 +430,7 @@ export default function Contact() {
               <div className="flex items-center gap-2 p-1.5 rounded-full mb-8 border max-w-md" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-soft)' }}>
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('enquiry'); setSubmitted(false); }}
+                  onClick={() => { setActiveTab('enquiry'); setSubmitted(false); setSubmitError(''); }}
                   className={`flex-1 py-2.5 text-xs font-extrabold rounded-full transition-all ${
                     activeTab === 'enquiry'
                       ? 'bg-[var(--color-primary)] text-[var(--color-surface)] shadow-sm'
@@ -428,7 +441,7 @@ export default function Contact() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setActiveTab('booking'); setSubmitted(false); }}
+                  onClick={() => { setActiveTab('booking'); setSubmitted(false); setSubmitError(''); }}
                   className={`flex-1 py-2.5 text-xs font-extrabold rounded-full transition-all ${
                     activeTab === 'booking'
                       ? 'bg-[var(--color-primary)] text-[var(--color-surface)] shadow-sm'
@@ -438,6 +451,12 @@ export default function Contact() {
                   Book Showroom Visit
                 </button>
               </div>
+
+              {submitError && (
+                <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700" role="alert">
+                  {submitError}
+                </div>
+              )}
 
               {submitted ? (
                 <div className="text-center py-12 px-6 space-y-4">

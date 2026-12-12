@@ -1,4 +1,6 @@
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import type { ApiResponse } from '../types/electronics';
+import type { CompanyProfile } from '../types/business';
 
 export interface GalleryItem {
   id: string;
@@ -48,7 +50,7 @@ export const GOOGLE_MAPS_STORE_INFO: GooglePlaceInfo = {
   googleMapsUrl: 'https://maps.app.goo.gl/yaPUQR26M6jbg49F9',
   directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=21.1587948,72.9991155',
   embedMapUrl: 'https://maps.google.com/maps?q=21.1587948,72.9991155&t=&z=16&ie=UTF8&iwloc=&output=embed',
-  phone: '+91 98765 43210',
+  phone: '+91 95742 19663',
   timings: 'Monday – Sunday: 09:30 AM – 09:30 PM (Open All 7 Days)',
   coordinates: {
     lat: 21.1587948,
@@ -56,196 +58,119 @@ export const GOOGLE_MAPS_STORE_INFO: GooglePlaceInfo = {
   },
 };
 
-export const INITIAL_GALLERY_ITEMS: GalleryItem[] = [
-  {
-    id: 'gal-01',
-    title: 'Shivam Electronics Jolva — Showroom Entrance & Displays',
-    category: 'showroom',
-    imageUrl: 'https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RMh-IsqZ2nDU6W94_-_QES_yEIZJEsJzRga6Tr2wYM8Z1UfRJJfj0HSYdWp9OQvLlm3iVVJzJ2bQprW4_7wIYt1gX8_fF-p0v0Z0RW_4KUbKVFrlWvCmAAYs8j0tmrlmfP0vaZ=w1600',
-    description: 'Verified photograph from our official Google Maps listing at Panchratna Complex, Kadodara - Bardoli Road, Jolva.',
-    locationTag: 'Official Google Maps Photo',
-    featured: true,
-    aspectRatio: 'landscape',
-    source: 'GOOGLE_MAPS',
-    likesCount: 98,
-  },
-  {
-    id: 'gal-02',
-    title: '4K QLED & OLED Smart Television Display Wall',
-    category: 'televisions',
-    imageUrl: 'Images/image copy 49.png',
-    description: 'Experience side-by-side color accuracy and Dolby Atmos surround sound across 43", 55", 65", and 75" screens.',
-    locationTag: 'Audio-Visual Zone',
-    featured: true,
-    aspectRatio: 'landscape',
-    source: 'GOOGLE_MAPS',
-    likesCount: 89,
-  },
-  {
-    id: 'gal-03',
-    title: 'Solid Teakwood Storage Bed & Bedroom Showcase',
-    category: 'furniture',
-    imageUrl: 'Images/image copy 59.png',
-    description: 'Handcrafted king size wooden bed with hydraulic storage, paired with matching bedside tables and polish finish.',
-    locationTag: 'Furniture Gallery, 1st Floor',
-    featured: true,
-    aspectRatio: 'landscape',
-    source: 'STORE_CAMERA',
-    likesCount: 41,
-  },
-  {
-    id: 'gal-04',
-    title: 'French Door & Side-by-Side Smart Refrigerators',
-    category: 'appliances',
-    imageUrl: 'Images/image copy 50.png',
-    description: 'Energy-efficient 5-star inverter refrigerators from LG, Samsung, Whirlpool, and Haier with instant showroom warranty.',
-    locationTag: 'Cooling Appliances Section',
-    featured: true,
-    aspectRatio: 'portrait',
-    source: 'GOOGLE_MAPS',
-    likesCount: 62,
-  },
-  {
-    id: 'gal-05',
-    title: 'Front-Load & Top-Load Washing Machine Aisle',
-    category: 'appliances',
-    imageUrl: 'Images/image copy 34.png',
-    description: 'Bosch, IFB, LG, and Samsung eco-bubble washing machines with free on-site demo and installation support.',
-    locationTag: 'Laundry Care Aisle',
-    featured: false,
-    aspectRatio: 'square',
-    source: 'GOOGLE_MAPS',
-    likesCount: 37,
-  },
-  {
-    id: 'gal-06',
-    title: 'Designer Steel Almirahs & Multi-Door Wardrobes',
-    category: 'furniture',
-    imageUrl: 'Images/image copy 14.png',
-    description: 'Heavy gauge powder-coated steel wardrobes with secure locker units and custom mirror placements.',
-    locationTag: 'Storage & Almirah Section',
-    featured: false,
-    aspectRatio: 'portrait',
-    source: 'STORE_CAMERA',
-    likesCount: 29,
-  },
-  {
-    id: 'gal-07',
-    title: 'Handcrafted Sheesham Wood Temple / Mandir with Warm LED',
-    category: 'furniture',
-    imageUrl: 'Images/image copy 56.png',
-    description: 'Artisanal carved home temples with drawer storage, bell accents, and moisture-resistant teak polish.',
-    locationTag: 'Sacred Living & Mandir Zone',
-    featured: true,
-    aspectRatio: 'portrait',
-    source: 'STORE_CAMERA',
-    likesCount: 78,
-  },
-  {
-    id: 'gal-08',
-    title: 'Flagship Living Lounge & Home Entertainment Experience',
-    category: 'showroom',
-    imageUrl: 'Images/image copy 57.png',
-    description: 'Complete home living concept combining smart 4K projection, plush seating, and acoustic wooden paneling.',
-    locationTag: 'Flagship Experience Suite',
-    featured: true,
-    aspectRatio: 'landscape',
-    source: 'GOOGLE_MAPS',
-    likesCount: 95,
-  },
-  {
-    id: 'gal-09',
-    title: 'High-Wattage Party Speakers & Wireless Audio Demos',
-    category: 'televisions',
-    imageUrl: 'Images/image copy 46.png',
-    description: 'Party speakers with deep bass, karaoke mics, and RGB sync lights. Available for live testing before purchase.',
-    locationTag: 'Party Audio Station',
-    featured: false,
-    aspectRatio: 'square',
-    source: 'STORE_CAMERA',
-    likesCount: 44,
-  },
-  {
-    id: 'gal-10',
-    title: 'Modular Kitchen Appliances, Microwaves & Chimneys',
-    category: 'appliances',
-    imageUrl: 'Images/image copy 23.png',
-    description: 'Auto-clean kitchen chimneys, touch microwaves, and RO water purifiers ready for doorstep delivery.',
-    locationTag: 'Kitchen & Water Purifier Counter',
-    featured: false,
-    aspectRatio: 'landscape',
-    source: 'GOOGLE_MAPS',
-    likesCount: 33,
-  },
-  {
-    id: 'gal-11',
-    title: 'Safe Padded Transport & Express Delivery Fleet',
-    category: 'deliveries',
-    imageUrl: 'Images/image copy 37.png',
-    description: 'Every appliance and furniture piece is double-cushioned and delivered safely to your doorstep in Jolva & Surat.',
-    locationTag: 'Dispatch & Logistics Bay',
-    featured: true,
-    aspectRatio: 'landscape',
-    source: 'STORE_CAMERA',
-    likesCount: 66,
-  },
-  {
-    id: 'gal-12',
-    title: 'Bedroom Suite Complete Assembly at Customer Home',
-    category: 'deliveries',
-    imageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1400&q=85',
-    description: 'Our carpentry team completes on-site assembly, leveling, and mattress placement within 24 hours of delivery.',
-    locationTag: 'Customer Home Delivery, Jolva',
-    featured: false,
-    aspectRatio: 'landscape',
-    source: 'STORE_CAMERA',
-    likesCount: 52,
-  },
-];
-
-const STORAGE_KEY = 'shivam_showroom_gallery_v5';
+export function mapCompanyToStoreInfo(profile?: CompanyProfile | null): GooglePlaceInfo {
+  if (!profile) return GOOGLE_MAPS_STORE_INFO;
+  const lat = profile.latitude ?? GOOGLE_MAPS_STORE_INFO.coordinates.lat;
+  const lng = profile.longitude ?? GOOGLE_MAPS_STORE_INFO.coordinates.lng;
+  return {
+    name: (profile.displayName || GOOGLE_MAPS_STORE_INFO.name).toUpperCase(),
+    subtitle: profile.tagline || GOOGLE_MAPS_STORE_INFO.subtitle,
+    address: [profile.addressLine1, profile.addressLine2].filter(Boolean).join(', ') || GOOGLE_MAPS_STORE_INFO.address,
+    area: profile.area || GOOGLE_MAPS_STORE_INFO.area,
+    city: profile.city || GOOGLE_MAPS_STORE_INFO.city,
+    state: profile.state || GOOGLE_MAPS_STORE_INFO.state,
+    pincode: profile.postalCode || GOOGLE_MAPS_STORE_INFO.pincode,
+    rating: GOOGLE_MAPS_STORE_INFO.rating,
+    reviewsCount: GOOGLE_MAPS_STORE_INFO.reviewsCount,
+    googleMapsUrl: profile.googleMapsUrl || GOOGLE_MAPS_STORE_INFO.googleMapsUrl,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+    embedMapUrl: `https://maps.google.com/maps?q=${lat},${lng}&t=&z=16&ie=UTF8&iwloc=&output=embed`,
+    phone: profile.phone || GOOGLE_MAPS_STORE_INFO.phone,
+    timings: profile.openingHours || GOOGLE_MAPS_STORE_INFO.timings,
+    coordinates: { lat, lng },
+  };
+}
 
 export const galleryApi = {
   async getItems(category?: string): Promise<ApiResponse<GalleryItem[]>> {
+    if (!isSupabaseConfigured()) return { success: true, data: [] };
+
     try {
-      let items: GalleryItem[] = [...INITIAL_GALLERY_ITEMS];
-      const cached = localStorage.getItem(STORAGE_KEY);
-      if (cached) {
-        items = JSON.parse(cached);
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      }
+      let query = supabase
+        .from('gallery_items')
+        .select('*')
+        .eq('active', true)
+        .order('sort_order', { ascending: true });
 
       if (category && category !== 'all') {
-        items = items.filter(i => i.category === category);
+        query = query.eq('category', category);
       }
 
-      return { success: true, data: items };
+      const { data, error } = await query;
+      if (error) {
+        return { success: false, data: [], error: error.message };
+      }
+
+      const mapped: GalleryItem[] = (data || []).map((d: any) => ({
+        id: d.id,
+        title: d.title,
+        category: d.category || 'showroom',
+        imageUrl: d.image_url,
+        thumbnailUrl: d.thumbnail_url,
+        description: d.description || '',
+        locationTag: d.location_tag || 'Shivam Electronics Jolva',
+        featured: Boolean(d.featured),
+        aspectRatio: d.aspect_ratio || 'landscape',
+        source: d.source === 'GOOGLE_MAPS' ? 'GOOGLE_MAPS' : 'STORE_CAMERA',
+        likesCount: d.likes_count ?? 0,
+      }));
+
+      return { success: true, data: mapped };
     } catch (e: any) {
-      return { success: false, data: INITIAL_GALLERY_ITEMS, error: e.message };
+      return { success: false, data: [], error: e.message };
     }
   },
 
   async addItem(item: Omit<GalleryItem, 'id'>): Promise<ApiResponse<GalleryItem>> {
+    if (!isSupabaseConfigured()) return { success: false, error: 'Supabase not configured' };
+
     try {
-      const items = (await this.getItems()).data || [...INITIAL_GALLERY_ITEMS];
-      const newItem: GalleryItem = {
-        ...item,
-        id: `gal-${Date.now()}`,
+      const { data, error } = await supabase
+        .from('gallery_items')
+        .insert({
+          title: item.title,
+          category: item.category,
+          image_url: item.imageUrl,
+          thumbnail_url: item.thumbnailUrl,
+          description: item.description,
+          location_tag: item.locationTag,
+          featured: item.featured ?? false,
+          aspect_ratio: item.aspectRatio || 'landscape',
+          source: item.source || 'STORE_CAMERA',
+          likes_count: item.likesCount ?? 0,
+          active: true,
+        })
+        .select()
+        .single();
+
+      if (error) return { success: false, error: error.message };
+      return {
+        success: true,
+        data: {
+          id: data.id,
+          title: data.title,
+          category: data.category,
+          imageUrl: data.image_url,
+          thumbnailUrl: data.thumbnail_url,
+          description: data.description,
+          locationTag: data.location_tag,
+          featured: data.featured,
+          aspectRatio: data.aspect_ratio,
+          source: data.source,
+          likesCount: data.likes_count,
+        },
       };
-      items.unshift(newItem);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      return { success: true, data: newItem };
     } catch (e: any) {
       return { success: false, error: e.message };
     }
   },
 
   async deleteItem(id: string): Promise<ApiResponse<boolean>> {
+    if (!isSupabaseConfigured()) return { success: false, data: false, error: 'Supabase not configured' };
+
     try {
-      const items = (await this.getItems()).data || [...INITIAL_GALLERY_ITEMS];
-      const filtered = items.filter(i => i.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+      const { error } = await supabase.from('gallery_items').delete().eq('id', id);
+      if (error) return { success: false, data: false, error: error.message };
       return { success: true, data: true };
     } catch (e: any) {
       return { success: false, data: false, error: e.message };

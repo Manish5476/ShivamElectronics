@@ -122,96 +122,132 @@ const DEFAULT_ABOUT_SECTIONS: AboutSection[] = [
 export const contentApi = {
   // ─── Policies ─────────────────────────────────────────────────────────────
   async getPolicies(): Promise<ApiResponse<CompanyPolicy[]>> {
-    let list: CompanyPolicy[] = [...DEFAULT_POLICIES];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_POLICIES);
-      if (cached) list = JSON.parse(cached);
-      else localStorage.setItem(STORAGE_KEY_POLICIES, JSON.stringify(list));
-    } catch (e) {
-      // ignore
-    }
-
-    if (!isSupabaseConfigured()) return { success: true, data: list };
-
-    try {
-      const { data, error } = await supabase.from('company_policies').select('*').eq('status', 'PUBLISHED');
-      if (!error && data && data.length > 0) {
-        const mapped: CompanyPolicy[] = data.map((d: any) => ({
-          id: d.id,
-          title: d.title,
-          slug: d.slug,
-          content: d.content,
-          translations: d.translations || undefined,
-          version: d.version || '1.0',
-          status: d.status || 'PUBLISHED',
-          publishedAt: d.published_at,
-          createdAt: d.created_at,
-          updatedAt: d.updated_at,
-        }));
-        localStorage.setItem(STORAGE_KEY_POLICIES, JSON.stringify(mapped));
-        return { success: true, data: mapped };
+    if (!isSupabaseConfigured()) {
+      let list: CompanyPolicy[] = [...DEFAULT_POLICIES];
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_POLICIES);
+        if (cached) list = JSON.parse(cached);
+        else localStorage.setItem(STORAGE_KEY_POLICIES, JSON.stringify(list));
+      } catch {
+        // ignore
       }
-    } catch (e) {
-      // fallback
+      return { success: true, data: list };
     }
 
-    return { success: true, data: list };
+    try {
+      const { data, error } = await supabase
+        .from('company_policies')
+        .select('*')
+        .eq('status', 'PUBLISHED')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      const mapped: CompanyPolicy[] = (data || []).map((d: any) => ({
+        id: d.id,
+        title: d.title,
+        slug: d.slug,
+        content: d.content,
+        translations: d.translations || undefined,
+        version: d.version || '1.0',
+        status: d.status || 'PUBLISHED',
+        publishedAt: d.published_at,
+        createdAt: d.created_at,
+        updatedAt: d.updated_at,
+      }));
+      return { success: true, data: mapped };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to fetch policies from Supabase' };
+    }
   },
 
   async getPolicyBySlug(slug: string): Promise<ApiResponse<CompanyPolicy | null>> {
     const policiesRes = await this.getPolicies();
+    if (!policiesRes.success) {
+      return { success: false, error: policiesRes.error };
+    }
     const found = policiesRes.data?.find(p => p.slug === slug) || null;
     return { success: true, data: found };
   },
 
   async updatePolicy(id: string, updates: Partial<CompanyPolicy>): Promise<ApiResponse<CompanyPolicy>> {
-    let updated: CompanyPolicy | null = null;
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_POLICIES);
-      let list: CompanyPolicy[] = cached ? JSON.parse(cached) : DEFAULT_POLICIES;
-      list = list.map(p => {
-        if (p.id === id) {
-          updated = { ...p, ...updates, updatedAt: new Date().toISOString() };
-          return updated;
-        }
-        return p;
-      });
-      localStorage.setItem(STORAGE_KEY_POLICIES, JSON.stringify(list));
-    } catch (e) {
-      // ignore
-    }
-
-    if (isSupabaseConfigured()) {
+    if (!isSupabaseConfigured()) {
+      let updated: CompanyPolicy | null = null;
       try {
-        const payload: Record<string, any> = { updated_at: new Date().toISOString() };
-        if (updates.title !== undefined) payload.title = updates.title;
-        if (updates.content !== undefined) payload.content = updates.content;
-        if (updates.translations !== undefined) payload.translations = updates.translations;
-        if (updates.status !== undefined) payload.status = updates.status;
-        if (updates.version !== undefined) payload.version = updates.version;
-
-        await supabase.from('company_policies').update(payload).eq('id', id);
-      } catch (e) {
+        const cached = localStorage.getItem(STORAGE_KEY_POLICIES);
+        let list: CompanyPolicy[] = cached ? JSON.parse(cached) : DEFAULT_POLICIES;
+        list = list.map(p => {
+          if (p.id === id) {
+            updated = { ...p, ...updates, updatedAt: new Date().toISOString() };
+            return updated;
+          }
+          return p;
+        });
+        localStorage.setItem(STORAGE_KEY_POLICIES, JSON.stringify(list));
+      } catch {
         // ignore
       }
+      if (updated) return { success: true, data: updated };
+      return { success: false, error: 'Policy not found' };
     }
 
-    if (updated) return { success: true, data: updated };
-    return { success: false, error: 'Policy not found' };
+    try {
+      const payload: Record<string, any> = { updated_at: new Date().toISOString() };
+      if (updates.title !== undefined) payload.title = updates.title;
+      if (updates.content !== undefined) payload.content = updates.content;
+      if (updates.translations !== undefined) payload.translations = updates.translations;
+      if (updates.status !== undefined) payload.status = updates.status;
+      if (updates.version !== undefined) payload.version = updates.version;
+
+      const { data, error } = await supabase
+        .from('company_policies')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (!data) {
+        return { success: false, error: 'Policy not found' };
+      }
+
+      return {
+        success: true,
+        data: {
+          id: data.id,
+          title: data.title,
+          slug: data.slug,
+          content: data.content,
+          translations: data.translations || undefined,
+          version: data.version || '1.0',
+          status: data.status || 'PUBLISHED',
+          publishedAt: data.published_at,
+          createdAt: data.created_at,
+          updatedAt: data.updated_at,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to update policy in Supabase' };
+    }
   },
 
   // ─── About Sections ────────────────────────────────────────────────────────
   async getAboutSections(): Promise<ApiResponse<AboutSection[]>> {
-    let list: AboutSection[] = [...DEFAULT_ABOUT_SECTIONS];
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_ABOUT);
-      if (cached) list = JSON.parse(cached);
-      else localStorage.setItem(STORAGE_KEY_ABOUT, JSON.stringify(list));
-    } catch (e) {
-      // ignore
+    if (!isSupabaseConfigured()) {
+      let list: AboutSection[] = [...DEFAULT_ABOUT_SECTIONS];
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_ABOUT);
+        if (cached) list = JSON.parse(cached);
+        else localStorage.setItem(STORAGE_KEY_ABOUT, JSON.stringify(list));
+      } catch {
+        // ignore
+      }
+      return { success: true, data: list };
     }
-
-    if (!isSupabaseConfigured()) return { success: true, data: list };
 
     try {
       const { data, error } = await supabase
@@ -220,65 +256,92 @@ export const contentApi = {
         .eq('is_visible', true)
         .order('sort_order', { ascending: true });
 
-      if (!error && data && data.length > 0) {
-        const mapped: AboutSection[] = data.map((d: any) => ({
-          id: d.id,
-          title: d.title,
-          subtitle: d.subtitle,
-          content: d.content,
-          translations: d.translations || undefined,
-          sectionType: d.section_type || 'STORY',
-          imageUrl: d.image_url,
-          sortOrder: d.sort_order || 0,
-          isVisible: d.is_visible !== false,
-          createdAt: d.created_at,
-          updatedAt: d.updated_at,
-        }));
-        localStorage.setItem(STORAGE_KEY_ABOUT, JSON.stringify(mapped));
-        return { success: true, data: mapped };
+      if (error) {
+        return { success: false, error: error.message };
       }
-    } catch (e) {
-      // fallback
-    }
 
-    return { success: true, data: list };
+      const mapped: AboutSection[] = (data || []).map((d: any) => ({
+        id: d.id,
+        title: d.title,
+        subtitle: d.subtitle,
+        content: d.content,
+        translations: d.translations || undefined,
+        sectionType: d.section_type || 'STORY',
+        imageUrl: d.image_url,
+        sortOrder: d.sort_order || 0,
+        isVisible: d.is_visible !== false,
+        createdAt: d.created_at,
+        updatedAt: d.updated_at,
+      }));
+      return { success: true, data: mapped };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to fetch about sections from Supabase' };
+    }
   },
 
   async updateAboutSection(id: string, updates: Partial<AboutSection>): Promise<ApiResponse<AboutSection>> {
-    let updated: AboutSection | null = null;
-    try {
-      const cached = localStorage.getItem(STORAGE_KEY_ABOUT);
-      let list: AboutSection[] = cached ? JSON.parse(cached) : DEFAULT_ABOUT_SECTIONS;
-      list = list.map(s => {
-        if (s.id === id) {
-          updated = { ...s, ...updates, updatedAt: new Date().toISOString() };
-          return updated;
-        }
-        return s;
-      });
-      localStorage.setItem(STORAGE_KEY_ABOUT, JSON.stringify(list));
-    } catch (e) {
-      // ignore
-    }
-
-    if (isSupabaseConfigured()) {
+    if (!isSupabaseConfigured()) {
+      let updated: AboutSection | null = null;
       try {
-        const payload: Record<string, any> = { updated_at: new Date().toISOString() };
-        if (updates.title !== undefined) payload.title = updates.title;
-        if (updates.subtitle !== undefined) payload.subtitle = updates.subtitle;
-        if (updates.content !== undefined) payload.content = updates.content;
-        if (updates.translations !== undefined) payload.translations = updates.translations;
-        if (updates.imageUrl !== undefined) payload.image_url = updates.imageUrl;
-        if (updates.sortOrder !== undefined) payload.sort_order = updates.sortOrder;
-        if (updates.isVisible !== undefined) payload.is_visible = updates.isVisible;
-
-        await supabase.from('about_sections').update(payload).eq('id', id);
-      } catch (e) {
+        const cached = localStorage.getItem(STORAGE_KEY_ABOUT);
+        let list: AboutSection[] = cached ? JSON.parse(cached) : DEFAULT_ABOUT_SECTIONS;
+        list = list.map(s => {
+          if (s.id === id) {
+            updated = { ...s, ...updates, updatedAt: new Date().toISOString() };
+            return updated;
+          }
+          return s;
+        });
+        localStorage.setItem(STORAGE_KEY_ABOUT, JSON.stringify(list));
+      } catch {
         // ignore
       }
+      if (updated) return { success: true, data: updated };
+      return { success: false, error: 'Section not found' };
     }
 
-    if (updated) return { success: true, data: updated };
-    return { success: false, error: 'Section not found' };
+    try {
+      const payload: Record<string, any> = { updated_at: new Date().toISOString() };
+      if (updates.title !== undefined) payload.title = updates.title;
+      if (updates.subtitle !== undefined) payload.subtitle = updates.subtitle;
+      if (updates.content !== undefined) payload.content = updates.content;
+      if (updates.translations !== undefined) payload.translations = updates.translations;
+      if (updates.imageUrl !== undefined) payload.image_url = updates.imageUrl;
+      if (updates.sortOrder !== undefined) payload.sort_order = updates.sortOrder;
+      if (updates.isVisible !== undefined) payload.is_visible = updates.isVisible;
+
+      const { data, error } = await supabase
+        .from('about_sections')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (!data) {
+        return { success: false, error: 'Section not found' };
+      }
+
+      return {
+        success: true,
+        data: {
+          id: data.id,
+          title: data.title,
+          subtitle: data.subtitle,
+          content: data.content,
+          translations: data.translations || undefined,
+          sectionType: data.section_type || 'STORY',
+          imageUrl: data.image_url,
+          sortOrder: data.sort_order || 0,
+          isVisible: data.is_visible !== false,
+          createdAt: data.created_at,
+          updatedAt: data.updated_at,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Failed to update about section in Supabase' };
+    }
   },
 };

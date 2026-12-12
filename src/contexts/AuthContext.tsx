@@ -201,9 +201,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanName = fullName?.trim() || cleanEmail.split('@')[0];
     const cleanPhone = phone?.trim() || '';
 
-    let userId = 'cust-' + Math.random().toString(36).substring(2, 9);
-
-    // 1. Attempt Supabase Auth creation
     if (configured) {
       try {
         const { data, error } = await supabase.auth.signUp({
@@ -217,15 +214,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
 
-        if (data.user) {
-          userId = data.user.id;
+        if (error) {
+          return { error: error.message };
         }
-      } catch {
-        // Fallback safely to client registration if Supabase rate limits or denies domain
+
+        if (!data.user) {
+          return { error: 'Registration failed: no user account was returned by Supabase.' };
+        }
+
+        const newCustomer: CustomerUser = {
+          id: data.user.id,
+          email: data.user.email || cleanEmail,
+          name: (data.user.user_metadata?.full_name as string | undefined) || cleanName,
+          phone: (data.user.user_metadata?.phone as string | undefined) || cleanPhone,
+          createdAt: data.user.created_at || new Date().toISOString(),
+        };
+
+        setCustomer(newCustomer);
+        localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(newCustomer));
+
+        if (!data.session) {
+          return {
+            user: newCustomer,
+            error: 'Account created! Please check your email to confirm your address before signing in.',
+          };
+        }
+
+        return { user: newCustomer };
+      } catch (err: any) {
+        return { error: err?.message || 'Unable to register with Supabase Auth.' };
       }
     }
 
-    // 2. Establish immediate customer session
+    // Offline / non-Supabase fallback mode
+    const userId = 'cust-' + Math.random().toString(36).substring(2, 9);
     const newCustomer: CustomerUser = {
       id: userId,
       email: cleanEmail,
@@ -234,11 +256,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
     };
 
-    // Save in active session
     setCustomer(newCustomer);
     localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(newCustomer));
 
-    // Store in local account registry
     try {
       const registryRaw = localStorage.getItem(REGISTERED_USERS_KEY);
       const registry = registryRaw ? JSON.parse(registryRaw) : {};
