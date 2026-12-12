@@ -11,6 +11,7 @@ import { purchaseTokenService } from '../../services/purchaseTokenService';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { DashboardStats, Enquiry, Product } from '../../types/electronics';
 import { useAdminTheme } from '../../contexts/AdminThemeContext';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
 
 export default function Dashboard() {
   const { theme, mode } = useAdminTheme();
@@ -329,7 +330,7 @@ export default function Dashboard() {
                       >
                         {primaryImg ? (
                           <img 
-                            src={primaryImg} 
+                            src={resolvePublicImageUrl(primaryImg)} 
                             alt={product.name} 
                             className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform" 
                           />

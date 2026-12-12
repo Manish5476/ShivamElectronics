@@ -4,6 +4,7 @@ import { Award, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function Brands() {
   const { brands, loading } = useBrands();
@@ -54,7 +55,7 @@ export default function Brands() {
                   <div className="w-20 h-20 rounded-2xl glass-pill flex items-center justify-center mx-auto mb-6 shadow-sm group-hover:scale-108 transition-transform duration-300">
                     {brand.logoUrl ? (
                       <img 
-                        src={brand.logoUrl} 
+                        src={resolvePublicImageUrl(brand.logoUrl)} 
                         alt={getLocalizedValue(brand.name, brand.translations, 'name', language)} 
                         className="max-w-[70%] max-h-[70%] object-contain"
                       />

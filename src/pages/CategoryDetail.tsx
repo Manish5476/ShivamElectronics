@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
 import { ArrowLeft, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-import ScrollReveal from '../components/ScrollReveal';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function CategoryDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -115,7 +115,7 @@ export default function CategoryDetail() {
           {(category.bannerImageUrl || category.imageUrl) && (
             <div className="absolute inset-0 z-0 pointer-events-none opacity-15">
               <img
-                src={category.bannerImageUrl || category.imageUrl}
+                src={resolvePublicImageUrl(category.bannerImageUrl || category.imageUrl)}
                 alt={categoryName}
                 className="w-full h-full object-cover"
                 loading="eager"

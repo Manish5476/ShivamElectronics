@@ -497,3 +497,22 @@ h1, h2, h3, h4, h5, h6, .font-display {
     border-radius: var(--se-radius-md);
   }
 }
+
+/* Native <dialog> modal top-layer & scroll-containment rules */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 10, 6, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}

@@ -1,12 +1,36 @@
-import { useState, useEffect, useRef } from 'react';
-import { Upload, Link as LinkIcon, Trash2, Copy, ExternalLink, Search, FileImage, Cloud, Settings, Check, AlertCircle, X, Pencil } from 'lucide-react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Upload,
+  Link as LinkIcon,
+  Trash2,
+  Copy,
+  ExternalLink,
+  Search,
+  FileImage,
+  Cloud,
+  Check,
+  X,
+  Pencil,
+  FolderOpen,
+  RefreshCw,
+} from 'lucide-react';
 import { mediaApi } from '../../services/cmsApi';
 import { cloudinaryService, type CloudinaryConfig } from '../../services/cloudinaryService';
+import {
+  PUBLIC_IMAGE_ASSETS,
+  resolvePublicImageUrl,
+  type PublicImageAspect,
+} from '../../lib/publicImages';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 export default function MediaLibrary() {
+  const { theme, mode } = useAdminTheme();
   const [assets, setAssets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [syncingPublic, setSyncingPublic] = useState(false);
+  const [activeTab, setActiveTab] = useState<'public' | 'uploaded'>('public');
+  const [aspectFilter, setAspectFilter] = useState<'all' | PublicImageAspect>('all');
   const [urlInput, setUrlInput] = useState('');
   const [altInput, setAltInput] = useState('');
   const [search, setSearch] = useState('');
@@ -18,8 +42,17 @@ export default function MediaLibrary() {
   const [editingAsset, setEditingAsset] = useState<any | null>(null);
   const [editAlt, setEditAlt] = useState('');
   const [editName, setEditName] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState('');
 
-  useEffect(() => { loadAssets(); }, []);
+  useEffect(() => {
+    loadAssets();
+  }, []);
+
+  const notify = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 2800);
+  };
 
   const loadAssets = async () => {
     const res = await mediaApi.getAll();
@@ -56,6 +89,8 @@ export default function MediaLibrary() {
     }
     await loadAssets();
     setUploading(false);
+    setActiveTab('uploaded');
+    notify('Upload completed');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -80,19 +115,56 @@ export default function MediaLibrary() {
     setUrlInput('');
     setAltInput('');
     setShowUrlForm(false);
+    setActiveTab('uploaded');
     await loadAssets();
+    notify('Image URL added');
+  };
+
+  const handleSyncPublicToMedia = async () => {
+    setSyncingPublic(true);
+    const existingUrls = new Set(assets.map(a => a.url));
+    let createdCount = 0;
+
+    for (const item of PUBLIC_IMAGE_ASSETS) {
+      if (existingUrls.has(item.path)) continue;
+      const res = await mediaApi.create({
+        source_type: 'URL',
+        type: item.category,
+        url: item.path,
+        alt_text: item.description,
+        name: item.title,
+        mime_type: 'image/png',
+        width: item.width,
+        height: item.height,
+      });
+      if (res.success) createdCount += 1;
+    }
+
+    await loadAssets();
+    setSyncingPublic(false);
+    notify(
+      createdCount > 0
+        ? `Synced ${createdCount} new public/Images assets to Media Library`
+        : 'All public/Images assets are already synced!'
+    );
   };
 
   const handleDelete = async (id: string) => {
     const asset = assets.find(item => item.id === id);
     if (!asset) return;
-    if (!confirm(`Delete "${asset.name || asset.alt_text || 'this image'}"? It may be used by categories, hero slides or products.`)) return;
+    if (
+      !confirm(
+        `Delete "${asset.name || asset.alt_text || 'this image'}"? It may be used by categories, hero slides or products.`
+      )
+    )
+      return;
     const res = await mediaApi.delete(id);
     if (!res.success) {
       alert(res.error || 'Could not delete this image.');
       return;
     }
     await loadAssets();
+    notify('Asset removed');
   };
 
   const openEdit = (asset: any) => {
@@ -113,118 +185,454 @@ export default function MediaLibrary() {
     }
     setEditingAsset(null);
     await loadAssets();
+    notify('Media details saved');
   };
 
-  const copyUrl = (url: string) => {
+  const copyUrl = (url: string, key: string) => {
     navigator.clipboard.writeText(url);
+    setCopiedId(key);
+    setTimeout(() => setCopiedId(null), 1800);
+    notify(`Copied: ${url}`);
   };
 
-  const filtered = assets.filter(a => 
-    !search || a.name?.toLowerCase().includes(search.toLowerCase()) || a.alt_text?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredPublic = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return PUBLIC_IMAGE_ASSETS.filter(item => {
+      if (aspectFilter !== 'all' && item.aspect !== aspectFilter) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.fileName.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.tags.some(t => t.toLowerCase().includes(q))
+      );
+    });
+  }, [search, aspectFilter]);
 
-  if (loading) return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-8 h-8 border-4 border-[var(--color-brand)]/20 border-t-[var(--color-brand)] rounded-full animate-spin"></div>
-        <p className="text-sm text-[var(--color-text-muted)] font-medium">Loading media...</p>
+  const filteredUploaded = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return assets.filter(
+      a =>
+        !q ||
+        a.name?.toLowerCase().includes(q) ||
+        a.alt_text?.toLowerCase().includes(q) ||
+        a.url?.toLowerCase().includes(q)
+    );
+  }, [assets, search]);
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
+      <div className="max-w-7xl mx-auto pb-12 space-y-6">
+        {toastMsg && (
+          <div
+            className="fixed top-6 right-6 z-[250] px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2 border"
+            style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText, borderColor: theme.colors.border }}
+          >
+            <Check size={14} />
+            <span>{toastMsg}</span>
+          </div>
+        )}
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-3 mb-1">
+              <h1
+                className="text-2xl font-extrabold tracking-tight"
+                style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit', color: theme.colors.text }}
+              >
+                Media Library
+              </h1>
+              {cloudinaryService.isConfigured() ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Cloudinary CDN Active
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="w-2 h-2 rounded-full bg-blue-500" />
+                  Supabase + Public Assets
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm opacity-70">
+              {PUBLIC_IMAGE_ASSETS.length} built-in images in <code className="font-mono">public/Images</code> · {assets.length} saved in database
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleSyncPublicToMedia}
+              disabled={syncingPublic}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-50"
+              style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+              title="Register all public/Images assets into Supabase media_assets table"
+            >
+              <RefreshCw size={14} className={syncingPublic ? 'animate-spin' : ''} />
+              <span>{syncingPublic ? 'Syncing...' : 'Sync Public Images to DB'}</span>
+            </button>
+
+            <button
+              onClick={() => setShowCloudinaryModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer"
+              style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+            >
+              <Cloud size={14} />
+              <span>Cloudinary</span>
+            </button>
+
+            <button
+              onClick={() => setShowUrlForm(!showUrlForm)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer"
+              style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+            >
+              <LinkIcon size={14} />
+              <span>Add URL</span>
+            </button>
+
+            <label
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer shadow-sm"
+              style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+            >
+              <Upload size={14} />
+              <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+              <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileUpload} className="hidden" />
+            </label>
+          </div>
+        </div>
+
+        {/* Add URL Form */}
+        {showUrlForm && (
+          <div
+            className="border rounded-2xl p-5 shadow-xs space-y-4"
+            style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+          >
+            <h3 className="text-sm font-bold">Add External Image</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider opacity-70 mb-1.5">
+                  Image URL (HTTPS only)
+                </label>
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={e => setUrlInput(e.target.value)}
+                  placeholder="https://example.com/image.jpg"
+                  className="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider opacity-70 mb-1.5">
+                  Alt Text / Name
+                </label>
+                <input
+                  type="text"
+                  value={altInput}
+                  onChange={e => setAltInput(e.target.value)}
+                  placeholder="Descriptive name"
+                  className="w-full px-3 py-2 text-xs rounded-xl border outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={handleUrlAdd}
+                className="px-4 py-2 rounded-xl text-xs font-bold"
+                style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+              >
+                Add to Library
+              </button>
+              <button
+                onClick={() => setShowUrlForm(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold border"
+                style={{ borderColor: theme.colors.border }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Main Gallery Panel */}
+        <div
+          className="border rounded-2xl overflow-hidden shadow-xs"
+          style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
+        >
+          {/* Toolbar */}
+          <div
+            className="p-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+            style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setActiveTab('public')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                style={{
+                  backgroundColor: activeTab === 'public' ? theme.colors.brand : theme.colors.surface,
+                  color: activeTab === 'public' ? theme.colors.brandText : theme.colors.text,
+                  borderColor: activeTab === 'public' ? theme.colors.brand : theme.colors.border,
+                }}
+              >
+                <FolderOpen size={14} />
+                <span>Public Folder ({PUBLIC_IMAGE_ASSETS.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('uploaded')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                style={{
+                  backgroundColor: activeTab === 'uploaded' ? theme.colors.brand : theme.colors.surface,
+                  color: activeTab === 'uploaded' ? theme.colors.brandText : theme.colors.text,
+                  borderColor: activeTab === 'uploaded' ? theme.colors.brand : theme.colors.border,
+                }}
+              >
+                <FileImage size={14} />
+                <span>Database / Uploaded ({assets.length})</span>
+              </button>
+
+              {activeTab === 'public' && (
+                <div className="flex items-center gap-1 ml-1">
+                  {(['all', '16:9', '1:1', '4:3', '9:16'] as const).map(asp => (
+                    <button
+                      key={asp}
+                      onClick={() => setAspectFilter(asp)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold border"
+                      style={{
+                        backgroundColor: aspectFilter === asp ? theme.colors.brandLight : 'transparent',
+                        color: aspectFilter === asp ? theme.colors.brand : theme.colors.textMuted,
+                        borderColor: aspectFilter === asp ? theme.colors.brand : theme.colors.border,
+                      }}
+                    >
+                      {asp === 'all' ? 'All Ratios' : asp}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="relative w-full lg:w-72">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+              <input
+                type="search"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search images, TV, mandir, logo..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium outline-none"
+                style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+              />
+            </div>
+          </div>
+
+          <div className="p-5">
+            {activeTab === 'public' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {filteredPublic.map(asset => (
+                  <div
+                    key={asset.fileName}
+                    className="group border rounded-2xl overflow-hidden flex flex-col transition-all hover:shadow-md"
+                    style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border }}
+                  >
+                    <div
+                      className="aspect-[4/3] relative overflow-hidden flex items-center justify-center"
+                      style={{ backgroundColor: theme.colors.surfaceSoft }}
+                    >
+                      <img
+                        src={resolvePublicImageUrl(asset.path)}
+                        alt={asset.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9px] font-extrabold bg-black/75 text-white">
+                        {asset.aspect}
+                      </span>
+                      <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => copyUrl(asset.path, asset.fileName)}
+                          className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-[11px] font-bold flex items-center gap-1 shadow"
+                        >
+                          {copiedId === asset.fileName ? <Check size={12} /> : <Copy size={12} />}
+                          <span>{copiedId === asset.fileName ? 'Copied' : 'Copy Path'}</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div className="p-2.5 flex-1 flex flex-col justify-between gap-1">
+                      <p className="text-xs font-bold line-clamp-1">{asset.title}</p>
+                      <div className="flex items-center justify-between text-[10px] opacity-60 font-mono">
+                        <span className="truncate">{asset.fileName}</span>
+                        <span>{asset.width}×{asset.height}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : loading ? (
+              <div className="py-16 text-center text-xs font-bold opacity-60">Loading database media...</div>
+            ) : filteredUploaded.length === 0 ? (
+              <div className="py-14 text-center">
+                <FileImage size={40} className="mx-auto mb-3 opacity-40" />
+                <p className="text-sm font-bold">
+                  {search ? 'No images match your search.' : 'No database media entries yet.'}
+                </p>
+                <p className="text-xs opacity-70 mt-1">
+                  Click &ldquo;Sync Public Images to DB&rdquo; or upload a new image.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                {filteredUploaded.map(asset => (
+                  <div
+                    key={asset.id}
+                    className="group border rounded-2xl overflow-hidden hover:shadow-md transition-all flex flex-col"
+                    style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border }}
+                  >
+                    <div
+                      className="aspect-square relative overflow-hidden flex items-center justify-center"
+                      style={{ backgroundColor: theme.colors.surfaceSoft }}
+                    >
+                      <img
+                        src={resolvePublicImageUrl(asset.url)}
+                        alt={asset.alt_text || ''}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => openEdit(asset)}
+                          className="p-2 bg-white rounded-lg text-slate-900 hover:bg-slate-100 shadow-sm"
+                          title="Edit name and alt text"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() => copyUrl(asset.url, asset.id)}
+                          className="p-2 bg-white rounded-lg text-slate-900 hover:bg-slate-100 shadow-sm"
+                          title="Copy URL"
+                        >
+                          <Copy size={14} />
+                        </button>
+                        <a
+                          href={resolvePublicImageUrl(asset.url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2 bg-white rounded-lg text-slate-900 hover:bg-slate-100 shadow-sm"
+                          title="Open in new tab"
+                        >
+                          <ExternalLink size={14} />
+                        </a>
+                        <button
+                          onClick={() => handleDelete(asset.id)}
+                          className="p-2 bg-white rounded-lg text-rose-600 hover:bg-rose-50 shadow-sm"
+                          title="Delete image"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+
+                      <span
+                        className={`absolute top-2 left-2 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${
+                          asset.source_type === 'UPLOAD' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {asset.source_type}
+                      </span>
+                    </div>
+                    <div className="p-2.5 border-t" style={{ borderColor: theme.colors.borderSoft }}>
+                      <p className="text-[11px] font-bold truncate">{asset.name || asset.alt_text || 'Untitled'}</p>
+                      <p className="text-[10px] opacity-60 truncate">
+                        {asset.created_at ? new Date(asset.created_at).toLocaleDateString() : 'Local'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
+
+      {/* Edit Asset Modal */}
       {editingAsset && (
-        <div className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-bold text-[var(--color-text)]">Edit media details</h2>
-              <button onClick={() => setEditingAsset(null)} className="p-2 rounded-lg hover:bg-[var(--color-surface-soft)]" aria-label="Close">
+        <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div
+            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl"
+            style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold text-base">Edit Media Details</h2>
+              <button onClick={() => setEditingAsset(null)} className="p-1.5 rounded-lg hover:bg-black/5" aria-label="Close">
                 <X size={16} />
               </button>
             </div>
             <div className="space-y-4">
-              <label className="block text-xs font-bold text-[var(--color-text-muted)]">
+              <label className="block text-xs font-bold opacity-80">
                 File name
-                <input value={editName} onChange={e => setEditName(e.target.value)} className="mt-2 w-full rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm" />
+                <input
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border px-3 py-2 text-xs font-medium outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
+                />
               </label>
-              <label className="block text-xs font-bold text-[var(--color-text-muted)]">
+              <label className="block text-xs font-bold opacity-80">
                 Alt text
-                <textarea value={editAlt} onChange={e => setEditAlt(e.target.value)} rows={3} className="mt-2 w-full resize-y rounded-lg border border-[var(--color-border)] px-3 py-2.5 text-sm" />
+                <textarea
+                  value={editAlt}
+                  onChange={e => setEditAlt(e.target.value)}
+                  rows={3}
+                  className="mt-1.5 w-full resize-y rounded-xl border px-3 py-2 text-xs font-medium outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
+                />
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setEditingAsset(null)} className="btn btn-outline">Cancel</button>
-              <button onClick={saveEdit} className="btn btn-primary">Save details</button>
+              <button
+                onClick={() => setEditingAsset(null)}
+                className="px-4 py-2 rounded-xl border text-xs font-bold"
+                style={{ borderColor: theme.colors.border }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={saveEdit}
+                className="px-4 py-2 rounded-xl text-xs font-bold"
+                style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+              >
+                Save Details
+              </button>
             </div>
           </div>
         </div>
       )}
-    </div>
-  );
-
-  return (
-    <div className="max-w-7xl mx-auto pb-12">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-[var(--color-text)] tracking-tight">Media Library</h1>
-            {cloudinaryService.isConfigured() ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Cloudinary CDN Active
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                <span className="w-2 h-2 rounded-full bg-blue-500" />
-                Supabase Storage (1GB)
-              </span>
-            )}
-          </div>
-          <p className="text-[var(--color-text-soft)] text-sm">{assets.length} images stored in your library</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => setShowCloudinaryModal(true)}
-            className="btn btn-outline btn-sm bg-white gap-1.5"
-            title="Configure Cloudinary CDN for unlimited storage on GitHub Pages"
-          >
-            <Cloud size={15} className="text-indigo-600" />
-            <span>Cloudinary Settings</span>
-          </button>
-          <button onClick={() => setShowUrlForm(!showUrlForm)} className="btn btn-outline btn-sm bg-white">
-            <LinkIcon size={16} /> 
-            <span>Add URL</span>
-          </button>
-          <label className="btn btn-primary btn-sm cursor-pointer">
-            <Upload size={16} /> 
-            <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
-            <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileUpload} className="hidden" />
-          </label>
-        </div>
-      </div>
 
       {/* Cloudinary Configuration Modal */}
       {showCloudinaryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-8 text-slate-900">
+        <div className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div
+            className="relative w-full max-w-lg rounded-3xl shadow-2xl border p-6 sm:p-8"
+            style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }}
+          >
             <button
               onClick={() => setShowCloudinaryModal(false)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+              className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center border"
+              style={{ borderColor: theme.colors.border }}
             >
               <X size={16} />
             </button>
 
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand }}
+              >
                 <Cloud size={22} />
               </div>
               <div>
-                <h3 className="font-bold text-lg text-slate-900">Cloudinary Integration</h3>
-                <p className="text-xs text-slate-500">Works 100% on GitHub Pages without exposing API secrets</p>
+                <h3 className="font-bold text-lg">Cloudinary Integration</h3>
+                <p className="text-xs opacity-65">Works 100% on GitHub Pages without exposing API secrets</p>
               </div>
-            </div>
-
-            <div className="p-3.5 mb-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 space-y-1">
-              <p className="font-bold">✦ Why Cloudinary for GitHub Pages?</p>
-              <p className="text-slate-600">
-                Supabase Free tier offers <strong>1 GB</strong> storage. Cloudinary offers <strong>25 GB</strong> free storage + auto-converts photos to WebP &amp; serves via fast worldwide CDN.
-              </p>
             </div>
 
             <form
@@ -237,8 +645,8 @@ export default function MediaLibrary() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Cloud Name <span className="text-rose-500">*</span>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                  Cloud Name *
                 </label>
                 <input
                   type="text"
@@ -246,14 +654,14 @@ export default function MediaLibrary() {
                   value={cConfig.cloudName}
                   onChange={e => setCConfig(c => ({ ...c, cloudName: e.target.value.trim() }))}
                   placeholder="e.g. dxyz1234"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
                 />
-                <p className="text-[11px] text-slate-400 mt-1">Found in your Cloudinary Dashboard under "Cloud Name".</p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Upload Preset (Unsigned) <span className="text-rose-500">*</span>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5 opacity-80">
+                  Upload Preset (Unsigned) *
                 </label>
                 <input
                   type="text"
@@ -261,15 +669,13 @@ export default function MediaLibrary() {
                   value={cConfig.uploadPreset}
                   onChange={e => setCConfig(c => ({ ...c, uploadPreset: e.target.value.trim() }))}
                   placeholder="e.g. shivam_products_upload"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
-                  In Cloudinary: <strong>Settings → Upload → Add upload preset</strong> → set Signing Mode to <strong>Unsigned</strong>.
-                </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5 opacity-80">
                   Folder (Optional)
                 </label>
                 <input
@@ -277,11 +683,12 @@ export default function MediaLibrary() {
                   value={cConfig.folder || ''}
                   onChange={e => setCConfig(c => ({ ...c, folder: e.target.value.trim() }))}
                   placeholder="e.g. shivam_electronics"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none"
+                  style={{ backgroundColor: theme.colors.bg, borderColor: theme.colors.border, color: theme.colors.text }}
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: theme.colors.border }}>
                 <button
                   type="button"
                   onClick={() => {
@@ -290,22 +697,23 @@ export default function MediaLibrary() {
                     setCSaved(true);
                     setTimeout(() => setCSaved(false), 2000);
                   }}
-                  className="text-xs font-bold text-slate-500 hover:text-rose-600 transition-colors"
+                  className="text-xs font-bold text-rose-500 hover:underline"
                 >
                   Reset to Supabase Storage
                 </button>
-
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowCloudinaryModal(false)}
-                    className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    className="px-4 py-2 text-xs font-bold rounded-xl border"
+                    style={{ borderColor: theme.colors.border }}
                   >
                     Close
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-xs font-bold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm flex items-center gap-1.5"
+                    className="px-5 py-2 text-xs font-bold rounded-xl flex items-center gap-1.5"
+                    style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
                   >
                     {cSaved ? <Check size={14} /> : null}
                     <span>{cSaved ? 'Saved Active!' : 'Save & Activate'}</span>
@@ -316,94 +724,6 @@ export default function MediaLibrary() {
           </div>
         </div>
       )}
-
-      {showUrlForm && (
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-5 mb-8 shadow-sm">
-          <h3 className="text-sm font-semibold text-[var(--color-text)] mb-4">Add External Image</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">Image URL (HTTPS only)</label>
-              <input type="url" value={urlInput} onChange={e => setUrlInput(e.target.value)} placeholder="https://example.com/image.jpg" className="w-full bg-white border border-[var(--color-border)] px-3 py-2 text-sm rounded-lg focus:outline-none focus:border-[var(--color-brand)]" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">Alt Text / Name</label>
-              <input type="text" value={altInput} onChange={e => setAltInput(e.target.value)} placeholder="Descriptive name" className="w-full bg-white border border-[var(--color-border)] px-3 py-2 text-sm rounded-lg focus:outline-none focus:border-[var(--color-brand)]" />
-            </div>
-          </div>
-          {urlInput && urlInput.startsWith('https://') && (
-            <div className="mt-4 p-3 bg-[var(--color-bg-soft)] rounded-lg flex items-center gap-4 border border-[var(--color-border-soft)]">
-              <img src={urlInput} alt="Preview" className="w-20 h-14 object-cover rounded shadow-sm border border-[var(--color-border)]" onError={e => (e.currentTarget.style.display = 'none')} />
-              <p className="text-xs font-medium text-[var(--color-success)] flex items-center gap-1">
-                ✓ Valid HTTPS URL ready to add
-              </p>
-            </div>
-          )}
-          <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--color-border-soft)]">
-            <button onClick={handleUrlAdd} className="btn btn-primary btn-sm">Add to Library</button>
-            <button onClick={() => setShowUrlForm(false)} className="btn btn-outline btn-sm">Cancel</button>
-          </div>
-        </div>
-      )}
-
-      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-[var(--color-border-soft)] bg-[var(--color-bg-soft)]/50">
-          <div className="relative w-full max-w-md">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-            <input 
-              type="text" 
-              value={search} 
-              onChange={e => setSearch(e.target.value)} 
-              placeholder="Search media by name or alt text..." 
-              className="w-full pl-9 pr-4 py-2 bg-white border border-[var(--color-border)] rounded-lg text-sm focus:outline-none focus:border-[var(--color-brand)] focus:ring-1 focus:ring-[var(--color-brand)]" 
-            />
-          </div>
-        </div>
-
-        <div className="p-6">
-          {filtered.length === 0 ? (
-            <div className="py-12 text-center">
-              <FileImage size={40} className="mx-auto text-[var(--color-text-muted)] mb-3 opacity-50" />
-              <p className="text-sm font-medium text-[var(--color-text)]">
-                {search ? 'No images match your search.' : 'Your media library is empty.'}
-              </p>
-              <p className="text-xs text-[var(--color-text-soft)] mt-1">Upload images or add image URLs to get started.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {filtered.map(asset => (
-                <div key={asset.id} className="group border border-[var(--color-border-soft)] rounded-lg overflow-hidden hover:border-[var(--color-brand)] hover:shadow-md transition-all bg-white">
-                  <div className="aspect-square bg-[var(--color-bg-soft)] relative overflow-hidden flex items-center justify-center">
-                    <img src={asset.url} alt={asset.alt_text || ''} className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                    
-                    <div className="absolute inset-0 bg-[var(--color-brand)]/80 backdrop-blur-sm flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openEdit(asset)} className="p-2 bg-white rounded-md text-[var(--color-text)] hover:bg-[var(--color-bg-soft)] transition-colors shadow-sm" title="Edit name and alt text">
-                        <Pencil size={16} />
-                      </button>
-                      <button onClick={() => copyUrl(asset.url)} className="p-2 bg-white rounded-md text-[var(--color-text)] hover:bg-[var(--color-bg-soft)] transition-colors shadow-sm" title="Copy URL">
-                        <Copy size={16} />
-                      </button>
-                      <a href={asset.url} target="_blank" rel="noopener noreferrer" className="p-2 bg-white rounded-md text-[var(--color-text)] hover:bg-[var(--color-bg-soft)] transition-colors shadow-sm" title="Open in new tab">
-                        <ExternalLink size={16} />
-                      </a>
-                      <button onClick={() => handleDelete(asset.id)} className="p-2 bg-white rounded-md text-[var(--color-danger)] hover:bg-red-50 transition-colors shadow-sm" title="Delete image">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                    
-                    <span className={`absolute top-2 left-2 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${asset.source_type === 'UPLOAD' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'} shadow-sm`}>
-                      {asset.source_type}
-                    </span>
-                  </div>
-                  <div className="p-2 border-t border-[var(--color-border-soft)]">
-                    <p className="text-[11px] font-medium text-[var(--color-text)] truncate">{asset.name || asset.alt_text || 'Untitled'}</p>
-                    <p className="text-[10px] text-[var(--color-text-muted)] truncate">{new Date(asset.created_at).toLocaleDateString()}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

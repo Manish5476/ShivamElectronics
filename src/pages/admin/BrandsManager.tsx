@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, Search, X, AlertCircle, CheckCircle, Layers, Globe, Clock, Box } from 'lucide-react';
 import { brandsApi } from '../../services/electronicsApi';
 import type { Brand } from '../../types/electronics';
+import ImagePickerField from '../../components/admin/ImagePickerField';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -13,6 +16,7 @@ const EMPTY_FORM: Partial<Brand> = {
 };
 
 export default function BrandsManager() {
+  const { theme, mode } = useAdminTheme();
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -97,12 +101,20 @@ export default function BrandsManager() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Partner Brands</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+            <h1
+              className="text-2xl font-extrabold tracking-tight"
+              style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit', color: theme.colors.text }}
+            >
+              Partner Brands
+            </h1>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+              style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand, borderColor: theme.colors.border }}
+            >
               {brands.length} Total
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+          <p className="text-xs sm:text-sm font-medium mt-0.5 opacity-70">
             Manage electronics manufacturers, authorized brand partners, and brand logos.
           </p>
         </div>
@@ -119,7 +131,8 @@ export default function BrandsManager() {
           </div>
           <button 
             onClick={openCreate} 
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm shadow-indigo-100 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
           >
             <Plus size={16} strokeWidth={2.5} /> New Brand
           </button>
@@ -149,7 +162,7 @@ export default function BrandsManager() {
               <div className="flex items-start justify-between mb-5">
                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center p-2 shadow-sm border border-slate-100 overflow-hidden bg-white">
                   {brand.logoUrl ? (
-                    <img src={brand.logoUrl} alt={brand.name} className="w-full h-full object-contain" />
+                    <img src={resolvePublicImageUrl(brand.logoUrl)} alt={brand.name} className="w-full h-full object-contain" />
                   ) : (
                     <Layers size={28} strokeWidth={1.5} className="text-slate-300" />
                   )}
@@ -261,21 +274,14 @@ export default function BrandsManager() {
 
               <div className="space-y-6">
                 <h3 className="text-sm font-bold uppercase tracking-widest opacity-40" style={{ color: 'var(--color-brand, #0f172a)' }}>Identity & Links</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold opacity-80" style={{ color: 'var(--color-brand, #0f172a)' }}>Logo URL</label>
-                    <input className="w-full px-5 py-3.5 rounded-xl text-sm font-medium border-2 transition-all focus:outline-none"
-                      style={{ backgroundColor: 'var(--color-bg, #f8fafc)', borderColor: 'var(--color-border, #e2e8f0)' }}
-                      placeholder="https://..." value={form.logoUrl || ''} onChange={e => set('logoUrl', e.target.value)} 
-                      onFocus={(e) => e.target.style.borderColor = 'var(--color-brand, #4f46e5)'}
-                      onBlur={(e) => e.target.style.borderColor = 'var(--color-border, #e2e8f0)'}
-                    />
-                    {form.logoUrl && (
-                      <div className="mt-4 p-4 rounded-xl border-2 flex items-center justify-center bg-white h-24 w-32" style={{ borderColor: 'var(--color-border, #e2e8f0)' }}>
-                        <img src={form.logoUrl} alt="Preview" className="max-h-full max-w-full object-contain" />
-                      </div>
-                    )}
-                  </div>
+                <div className="space-y-5">
+                  <ImagePickerField
+                    label="Brand Logo"
+                    value={form.logoUrl || ''}
+                    onChange={url => set('logoUrl', url)}
+                    recommendedAspect="1:1"
+                    previewShape="logo"
+                  />
                   <div className="space-y-2">
                     <label className="text-sm font-bold opacity-80" style={{ color: 'var(--color-brand, #0f172a)' }}>Official Website</label>
                     <input className="w-full px-5 py-3.5 rounded-xl text-sm font-medium border-2 transition-all focus:outline-none"

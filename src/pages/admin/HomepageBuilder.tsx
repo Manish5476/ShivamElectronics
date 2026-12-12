@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Eye, EyeOff, Save, X, GripVertical, Monitor, Smartphone, ChevronLeft } from 'lucide-react';
 import { homepageApi } from '../../services/cmsApi';
+import ImagePickerField from '../../components/admin/ImagePickerField';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
 
 const SECTION_TYPES = [
   { type: 'announcement', label: 'Announcement Bar', icon: '📣' },
@@ -55,7 +57,7 @@ const PreviewRenderer = ({ section }: { section: any }) => {
   const { type, config, theme } = section;
   const isDark = theme === 'dark';
   const bgClass = isDark ? 'bg-gray-900 text-white' : 'bg-white text-gray-900';
-  const bgImg = config.backgroundImage?.url || config.image?.url;
+  const bgImg = resolvePublicImageUrl(config.backgroundImage?.url || config.image?.url);
 
   switch (type) {
     case 'hero':
@@ -299,7 +301,8 @@ export default function HomepageBuilder() {
   const editingSection = sections.find(s => s.id === editingId);
 
   return (
-    <div className="max-w-7xl mx-auto h-[88vh] flex flex-col">
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
+    <div className="max-w-7xl mx-auto h-[84vh] flex flex-col">
       <div className="flex items-center justify-between mb-4 px-2">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brand, #111827)' }}>Visual Homepage Builder</h1>
@@ -349,17 +352,24 @@ export default function HomepageBuilder() {
                   
                   {editConfig.image !== undefined && (
                     <div className="pt-2 border-t" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                      <label className="block text-xs font-semibold mb-1 opacity-70">Image URL</label>
-                      <input type="url" value={editConfig.image?.url || ''} onChange={e => updateConfigField('image.url', e.target.value)} className="w-full border p-2 text-sm rounded focus:ring-1 focus:ring-[var(--color-brand)] outline-none" style={{ borderColor: 'var(--color-border, #e5e7eb)', backgroundColor: 'var(--color-bg, #f9fafb)' }} />
-                      {editConfig.image?.url && (
-                        <div className="mt-2 aspect-video bg-cover bg-center rounded border" style={{ backgroundImage: `url(${editConfig.image.url})`, borderColor: 'var(--color-border, #e5e7eb)' }}></div>
-                      )}
+                      <ImagePickerField
+                        label="Section Image"
+                        value={editConfig.image?.url || ''}
+                        onChange={url => updateConfigField('image.url', url)}
+                        recommendedAspect="16:9"
+                        previewShape="wide"
+                      />
                     </div>
                   )}
                   {editConfig.backgroundImage !== undefined && (
                     <div className="pt-2 border-t" style={{ borderColor: 'var(--color-border, #e5e7eb)' }}>
-                      <label className="block text-xs font-semibold mb-1 opacity-70">Background Image URL</label>
-                      <input type="url" value={editConfig.backgroundImage?.url || ''} onChange={e => updateConfigField('backgroundImage.url', e.target.value)} className="w-full border p-2 text-sm rounded focus:ring-1 focus:ring-[var(--color-brand)] outline-none" style={{ borderColor: 'var(--color-border, #e5e7eb)', backgroundColor: 'var(--color-bg, #f9fafb)' }} />
+                      <ImagePickerField
+                        label="Background Banner Image"
+                        value={editConfig.backgroundImage?.url || ''}
+                        onChange={url => updateConfigField('backgroundImage.url', url)}
+                        recommendedAspect="16:9"
+                        previewShape="wide"
+                      />
                     </div>
                   )}
 
@@ -500,6 +510,7 @@ export default function HomepageBuilder() {
         </div>
 
       </div>
+    </div>
     </div>
   );
 }

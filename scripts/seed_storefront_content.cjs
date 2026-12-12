@@ -41,8 +41,21 @@ function pngDimensions(filePath) {
 }
 
 const imageDescriptions = {
+  'projectLogo.png': ['logo', 'Shivam Electronics official crest logo'],
   'image.png': ['logo', 'Square Shivam Electronics house emblem'],
   'image copy.png': ['logo', 'Shivam Electronics wide showroom logo'],
+  'image copy 49.png': ['hero', '4K Smart LED TVs showcase banner'],
+  'image copy 50.png': ['hero', 'Smart Cooling and Laundry hero banner'],
+  'image copy 51.png': ['hero', 'Mandir and Home Furniture hero banner'],
+  'image copy 52.png': ['hero', 'Festive Offers and Warranty hero banner'],
+  'image copy 53.png': ['category', 'ACs and Air Coolers category card'],
+  'image copy 54.png': ['promo', 'Easy EMI and Exchange Offer promo banner'],
+  'image copy 55.png': ['promo', 'Genuine Brand Warranty assurance banner'],
+  'image copy 56.png': ['category', 'Wooden Mandirs category card'],
+  'image copy 57.png': ['hero', 'Upgrade Your Living Space hero banner'],
+  'image copy 58.png': ['hero', 'Mandirs and Furniture craftsmanship banner'],
+  'image copy 59.png': ['hero', 'Bedroom and Living beds and wardrobes banner'],
+  'image copy 60.png': ['hero', 'Trusted Since Day One genuine brands banner'],
   'image copy 2.png': ['category', 'Smart washing and laundry campaign'],
   'image copy 3.png': ['promo', 'Home comfort furniture and appliance campaign'],
   'image copy 4.png': ['promo', 'Complete home appliance and furniture campaign'],

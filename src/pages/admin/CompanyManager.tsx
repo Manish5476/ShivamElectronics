@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { companyApi, DEFAULT_COMPANY_PROFILE } from '../../services/companyApi';
 import type { CompanyProfile } from '../../types/business';
+import ImagePickerField from '../../components/admin/ImagePickerField';
 
 export default function CompanyManager() {
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
@@ -61,7 +62,7 @@ export default function CompanyManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6 hide-scrollbar">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--color-border)]">
         <div>
@@ -212,33 +213,24 @@ export default function CompanyManager() {
                 Logos & Visual Assets
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-2 text-[var(--color-text-muted)]">
-                    Primary Logo URL
-                  </label>
-                  <input
-                    type="url"
-                    value={profile.logoUrl || ''}
-                    onChange={e => updateField('logoUrl', e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-sm font-medium focus:outline-none focus:border-[var(--color-brand)]"
-                  />
-                  <p className="text-[11px] text-[var(--color-text-muted)] mt-1">If blank, the store uses the monogram badge.</p>
-                </div>
+              <div className="grid grid-cols-1 gap-5">
+                <ImagePickerField
+                  label="Primary Logo"
+                  value={profile.logoUrl || ''}
+                  onChange={url => updateField('logoUrl', url)}
+                  recommendedAspect="1:1"
+                  previewShape="logo"
+                  helperText="If blank, the store uses the default Shivam Electronics crest."
+                />
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider mb-2 text-[var(--color-text-muted)]">
-                    Showroom Hero / Cover Image URL
-                  </label>
-                  <input
-                    type="url"
-                    value={profile.coverImageUrl || ''}
-                    onChange={e => updateField('coverImageUrl', e.target.value)}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-sm font-medium focus:outline-none focus:border-[var(--color-brand)]"
-                  />
-                </div>
+                <ImagePickerField
+                  label="Showroom Hero / Cover Image"
+                  value={profile.coverImageUrl || ''}
+                  onChange={url => updateField('coverImageUrl', url)}
+                  recommendedAspect="16:9"
+                  previewShape="wide"
+                  helperText="Pick a wide 16:9 showroom photo or banner from public/Images."
+                />
               </div>
             </div>
           </div>

@@ -8,22 +8,27 @@ import {
   CheckCircle2, Search, SlidersHorizontal, MapPin, Truck, Sparkles
 } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
-// ─── Verified High-Resolution Photography Fallbacks (Clean Showroom Assets) ─
+// ─── Local Studio Showroom Photography Fallbacks ─────────────────────────────
 const CATEGORY_IMAGE_MAP: Record<string, string> = {
-  'televisions': 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85',
-  'refrigerators': 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=1200&q=85',
-  'washing-machines': 'https://images.unsplash.com/photo-1604335399105-a0c585fd81a1?w=1200&q=85',
-  'air-conditioners': 'https://images.unsplash.com/photo-1617103996702-96ff29b1c467?w=1200&q=85',
-  'smartphones': 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200&q=85',
-  'home-appliances': 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1200&q=85',
-  'furniture': 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=85',
-  'beds': 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=1200&q=85',
-  'almirahs': 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?w=1200&q=85',
-  'home-mandir': 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=85',
-  'water-purifiers': 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1200&q=85',
-  'fans-coolers': 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=1200&q=85',
-  'audio-speakers': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=1200&q=85',
+  'televisions': 'Images/image copy 20.png',
+  'refrigerators': 'Images/image copy 33.png',
+  'refrigerators-cooling': 'Images/image copy 53.png',
+  'washing-machines': 'Images/image copy 34.png',
+  'air-conditioners': 'Images/image copy 53.png',
+  'smartphones': 'Images/image copy 45.png',
+  'home-appliances': 'Images/image copy 35.png',
+  'kitchen-flour-mills': 'Images/image copy 23.png',
+  'furniture': 'Images/image copy 59.png',
+  'beds': 'Images/image copy 19.png',
+  'beds-wardrobes': 'Images/image copy 19.png',
+  'almirahs': 'Images/image copy 14.png',
+  'home-mandir': 'Images/image copy 56.png',
+  'pooja-mandirs': 'Images/image copy 56.png',
+  'water-purifiers': 'Images/image copy 27.png',
+  'fans-coolers': 'Images/image copy 53.png',
+  'audio-speakers': 'Images/image copy 46.png',
 };
 
 const CATEGORY_EYEBROWS: Record<string, string> = {
@@ -125,26 +130,30 @@ export default function Categories() {
         {/* ─── Architectural Editorial Showroom Header ─────────────────── */}
         <section className="mb-10 sm:mb-14">
           <div
-            className="rounded-[2.4rem] lg:rounded-[3.2rem] p-7 sm:p-12 lg:p-14 relative overflow-hidden border border-slate-200/80 shadow-soft"
+            className="rounded-[2.4rem] lg:rounded-[3.2rem] p-7 sm:p-12 lg:p-14 relative overflow-hidden border shadow-soft"
             style={{
-              background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #1E1B4B 100%)',
+              background: 'var(--gradient-hero)',
+              borderColor: 'var(--border-default)',
             }}
           >
-            {/* Ambient Lighting Accents */}
-            <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
+            <img
+              src={resolvePublicImageUrl('Images/image copy 51.png')}
+              alt=""
+              aria-hidden="true"
+              className="hidden lg:block absolute right-0 inset-y-0 h-full w-1/2 object-cover opacity-20 pointer-events-none mix-blend-luminosity"
+            />
 
             <div className="relative z-10 max-w-3xl space-y-4">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-emerald-300 bg-white/10 border-white/20 inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400" />
+                <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-[var(--action-primary)] inline-flex items-center gap-1.5 px-3 py-1 rounded-full">
+                  <CheckCircle2 size={13} className="text-emerald-600" />
                   {t('Jolva Flagship Showroom')}
                 </span>
-                <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-amber-200 bg-white/10 border-white/20">
+                <span className="glass-pill text-[11px] font-extrabold uppercase tracking-widest text-[var(--text-primary)] px-3 py-1 rounded-full">
                   {categories.length} {t('Curated Departments')}
                 </span>
-                <span className="glass-pill text-[11px] font-semibold text-slate-300 bg-white/5 border-white/10 hidden sm:inline-flex items-center gap-1">
-                  <MapPin size={11} className="text-indigo-400" /> {t('Near Jolva Bridge')}
+                <span className="glass-pill text-[11px] font-semibold text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full">
+                  <MapPin size={11} className="text-[var(--action-primary)]" /> {t('Near Jolva Bridge')}
                 </span>
               </div>
 
@@ -152,23 +161,23 @@ export default function Categories() {
                 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]"
                 style={{ fontFamily: 'var(--font-heading)' }}
               >
-                {t('Curated Collections &')} <span className="text-indigo-300">{t('Living Suites')}</span>
+                {t('Curated Collections &')} <span className="text-[var(--se-cream)]">{t('Living Suites')}</span>
               </h1>
 
-              <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-2xl leading-relaxed font-normal">
+              <p className="text-sm sm:text-base lg:text-lg text-white/90 max-w-2xl leading-relaxed font-normal">
                 {t('Explore our purpose-built showroom zones in Jolva. Experience side-by-side 4K OLED home entertainment, inverter cooling, and handcrafted solid teakwood living furniture under one roof.')}
               </p>
 
               {/* Trust Badges Strip */}
-              <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-300">
+              <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-white/90">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-indigo-400" /> {t('100% Authorized Brand Partner')}
+                  <ShieldCheck size={14} className="text-[var(--se-cream)]" /> {t('100% Authorized Brand Partner')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Truck size={14} className="text-emerald-400" /> {t('Immediate Jolva Delivery')}
+                  <Truck size={14} className="text-emerald-300" /> {t('Immediate Jolva Delivery')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Sparkles size={14} className="text-amber-400" /> {t('Zero-Cost EMI Available')}
+                  <Sparkles size={14} className="text-amber-300" /> {t('Zero-Cost EMI Available')}
                 </span>
               </div>
             </div>
@@ -227,7 +236,9 @@ export default function Categories() {
         {/* ─── Curated Architectural Showroom Cards Grid ───────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-16">
           {filteredCategories.map((category, idx) => {
-            const categoryImage = category.imageUrl || category.bannerImageUrl;
+            const categoryImage = resolvePublicImageUrl(
+              category.imageUrl || category.bannerImageUrl || CATEGORY_IMAGE_MAP[category.slug] || 'Images/image copy 57.png'
+            );
             const tags = CATEGORY_TAGS_MAP[category.slug] || [];
             const eyebrow = CATEGORY_EYEBROWS[category.slug] || '';
 

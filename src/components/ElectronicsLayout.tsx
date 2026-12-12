@@ -16,6 +16,7 @@ import type { CompanyProfile } from '../types/business';
 import { getLocalizedValue } from '../lib/localization';
 import { categoriesApi } from '../services/electronicsApi';
 import { useSiteSettings } from '../contexts/SiteSettingsContext';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -112,6 +113,12 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
     { to: '/contact', label: t('nav.showroom') },
   ];
 
+  const brandLogoSrc = resolvePublicImageUrl(siteSettings.logoUrl || profile.logoUrl || 'Images/projectLogo.png');
+  const footerAddress = [profile.addressLine1, profile.addressLine2, profile.city, profile.state, profile.postalCode]
+    .filter(Boolean)
+    .join(', ') || 'Shop F-8, JB Shopping Center, Jolva Patiya, Kadodara-Bardoli Road, Surat 394327';
+  const footerEmail = siteSettings.contactEmail || profile.email || 'info@shivamelectronicsjolva.com';
+
   const rawPhone = profile.phone || '9574219663';
   const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
   const formattedPhone = cleanPhone.length === 10
@@ -123,19 +130,22 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
   const waNumber = cleanWa.length === 10 ? `91${cleanWa}` : cleanWa;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-slate-900 font-sans">
+    <div className="min-h-screen flex flex-col font-sans" style={{ backgroundColor: 'var(--surface-page, #FFF9EF)', color: 'var(--text-primary, #3B1004)' }}>
       
       {/* ── Top Announcement Strip ───────────────────────────── */}
-      <div className="hidden md:flex items-center justify-between text-[11px] font-semibold py-2 px-6 md:px-10 bg-slate-950 text-slate-200 border-b border-white/10 tracking-wide">
+      <div
+        className="hidden md:flex items-center justify-between text-[11px] font-semibold py-2 px-6 md:px-10 border-b border-white/10 tracking-wide"
+        style={{ backgroundColor: 'var(--surface-dark, #3B1004)', color: 'var(--text-on-dark, #FFFDF8)' }}
+      >
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>{t('strip.flagship')}</span>
-          <span className="text-white/30">|</span>
+          <span className="opacity-30">|</span>
           <span className="text-amber-300">{t('strip.authorized')}</span>
         </div>
         <div className="flex items-center gap-5">
-          <span className="flex items-center gap-1.5 text-slate-300">
-            <Clock size={12} className="text-indigo-400" /> {t('strip.hours')}
+          <span className="flex items-center gap-1.5 opacity-85">
+            <Clock size={12} className="text-amber-300" /> {t('strip.hours')}
           </span>
           <a
             href={`tel:${cleanPhone}`}
@@ -147,39 +157,73 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </div>
 
       {/* ── Floating Architectural Luxury Header ───────────────── */}
-      <header className="sticky top-1 z-50 px-3 sm:px-6 md:px-8 lg:px-10 transition-all duration-300">
+      <header className="sticky top-1.5 z-50 px-3 sm:px-6 md:px-8 lg:px-10 transition-all duration-300">
         <div
           className={`max-w-7xl mx-auto rounded-[2rem] sm:rounded-full transition-all duration-300 border ${
             isScrolled
-              ? 'bg-white/95 backdrop-blur-2xl border-slate-200/90 shadow-[0_12px_40px_rgba(0,0,0,0.08)] py-3 px-3.5 sm:px-6'
-              : 'bg-white/92 backdrop-blur-xl border-slate-200/70 shadow-soft py-3 px-3.5 sm:px-6'
+              ? 'backdrop-blur-2xl shadow-[0_12px_40px_rgba(59,16,4,0.10)] py-2.5 px-3.5 sm:px-5'
+              : 'backdrop-blur-xl shadow-soft py-2.5 px-3.5 sm:px-5'
           }`}
+          style={{
+            backgroundColor: isScrolled
+              ? 'color-mix(in srgb, var(--surface-card, #FFFDF8) 95%, transparent)'
+              : 'color-mix(in srgb, var(--surface-card, #FFFDF8) 90%, transparent)',
+            borderColor: 'var(--border-default, #DFCDAF)',
+          }}
         >
           <div className="flex items-center justify-between gap-2 sm:gap-4 h-12 sm:h-14">
 
-            {/* Brand Logo with Circular Monogram Emblem */}
-            <Link to="/" className="flex items-center gap-1 sm:gap-3 flex-shrink-0 group">
-              {siteSettings.logoUrl ? (
-                <img src={siteSettings.logoUrl} alt={`${siteSettings.siteName} logo`} className="h-9 w-9 rounded-full object-contain sm:h-12 sm:w-12" />
-              ) : (
-                <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-slate-950 via-indigo-950 to-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-white/20 group-hover:scale-105 transition-transform duration-300">
-                  <span className="bg-gradient-to-b from-white via-amber-100 to-amber-300 bg-clip-text text-transparent font-black">S</span>
-                </div>
-              )}
+            {/* Brand Logo */}
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 flex-shrink-0 group min-w-0">
+              <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-white p-1 border shadow-xs shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300" style={{ borderColor: 'var(--border-default)' }}>
+                <img src={brandLogoSrc} alt={`${siteSettings.siteName} logo`} className="h-full w-full object-contain" />
+              </div>
               <div className="flex min-w-0 flex-col">
                 <span
-                  className="font-extrabold text-[10px] sm:text-lg tracking-tight leading-none text-slate-900 whitespace-nowrap group-hover:text-indigo-600 transition-colors"
+                  className="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-none whitespace-nowrap transition-colors"
+                  style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}
                 >
                   {siteSettings.siteName || 'SHIVAM ELECTRONICS'}
                 </span>
-                <span className="text-[7px] sm:text-[10px] font-extrabold tracking-[0.2em] sm:tracking-[0.24em] uppercase text-indigo-600 mt-1 whitespace-nowrap">
+                <span
+                  className="text-[8px] sm:text-[10px] font-extrabold tracking-[0.18em] uppercase mt-1 whitespace-nowrap truncate"
+                  style={{ color: 'var(--action-primary)' }}
+                >
                   {siteSettings.siteTagline || t('Jolva Flagship Showroom')}
                 </span>
               </div>
             </Link>
 
+            {/* Desktop Inline Navigation */}
+            <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1">
+              {navLinks.map(link => {
+                const isActive = link.to === '/' ? location.pathname === '/' : location.pathname.startsWith(link.to);
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap"
+                    style={{
+                      backgroundColor: isActive ? 'var(--card-surface-alt, #F6E4C8)' : 'transparent',
+                      color: isActive ? 'var(--action-primary, #9E2A0B)' : 'var(--text-primary, #3B1004)',
+                    }}
+                  >
+                    <span>{String(link.label)}</span>
+                    {link.isBadge && (
+                      <span
+                        className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase"
+                        style={{ backgroundColor: 'var(--action-accent, #C84312)', color: '#fff' }}
+                      >
+                        Hot
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
             {/* Right Action Suite */}
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               
               {/* Language Switcher Pill Widget */}
               <div className="relative hidden lg:block">
@@ -509,12 +553,19 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </header>
 
       {/* ── Page Content ─────────────────────────────────────── */}
-      <main className="flex-1">
+      <main className="flex-1 pb-16 sm:pb-0">
         {children}
       </main>
 
-      {/* ── Prestigious Obsidian Showroom Footer ────────────────── */}
-      <footer className="bg-[#0B0F19] text-slate-300 border-t border-slate-800 pt-16 sm:pt-20 pb-12">
+      {/* ── Prestigious Showroom Footer ─────────────────────────── */}
+      <footer
+        className="border-t pt-16 sm:pt-20 pb-12"
+        style={{
+          backgroundColor: 'var(--surface-dark, #3B1004)',
+          color: 'var(--text-on-dark, #FFFDF8)',
+          borderColor: 'color-mix(in srgb, var(--text-on-dark, #FFFDF8) 12%, transparent)',
+        }}
+      >
         <div className="max-w-7xl mx-auto px-6 md:px-10">
           
           {/* Main 4-Column Editorial Footer Grid */}
@@ -523,45 +574,43 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
             {/* Col 1 (4 cols): Brand Identity & Showroom Coordinates */}
             <div className="lg:col-span-4 space-y-5">
               <Link to="/" className="flex items-center gap-3 group">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-900 text-white flex items-center justify-center font-extrabold text-lg shadow-sm border border-white/20">
-                  <span className="text-amber-300">S</span>
+                <div className="w-11 h-11 rounded-2xl bg-white p-1 flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+                  <img src={brandLogoSrc} alt={siteSettings.siteName || 'Shivam Electronics'} className="w-full h-full object-contain" />
                 </div>
                 <div>
                   <span className="font-extrabold text-lg tracking-tight text-white block" style={{ fontFamily: 'var(--font-heading)' }}>
-                    SHIVAM ELECTRONICS
+                    {siteSettings.siteName || 'SHIVAM ELECTRONICS'}
                   </span>
-                  <span className="block text-[9px] font-extrabold tracking-[0.24em] uppercase text-indigo-400">
-                    {t('Electronics & Furniture · Jolva')}
+                  <span className="block text-[9px] font-extrabold tracking-[0.24em] uppercase text-amber-300">
+                    {siteSettings.siteTagline || t('Electronics & Furniture · Jolva')}
                   </span>
                 </div>
               </Link>
 
-              <p className="text-xs text-slate-400 leading-relaxed max-w-sm font-normal">
+              <p className="text-xs opacity-75 leading-relaxed max-w-sm font-normal">
                 {getLocalizedValue(profile.description, profile.translations, 'description', language) || t("Jolva's premier destination for 4K OLED televisions, inverter refrigeration, AI smart laundry appliances, and handcrafted solid teakwood furniture.")}
               </p>
 
               {/* Verified Contact Points */}
-              <div className="space-y-2.5 text-xs text-slate-300 pt-1">
+              <div className="space-y-2.5 text-xs opacity-90 pt-1">
                 <div className="flex items-start gap-2.5">
-                  <MapPin size={15} className="mt-0.5 text-indigo-400 shrink-0" />
-                  <span>
-                    Shop F-8, JB Shopping Center, Jolva Patiya, Near Bagumra, Kadodara-Bardoli Road, Gujarat 394327
-                  </span>
+                  <MapPin size={15} className="mt-0.5 text-amber-300 shrink-0" />
+                  <span>{footerAddress}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Phone size={15} className="text-emerald-400 shrink-0" />
                   <a href={`tel:${cleanPhone}`} className="hover:text-white transition-colors font-semibold">
                     {formattedPhone}
                   </a>
-                  <span className="text-slate-600">·</span>
+                  <span className="opacity-40">·</span>
                   <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 transition-colors font-semibold">
                     {t('WhatsApp Chat')}
                   </a>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Mail size={15} className="text-indigo-400 shrink-0" />
-                  <a href="mailto:info@shivamelectronics.com" className="hover:text-white transition-colors">
-                    info@shivamelectronics.com
+                  <Mail size={15} className="text-amber-300 shrink-0" />
+                  <a href={`mailto:${footerEmail}`} className="hover:text-white transition-colors">
+                    {footerEmail}
                   </a>
                 </div>
               </div>

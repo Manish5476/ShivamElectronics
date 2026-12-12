@@ -1,41 +1,68 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, ChevronDown, Sparkles, RotateCcw } from 'lucide-react';
 import { useProducts, useCategories, useBrands } from '../hooks/useElectronicsData';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
-import ScrollReveal from '../components/ScrollReveal';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function Products() {
   const { products, loading } = useProducts();
   const { categories } = useCategories();
   const { brands } = useBrands();
   const { language, t } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
+  const [selectedBrand, setSelectedBrand] = useState(searchParams.get('brand') || '');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'newest'>('featured');
 
-  const filteredProducts = products.filter(p => {
+  useEffect(() => {
+    const q = searchParams.get('search') || '';
+    const cat = searchParams.get('category') || '';
+    const br = searchParams.get('brand') || '';
+    if (q !== searchQuery) setSearchQuery(q);
+    if (cat !== selectedCategory) setSelectedCategory(cat);
+    if (br !== selectedBrand) setSelectedBrand(br);
+  }, [searchParams]);
+
+  const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    const productName = getLocalizedValue(p.name, p.translations, 'name', language);
-    const brandName = p.brand ? getLocalizedValue(p.brand.name, p.brand.translations, 'name', language) : '';
-    const categoryName = p.category ? getLocalizedValue(p.category.name, p.category.translations, 'name', language) : '';
-    const matchesSearch =
-      !searchQuery ||
-      productName.toLowerCase().includes(q) ||
-      brandName.toLowerCase().includes(q) ||
-      categoryName.toLowerCase().includes(q);
-    const matchesCategory = !selectedCategory || p.categoryId === selectedCategory;
-    const matchesBrand = !selectedBrand || p.brandId === selectedBrand;
-    return matchesSearch && matchesCategory && matchesBrand;
-  });
+    const list = products.filter(p => {
+      const productName = getLocalizedValue(p.name, p.translations, 'name', language);
+      const brandName = p.brand ? getLocalizedValue(p.brand.name, p.brand.translations, 'name', language) : '';
+      const categoryName = p.category ? getLocalizedValue(p.category.name, p.category.translations, 'name', language) : '';
+      const matchesSearch =
+        !searchQuery ||
+        productName.toLowerCase().includes(q) ||
+        brandName.toLowerCase().includes(q) ||
+        categoryName.toLowerCase().includes(q) ||
+        (p.tags || []).some(tag => tag.toLowerCase().includes(q));
+      const matchesCategory = !selectedCategory || p.categoryId === selectedCategory;
+      const matchesBrand = !selectedBrand || p.brandId === selectedBrand;
+      return matchesSearch && matchesCategory && matchesBrand;
+    });
+
+    if (sortBy === 'price-low') {
+      return [...list].sort((a, b) => (a.sellingPrice || a.mrp || 0) - (b.sellingPrice || b.mrp || 0));
+    }
+    if (sortBy === 'price-high') {
+      return [...list].sort((a, b) => (b.sellingPrice || b.mrp || 0) - (a.sellingPrice || a.mrp || 0));
+    }
+    if (sortBy === 'newest') {
+      return [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+    return [...list].sort((a, b) => Number(b.featured) - Number(a.featured));
+  }, [products, searchQuery, selectedCategory, selectedBrand, sortBy, language]);
 
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedCategory('');
     setSelectedBrand('');
+    setSortBy('featured');
+    setSearchParams({});
   };
 
   const hasActiveFilters = Boolean(searchQuery || selectedCategory || selectedBrand);
@@ -45,12 +72,14 @@ export default function Products() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Editorial Showroom Header */}
-        <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-20 mb-10 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-hero)' }}>
-          {/* Subtle Glow Spheres */}
-          <div aria-hidden className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full blur-3xl opacity-40 bg-[var(--color-primary)]" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-20 -right-20 w-80 h-80 rounded-full blur-3xl opacity-30 bg-[var(--color-accent)]" />
-
-          <div className="relative z-10 max-w-3xl">
+        <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-16 mb-10 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-soft)' }}>
+          <img
+            src={resolvePublicImageUrl('Images/image copy 60.png')}
+            alt=""
+            aria-hidden="true"
+            className="hidden lg:block absolute right-0 inset-y-0 h-full w-1/2 object-cover opacity-25 pointer-events-none"
+          />
+          <div className="relative z-10 max-w-2xl">
             <span className="glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-[var(--color-primary)] mb-5 shadow-sm">
               <Sparkles size={12} className="text-[var(--color-accent)]" />
               {t('Verified Showroom Inventory')}
@@ -105,6 +134,22 @@ export default function Products() {
                 <ChevronDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               </div>
 
+              {/* Sort Filter */}
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value as typeof sortBy)}
+                  aria-label="Sort products"
+                  className="glass-input pl-4 pr-9 py-2.5 rounded-full text-xs font-bold appearance-none cursor-pointer text-[var(--color-text)]"
+                >
+                  <option value="featured">{t('Featured')}</option>
+                  <option value="price-low">{t('Price: Low to High')}</option>
+                  <option value="price-high">{t('Price: High to Low')}</option>
+                  <option value="newest">{t('Newest First')}</option>
+                </select>
+                <SlidersHorizontal size={12} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
+              </div>
+
               {/* Brand Filter */}
               <div className="relative">
                 <select
@@ -118,6 +163,22 @@ export default function Products() {
                   ))}
                 </select>
                 <ChevronDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
+              </div>
+
+              {/* Sort Filter */}
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value as typeof sortBy)}
+                  aria-label="Sort products"
+                  className="glass-input pl-4 pr-9 py-2.5 rounded-full text-xs font-bold appearance-none cursor-pointer text-[var(--color-text)]"
+                >
+                  <option value="featured">{t('Featured')}</option>
+                  <option value="price-low">{t('Price: Low to High')}</option>
+                  <option value="price-high">{t('Price: High to Low')}</option>
+                  <option value="newest">{t('Newest First')}</option>
+                </select>
+                <SlidersHorizontal size={12} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               </div>
 
               {/* Reset Filters */}

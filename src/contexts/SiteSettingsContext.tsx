@@ -20,9 +20,9 @@ interface SiteSettings {
 const defaultSettings: SiteSettings = {
   siteName: 'Shivam Electronics',
   siteTagline: 'Appliances & Furniture • Surat',
-  logoUrl: '',
-  logoDarkUrl: '',
-  faviconUrl: '',
+  logoUrl: 'Images/projectLogo.png',
+  logoDarkUrl: 'Images/image copy.png',
+  faviconUrl: 'Images/projectLogo.png',
   contactEmail: 'info@shivamelectronicsjolva.com',
   contactPhone: '',
   contactWhatsapp: '',

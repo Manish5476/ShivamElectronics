@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { PERMISSIONS } from '../../lib/permissions';
 import { AdminThemeProvider, useAdminTheme, ADMIN_THEMES, AdminThemeMode } from '../../contexts/AdminThemeContext';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
 
 function AdminLayoutInner() {
   const navigate = useNavigate();
@@ -116,10 +117,14 @@ function AdminLayoutInner() {
           {!sidebarCollapsed ? (
             <Link to="/admin/dashboard" className="flex items-center gap-2.5 min-w-0">
               <div 
-                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 shadow-sm"
-                style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm bg-white p-0.5 border overflow-hidden"
+                style={{ borderColor: theme.colors.border }}
               >
-                <Sparkles size={16} />
+                <img
+                  src={resolvePublicImageUrl('Images/projectLogo.png')}
+                  alt="Shivam Electronics"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div className="min-w-0">
                 <span className="font-extrabold text-sm tracking-tight block leading-tight truncate">
@@ -132,10 +137,14 @@ function AdminLayoutInner() {
             </Link>
           ) : (
             <div 
-              className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm mx-auto shadow-sm"
-              style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center mx-auto shadow-sm bg-white p-0.5 border overflow-hidden"
+              style={{ borderColor: theme.colors.border }}
             >
-              <Sparkles size={18} />
+              <img
+                src={resolvePublicImageUrl('Images/projectLogo.png')}
+                alt="Shivam Electronics"
+                className="w-full h-full object-contain"
+              />
             </div>
           )}
 

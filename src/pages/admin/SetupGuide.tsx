@@ -407,7 +407,8 @@ export default function SetupGuide() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
+    <div className="max-w-3xl mx-auto pb-12">
       {!supabaseStatus.configured && (
         <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <strong className="block mb-1">Supabase environment is missing or invalid</strong>
@@ -663,6 +664,7 @@ export default function SetupGuide() {
           Re-check all steps
         </button>
       </div>
+    </div>
     </div>
   );
 }

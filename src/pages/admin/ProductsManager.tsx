@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { 
   Plus, Pencil, Trash2, Search, X, AlertCircle, CheckCircle, 
   Star, Zap, TrendingUp, Package, LayoutGrid, Table as TableIcon, 
-  Tag, ChevronLeft, ChevronRight, Upload, Download, Eye, ExternalLink
+  Tag, ChevronLeft, ChevronRight, Upload, Download, Eye, ExternalLink, FolderOpen
 } from 'lucide-react';
 import { productsApi, brandsApi, categoriesApi } from '../../services/electronicsApi';
 import { mediaApi } from '../../services/cmsApi';
 import type { Product, Brand, Category } from '../../types/electronics';
 import LocalizedFieldsEditor from '../../components/admin/LocalizedFieldsEditor';
+import ImagePickerModal from '../../components/admin/ImagePickerModal';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
 import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 function slugify(text: string) {
@@ -57,7 +59,9 @@ export default function ProductsManager() {
   const [modalTab, setModalTab] = useState<'general' | 'pricing' | 'media' | 'merchandising' | 'localization'>('general');
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<Partial<Product>>(EMPTY_FORM);
-  const [imageUrl, setImageUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [showImagePicker, setShowImagePicker] = useState(false);
   const [tagsInput, setTagsInput] = useState('');
   
   const [saving, setSaving] = useState(false);
@@ -87,7 +91,8 @@ export default function ProductsManager() {
   const openCreate = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
-    setImageUrl('');
+    setGalleryImages([]);
+    setImageUrlInput('');
     setTagsInput('');
     setModalTab('general');
     setShowModal(true);
@@ -96,7 +101,8 @@ export default function ProductsManager() {
   const openEdit = (p: Product) => {
     setEditing(p);
     setForm({ ...p });
-    setImageUrl(p.images?.[0]?.imageUrl || '');
+    setGalleryImages((p.images || []).map(img => img.imageUrl).filter(Boolean));
+    setImageUrlInput('');
     setTagsInput(p.tags ? p.tags.join(', ') : '');
     setModalTab('general');
     setShowModal(true);
@@ -106,7 +112,8 @@ export default function ProductsManager() {
     setShowModal(false); 
     setEditing(null); 
     setForm(EMPTY_FORM); 
-    setImageUrl(''); 
+    setGalleryImages([]);
+    setImageUrlInput('');
     setTagsInput('');
   };
 
@@ -116,12 +123,13 @@ export default function ProductsManager() {
     setSaving(true);
     const result = await mediaApi.uploadFile(file);
     if (result.success && result.url) {
-      setImageUrl(result.url);
+      setGalleryImages(prev => (prev.includes(result.url!) ? prev : [...prev, result.url!]));
       showToast('success', 'Image uploaded successfully!');
     } else {
       showToast('error', result.error || 'Failed to upload image');
     }
     setSaving(false);
+    e.target.value = '';
   };
 
   const handleSave = async () => {
@@ -137,16 +145,16 @@ export default function ProductsManager() {
       ...form,
       tags: parsedTags,
       slug: form.slug || slugify(form.name || ''),
-      images: imageUrl ? [{ 
-        imageUrl, 
-        altText: form.name, 
-        isPrimary: true,
+      images: galleryImages.map((url, idx) => ({ 
+        imageUrl: url, 
+        altText: form.name || '', 
+        isPrimary: idx === 0,
         id: '', 
         productId: '', 
         sourceType: 'URL' as const, 
-        sortOrder: 0, 
+        sortOrder: idx, 
         createdAt: new Date().toISOString()
-      }] : []
+      }))
     };
     
     const res = editing
@@ -743,7 +751,7 @@ export default function ProductsManager() {
                           >
                             {primaryImg ? (
                               <img 
-                                src={primaryImg} 
+                                src={resolvePublicImageUrl(primaryImg)} 
                                 alt={p.name} 
                                 className="w-full h-full object-contain mix-blend-multiply" 
                               />
@@ -901,7 +909,7 @@ export default function ProductsManager() {
                     >
                       {primaryImg ? (
                         <img 
-                          src={primaryImg} 
+                          src={resolvePublicImageUrl(primaryImg)} 
                           alt={p.name} 
                           className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200" 
                         />
@@ -1225,40 +1233,163 @@ export default function ProductsManager() {
 
               {modalTab === 'media' && (
                 <div className="space-y-4">
-                  <label className="block text-xs font-bold mb-1 opacity-80">Image URL or Upload</label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="block text-xs font-bold opacity-85">Product Images ({galleryImages.length})</label>
+                      <p className="text-[11px] opacity-60">Pick from your <code className="font-mono">public/Images</code> library, Media Library, upload files, or paste URLs.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowImagePicker(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer shadow-xs"
+                        style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+                      >
+                        <FolderOpen size={14} />
+                        <span>Browse Public / Library</span>
+                      </button>
+                      <label className="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5" style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}>
+                        <Upload size={14} />
+                        <span>Upload</span>
+                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      className="flex-1 px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      className="flex-1 px-3 py-2 border rounded-xl text-xs font-medium outline-none"
                       style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
-                      placeholder="https://..."
-                      value={imageUrl}
-                      onChange={e => setImageUrl(e.target.value)}
+                      placeholder="Paste image URL or Images/image copy 49.png..."
+                      value={imageUrlInput}
+                      onChange={e => setImageUrlInput(e.target.value)}
                     />
-                    <label className="px-3 py-2 rounded-lg text-xs font-bold border cursor-pointer flex items-center gap-1.5" style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}>
-                      <Upload size={14} />
-                      <span>Upload</span>
-                      <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = imageUrlInput.trim();
+                        if (!val) return;
+                        setGalleryImages(prev => (prev.includes(val) ? prev : [...prev, val]));
+                        setImageUrlInput('');
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold border"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                    >
+                      Add URL
+                    </button>
                   </div>
-                  {imageUrl && (
-                    <div className="w-24 h-24 rounded-lg border p-1 bg-white overflow-hidden" style={{ borderColor: theme.colors.border }}>
-                      <img src={imageUrl} alt="" className="w-full h-full object-contain" />
+
+                  {galleryImages.length === 0 ? (
+                    <div
+                      className="py-10 rounded-2xl border-2 border-dashed text-center opacity-70"
+                      style={{ borderColor: theme.colors.border, backgroundColor: theme.colors.bg }}
+                    >
+                      <Package size={28} className="mx-auto mb-2 opacity-40" />
+                      <p className="text-xs font-bold">No images added yet</p>
+                      <p className="text-[11px] opacity-70 mt-1">Click &ldquo;Browse Public / Library&rdquo; to pick from showroom images.</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {galleryImages.map((url, idx) => (
+                        <div
+                          key={`${url}-${idx}`}
+                          className="rounded-xl border overflow-hidden flex flex-col"
+                          style={{
+                            borderColor: idx === 0 ? theme.colors.brand : theme.colors.border,
+                            backgroundColor: theme.colors.bg,
+                          }}
+                        >
+                          <div className="relative aspect-square bg-white flex items-center justify-center p-2">
+                            <img src={resolvePublicImageUrl(url)} alt={`Product ${idx + 1}`} className="w-full h-full object-contain" />
+                            {idx === 0 && (
+                              <span
+                                className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase"
+                                style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
+                              >
+                                Primary
+                              </span>
+                            )}
+                          </div>
+                          <div className="p-2 flex items-center justify-between gap-1 border-t" style={{ borderColor: theme.colors.borderSoft }}>
+                            {idx !== 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setGalleryImages(prev => [url, ...prev.filter((_, i) => i !== idx)]);
+                                }}
+                                className="text-[10px] font-bold hover:underline"
+                                style={{ color: theme.colors.brand }}
+                              >
+                                Set Primary
+                              </button>
+                            ) : (
+                              <span className="text-[10px] opacity-60 font-semibold">Cover</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setGalleryImages(prev => prev.filter((_, i) => i !== idx))}
+                              className="p-1 rounded text-rose-500 hover:bg-rose-50"
+                              title="Remove image"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
+
+                  <ImagePickerModal
+                    isOpen={showImagePicker}
+                    onClose={() => setShowImagePicker(false)}
+                    onSelect={url => {
+                      setGalleryImages(prev => (prev.includes(url) ? prev : [...prev, url]));
+                    }}
+                    currentValue={galleryImages[0] || ''}
+                    title="Add Product Image"
+                  />
                 </div>
               )}
 
               {modalTab === 'merchandising' && (
-                <div className="space-y-3">
-                  <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                    <input type="checkbox" checked={form.featured || false} onChange={e => set('featured', e.target.checked)} />
-                    <span>Featured Showcase Item</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                    <input type="checkbox" checked={form.newArrival || false} onChange={e => set('newArrival', e.target.checked)} />
-                    <span>New Arrival Badge</span>
-                  </label>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="flex items-center gap-2 text-xs font-bold cursor-pointer p-3 rounded-xl border" style={{ borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceSoft }}>
+                      <input type="checkbox" checked={form.featured || false} onChange={e => set('featured', e.target.checked)} />
+                      <span>Featured Showcase</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-bold cursor-pointer p-3 rounded-xl border" style={{ borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceSoft }}>
+                      <input type="checkbox" checked={form.newArrival || false} onChange={e => set('newArrival', e.target.checked)} />
+                      <span>New Arrival Badge</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-bold cursor-pointer p-3 rounded-xl border" style={{ borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceSoft }}>
+                      <input type="checkbox" checked={form.popular || false} onChange={e => set('popular', e.target.checked)} />
+                      <span>Popular / Bestseller</span>
+                    </label>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1 opacity-80">Warranty Info</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                      placeholder="e.g. 1 Year Comprehensive + 10 Years Compressor"
+                      value={form.warranty || ''}
+                      onChange={e => set('warranty', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1 opacity-80">Tags (comma separated)</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border rounded-lg text-xs font-medium outline-none"
+                      style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
+                      placeholder="4K TV, Smart TV, Dolby Atmos"
+                      value={tagsInput}
+                      onChange={e => setTagsInput(e.target.value)}
+                    />
+                  </div>
                 </div>
               )}
 

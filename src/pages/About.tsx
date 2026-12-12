@@ -7,6 +7,7 @@ import type { AboutSection, CompanyProfile } from '../types/business';
 import ScrollReveal from '../components/ScrollReveal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function About() {
   const { language, t } = useLanguage();
@@ -105,7 +106,7 @@ export default function About() {
                   <div className="relative rounded-[2.5rem] overflow-hidden border shadow-soft aspect-[4/3] group" style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-surface-soft)' }}>
                     {section.imageUrl ? (
                       <img
-                        src={section.imageUrl}
+                        src={resolvePublicImageUrl(section.imageUrl)}
                         alt={section.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                         loading="lazy"

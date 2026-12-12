@@ -12,6 +12,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
 import ProductCard from '../components/ProductCard';
 import EnquiryModal from '../components/EnquiryModal';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -249,7 +250,7 @@ export default function ProductDetail() {
             >
               {images.length ? (
                 <img
-                  src={images[activeImage]?.imageUrl}
+                  src={resolvePublicImageUrl(images[activeImage]?.imageUrl)}
                   alt={images[activeImage]?.altText || productName}
                   className="w-full h-full object-contain filter drop-shadow-xl transition-transform duration-700 ease-out group-hover/stage:scale-105"
                   loading="eager"
@@ -325,11 +326,11 @@ export default function ProductDetail() {
                       }`}
                     >
                       <img
-                        src={img.imageUrl}
+                        src={resolvePublicImageUrl(img.imageUrl)}
                         alt={img.altText || ''}
                         className="w-full h-full object-contain"
                         onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=300&q=80';
+                          e.currentTarget.src = resolvePublicImageUrl('Images/image copy 49.png');
                         }}
                       />
                     </button>
@@ -696,7 +697,7 @@ export default function ProductDetail() {
 
             {images.length ? (
               <img
-                src={images[activeImage]?.imageUrl}
+                src={resolvePublicImageUrl(images[activeImage]?.imageUrl)}
                 alt={images[activeImage]?.altText || productName}
                 className="max-w-full max-h-[72vh] object-contain drop-shadow-2xl rounded-3xl transition-transform duration-300"
               />
@@ -721,7 +722,7 @@ export default function ProductDetail() {
                       : 'border-white/15 opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={img.imageUrl} alt="" className="w-full h-full object-cover rounded-xl" />
+                  <img src={resolvePublicImageUrl(img.imageUrl)} alt="" className="w-full h-full object-cover rounded-xl" />
                 </button>
               ))}
             </div>

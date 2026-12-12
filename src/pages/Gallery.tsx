@@ -11,6 +11,7 @@ import { companyApi } from '../services/companyApi';
 import type { CompanyProfile } from '../types/business';
 import EnquiryModal from '../components/EnquiryModal';
 import { useLanguage } from '../contexts/LanguageContext';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'All Photos' },
@@ -330,12 +331,12 @@ export default function Gallery() {
                   {/* Photo Container */}
                   <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                     <img
-                      src={item.imageUrl}
+                      src={resolvePublicImageUrl(item.imageUrl)}
                       alt={item.title}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       loading="lazy"
                       onError={(e) => {
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1000&q=80';
+                        e.currentTarget.src = resolvePublicImageUrl('Images/image copy 57.png');
                       }}
                     />
 
@@ -494,7 +495,7 @@ export default function Gallery() {
           <div
             className="rounded-[2.5rem] p-8 sm:p-12 relative overflow-hidden text-white"
             style={{
-              background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #312E81 100%)',
+              background: 'var(--gradient-hero)',
             }}
           >
             <div className="max-w-2xl mx-auto space-y-4 relative z-10">
@@ -581,11 +582,11 @@ export default function Gallery() {
               {/* Image Area */}
               <div className="relative flex-1 min-h-[300px] max-h-[65vh] bg-black flex items-center justify-center overflow-hidden">
                 <img
-                  src={selectedPhoto.imageUrl}
+                  src={resolvePublicImageUrl(selectedPhoto.imageUrl)}
                   alt={selectedPhoto.title}
                   className="max-h-full max-w-full object-contain"
                   onError={(e) => {
-                    e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&q=85';
+                    e.currentTarget.src = resolvePublicImageUrl('Images/image copy 57.png');
                   }}
                 />
               </div>

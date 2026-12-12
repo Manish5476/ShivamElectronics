@@ -4,6 +4,7 @@ import { Heart, Star, Eye, ArrowUpRight, ShoppingBag, Check } from 'lucide-react
 import { useCart } from '../contexts/CartContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 import type { Product } from '../types/electronics';
 
 interface Props {
@@ -21,10 +22,11 @@ export default function ProductCard({ product }: Props) {
     ? getLocalizedValue(product.brand.name, product.brand.translations, 'name', language)
     : '';
 
-  const primaryImage =
+  const rawPrimaryImage =
     product.images?.find(img => img.isPrimary)?.imageUrl ||
     product.images?.[0]?.imageUrl ||
     null;
+  const primaryImage = rawPrimaryImage ? resolvePublicImageUrl(rawPrimaryImage) : null;
 
   const discountPct =
     product.mrp && product.sellingPrice && product.mrp > product.sellingPrice
@@ -63,7 +65,7 @@ export default function ProductCard({ product }: Props) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
             loading="lazy"
             onError={(e) => {
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=700&q=80';
+              e.currentTarget.src = resolvePublicImageUrl('Images/image copy 49.png');
             }}
           />
         ) : (
@@ -118,7 +120,7 @@ export default function ProductCard({ product }: Props) {
         </button>
 
         {/* Glassmorphic Quick View & Add Button Overlay */}
-        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 pointer-events-none">
+        <div className="hidden sm:flex absolute inset-x-3 bottom-3 items-center gap-2 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 pointer-events-none">
           <div className="glass-pill flex-1 py-2 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--color-primary)] shadow-sm pointer-events-auto hover:bg-white transition-colors">
             <Eye size={13} />
             <span>{t('View')}</span>
@@ -126,8 +128,8 @@ export default function ProductCard({ product }: Props) {
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`glass-pill py-2 px-3.5 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold text-white shadow-sm pointer-events-auto transition-transform active:scale-95 ${
-              isOutOfStock ? 'bg-slate-400 cursor-not-allowed' : 'bg-indigo-600/90 hover:bg-indigo-600'
+            className={`py-2 px-3.5 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold text-white shadow-sm pointer-events-auto transition-transform active:scale-95 ${
+              isOutOfStock ? 'bg-slate-400 cursor-not-allowed' : 'bg-[var(--action-primary)] hover:bg-[var(--action-primary-hover)]'
             }`}
           >
             {justAdded ? <Check size={13} className="text-emerald-300" /> : <ShoppingBag size={13} />}
@@ -137,7 +139,7 @@ export default function ProductCard({ product }: Props) {
       </Link>
 
       {/* Product Information */}
-      <div className="flex flex-col gap-1 px-1.5 pb-1">
+      <div className="flex flex-col flex-1 gap-1 px-1.5 pb-1">
         {/* Brand Tag */}
         {(product as any).brand?.name && (
           <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--color-accent)]">
@@ -199,7 +201,7 @@ export default function ProductCard({ product }: Props) {
         )}
 
         {/* Quick Action: Add to Cart */}
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-[var(--color-border)]/40">
+        <div className="flex items-center justify-between mt-auto pt-3 border-t border-[var(--color-border)]/40">
           <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>{t('Showroom Ready')}</span>
@@ -207,14 +209,14 @@ export default function ProductCard({ product }: Props) {
           <button
             onClick={handleAddToCart}
             disabled={isOutOfStock}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
               justAdded
                 ? 'bg-emerald-600 text-white'
                 : isOutOfStock
                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                 : isInCart
-                ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                : 'bg-slate-900 text-white hover:bg-indigo-600 shadow-xs'
+                ? 'bg-[var(--card-surface-alt)] text-[var(--action-primary)] border border-[var(--border-default)]'
+                : 'bg-[var(--action-primary)] text-white hover:bg-[var(--action-primary-hover)] shadow-xs'
             }`}
           >
             {justAdded ? <Check size={12} /> : <ShoppingBag size={12} />}

@@ -65,6 +65,7 @@ export default function ActivityLog() {
 
   return (
     <PermissionGuard permission={PERMISSIONS.AUDIT_VIEW}>
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
       <div className="max-w-7xl mx-auto pb-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
@@ -177,6 +178,7 @@ export default function ActivityLog() {
             </div>
           )}
         </div>
+      </div>
       </div>
     </PermissionGuard>
   );

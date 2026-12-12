@@ -10,6 +10,7 @@ import CustomerAuthModal from './CustomerAuthModal';
 import PurchaseTokenModal from './PurchaseTokenModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getLocalizedValue } from '../lib/localization';
+import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function CartDrawer() {
   const {
@@ -146,7 +147,7 @@ export default function CartDrawer() {
               {items.map(item => (
                 <div key={item.productId} className="pt-3.5 first:pt-0 flex items-center gap-3.5">
                   <img
-                    src={item.imageUrl}
+                    src={resolvePublicImageUrl(item.imageUrl) || resolvePublicImageUrl('Images/image copy 49.png')}
                     alt={item.name}
                     className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-100"
                   />

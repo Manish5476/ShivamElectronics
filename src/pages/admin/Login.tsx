@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff, AlertCircle, CheckCircle, ArrowLeft, Mail } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -78,16 +79,23 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-cream/30 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background: 'var(--gradient-soft, #FFF9EF)' }}>
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <h1 className="heading-serif text-3xl font-semibold text-espresso mb-2">
-            Admin Access
+          <div className="mx-auto mb-4 w-20 h-20 rounded-3xl bg-white p-2 shadow-medium border border-[var(--color-border)] flex items-center justify-center">
+            <img
+              src={resolvePublicImageUrl('Images/projectLogo.png')}
+              alt="Shivam Electronics"
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <h1 className="text-3xl font-extrabold text-[var(--color-text)] tracking-tight mb-1" style={{ fontFamily: 'var(--font-heading)' }}>
+            Admin Console
           </h1>
-          <p className="text-taupe text-sm">Shivam Electronics Management Panel</p>
+          <p className="text-[var(--color-text-muted)] text-sm font-medium">Shivam Electronics Management Panel</p>
         </div>
 
-        <div className="bg-white p-8 shadow-sm border border-champagne/30">
+        <div className="bg-[var(--color-surface,#FFFDF8)] p-7 sm:p-8 rounded-3xl shadow-strong border border-[var(--color-border)]">
           {!isConfigured && (
             <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-sm text-amber-800">
               <p className="font-medium mb-1">Setup Required</p>

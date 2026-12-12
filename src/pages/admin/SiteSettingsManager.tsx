@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSiteSettings } from '../../contexts/SiteSettingsContext';
-import { Save, Upload, Info, Image as ImageIcon } from 'lucide-react';
-import { mediaApi } from '../../services/cmsApi';
+import { Save, Info } from 'lucide-react';
+import ImagePickerField from '../../components/admin/ImagePickerField';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 export default function SiteSettingsManager() {
+  const { theme } = useAdminTheme();
   const { settings, updateSettings } = useSiteSettings();
   const [formData, setFormData] = useState(settings);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setFormData(settings);
+  }, [settings]);
 
   const handleChange = (key: string, value: string) => {
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -21,50 +27,22 @@ export default function SiteSettingsManager() {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: 'logoUrl' | 'logoDarkUrl') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file.');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      alert('Logo files must be 10 MB or smaller.');
-      return;
-    }
-    const result = await mediaApi.uploadFile(file);
-    if (!result.success || !result.url) {
-      alert(result.error || 'Logo upload failed.');
-      return;
-    }
-    if (result.url) {
-      await mediaApi.create({
-        source_type: 'UPLOAD',
-        url: result.url,
-        storage_key: result.storageKey || null,
-        alt_text: `${file.name} logo`,
-        name: file.name,
-        mime_type: file.type,
-        file_size: file.size,
-      });
-    }
-    handleChange(field, result.url);
-  };
-
   return (
-    <div className="max-w-4xl mx-auto pb-12">
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
+      <div className="max-w-4xl mx-auto pb-12">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text)] tracking-tight mb-1">Site Settings</h1>
-          <p className="text-[var(--color-text-soft)] text-sm">Manage your website's branding, contact information, and social links.</p>
+          <h1 className="text-2xl font-bold tracking-tight mb-1" style={{ color: theme.colors.text }}>Site Settings</h1>
+          <p className="text-sm opacity-70">Manage your website&apos;s branding, contact information, and social links.</p>
         </div>
         <div className="flex gap-3">
           <button
             onClick={handleSave}
             disabled={saving}
-            className="btn btn-primary btn-sm min-w-[120px]"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold min-w-[130px] shadow-sm cursor-pointer disabled:opacity-50"
+            style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
           >
-            <Save size={16} />
+            <Save size={15} />
             <span>{saved ? 'Saved!' : saving ? 'Saving...' : 'Save Settings'}</span>
           </button>
         </div>
@@ -101,70 +79,30 @@ export default function SiteSettingsManager() {
 
             <hr className="border-[var(--color-border-soft)]" />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Light Logo */}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">Primary Logo (Light Background)</label>
-                <div className="flex flex-col gap-3">
-                  {formData.logoUrl ? (
-                    <div className="w-full h-32 border border-[var(--color-border)] rounded-lg overflow-hidden bg-white flex items-center justify-center p-4 relative group">
-                      <img src={formData.logoUrl} alt="Logo" className="max-w-full max-h-full object-contain" />
-                      <div className="absolute inset-0 bg-white/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <label className="btn btn-outline btn-sm bg-white cursor-pointer">
-                          <span>Change</span>
-                          <input type="file" accept="image/*" onChange={(e) => handleLogoUpload(e, 'logoUrl')} className="hidden" />
-                        </label>
-                        <button onClick={() => handleChange('logoUrl', '')} className="btn btn-outline btn-sm bg-white text-red-600 border-red-200">Remove</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="w-full h-32 border-2 border-dashed border-[var(--color-border)] rounded-lg flex flex-col items-center justify-center gap-2 bg-[var(--color-bg-soft)] cursor-pointer hover:border-[var(--color-brand)] hover:bg-[var(--color-brand)]/5 transition-colors">
-                      <ImageIcon size={24} className="text-[var(--color-text-muted)]" />
-                      <span className="text-sm font-medium text-[var(--color-text-soft)]">Upload Primary Logo</span>
-                      <input type="file" accept="image/*" onChange={(e) => handleLogoUpload(e, 'logoUrl')} className="hidden" />
-                    </label>
-                  )}
-                  <input
-                    type="text"
-                    value={formData.logoUrl.startsWith('data:') ? '' : formData.logoUrl}
-                    onChange={(e) => handleChange('logoUrl', e.target.value)}
-                    placeholder="Or paste image URL"
-                    className="w-full bg-white border border-[var(--color-border)] px-3 py-2 text-sm rounded-lg focus:outline-none focus:border-[var(--color-brand)]"
-                  />
-                </div>
-              </div>
-
-              {/* Dark Logo */}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">Alternative Logo (Dark Background)</label>
-                <div className="flex flex-col gap-3">
-                  {formData.logoDarkUrl ? (
-                    <div className="w-full h-32 border border-[var(--color-border)] rounded-lg overflow-hidden bg-gray-900 flex items-center justify-center p-4 relative group">
-                      <img src={formData.logoDarkUrl} alt="Dark Logo" className="max-w-full max-h-full object-contain" />
-                      <div className="absolute inset-0 bg-gray-900/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <label className="btn btn-outline btn-sm bg-gray-800 text-white border-gray-600 cursor-pointer">
-                          <span>Change</span>
-                          <input type="file" accept="image/*" onChange={(e) => handleLogoUpload(e, 'logoDarkUrl')} className="hidden" />
-                        </label>
-                        <button onClick={() => handleChange('logoDarkUrl', '')} className="btn btn-outline btn-sm bg-gray-800 text-red-400 border-red-900/50">Remove</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="w-full h-32 border-2 border-dashed border-[var(--color-border)] rounded-lg flex flex-col items-center justify-center gap-2 bg-[var(--color-bg-soft)] cursor-pointer hover:border-[var(--color-brand)] hover:bg-[var(--color-brand)]/5 transition-colors">
-                      <ImageIcon size={24} className="text-[var(--color-text-muted)]" />
-                      <span className="text-sm font-medium text-[var(--color-text-soft)]">Upload Dark Logo</span>
-                      <input type="file" accept="image/*" onChange={(e) => handleLogoUpload(e, 'logoDarkUrl')} className="hidden" />
-                    </label>
-                  )}
-                  <input
-                    type="text"
-                    value={formData.logoDarkUrl.startsWith('data:') ? '' : formData.logoDarkUrl}
-                    onChange={(e) => handleChange('logoDarkUrl', e.target.value)}
-                    placeholder="Or paste image URL"
-                    className="w-full bg-white border border-[var(--color-border)] px-3 py-2 text-sm rounded-lg focus:outline-none focus:border-[var(--color-brand)]"
-                  />
-                </div>
-              </div>
+            <div className="grid grid-cols-1 gap-6">
+              <ImagePickerField
+                label="Primary Logo (Light Background)"
+                value={formData.logoUrl || ''}
+                onChange={url => handleChange('logoUrl', url)}
+                recommendedAspect="1:1"
+                previewShape="logo"
+                helperText="Recommended: Images/projectLogo.png or Images/image.png"
+              />
+              <ImagePickerField
+                label="Alternative Logo (Dark Background)"
+                value={formData.logoDarkUrl || ''}
+                onChange={url => handleChange('logoDarkUrl', url)}
+                recommendedAspect="16:9"
+                previewShape="logo"
+                helperText="Used in dark footer/banners if provided."
+              />
+              <ImagePickerField
+                label="Browser Favicon"
+                value={formData.faviconUrl || ''}
+                onChange={url => handleChange('faviconUrl', url)}
+                recommendedAspect="1:1"
+                previewShape="square"
+              />
             </div>
           </div>
         </div>
@@ -272,6 +210,7 @@ export default function SiteSettingsManager() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

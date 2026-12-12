@@ -6,6 +6,10 @@ import {
 import { categoriesApi } from '../../services/electronicsApi';
 import type { Category } from '../../types/electronics';
 import LocalizedFieldsEditor from '../../components/admin/LocalizedFieldsEditor';
+import ImagePickerField from '../../components/admin/ImagePickerField';
+import ImagePickerModal from '../../components/admin/ImagePickerModal';
+import { resolvePublicImageUrl } from '../../lib/publicImages';
+import { useAdminTheme } from '../../contexts/AdminThemeContext';
 
 function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -17,6 +21,7 @@ const EMPTY_FORM: Partial<Category> = {
 };
 
 export default function CategoriesManager() {
+  const { theme, mode } = useAdminTheme();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -35,6 +40,7 @@ export default function CategoriesManager() {
     name: '', slug: '', featured: false, status: 'ACTIVE', imageUrl: ''
   });
   const [inlineSaving, setInlineSaving] = useState(false);
+  const [inlinePickerOpen, setInlinePickerOpen] = useState(false);
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
@@ -173,12 +179,20 @@ export default function CategoriesManager() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Categories</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+            <h1
+              className="text-2xl font-extrabold tracking-tight"
+              style={{ fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit', color: theme.colors.text }}
+            >
+              Categories
+            </h1>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+              style={{ backgroundColor: theme.colors.brandLight, color: theme.colors.brand, borderColor: theme.colors.border }}
+            >
               {categories.length} Total
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+          <p className="text-xs sm:text-sm font-medium mt-0.5 opacity-70">
             Organize products into showroom collections and storefront departments.
           </p>
         </div>
@@ -212,7 +226,8 @@ export default function CategoriesManager() {
 
           <button 
             onClick={openCreate} 
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm shadow-indigo-100 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            style={{ backgroundColor: theme.colors.brand, color: theme.colors.brandText }}
           >
             <Plus size={16} strokeWidth={2.5} /> Add Category
           </button>
@@ -253,15 +268,21 @@ export default function CategoriesManager() {
                   if (isInline) {
                     return (
                       <tr key={cat.id} className="bg-indigo-50/40">
-                        {/* Image Preview & URL input */}
+                        {/* Image Preview & Quick Picker */}
                         <td className="py-3 px-4">
-                          <div className="w-12 h-12 rounded-lg border overflow-hidden bg-slate-100 flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={() => setInlinePickerOpen(true)}
+                            title="Click to pick image from Public / Library"
+                            className="w-12 h-12 rounded-lg border overflow-hidden flex items-center justify-center cursor-pointer hover:ring-2"
+                            style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.brand }}
+                          >
                             {inlineForm.imageUrl ? (
-                              <img src={inlineForm.imageUrl} alt="" className="w-full h-full object-cover" />
+                              <img src={resolvePublicImageUrl(inlineForm.imageUrl)} alt="" className="w-full h-full object-cover" />
                             ) : (
-                              <ImageIcon size={18} className="text-slate-400" />
+                              <ImageIcon size={18} className="opacity-50" />
                             )}
-                          </div>
+                          </button>
                         </td>
                         {/* Name Input */}
                         <td className="py-3 px-4">
@@ -332,7 +353,7 @@ export default function CategoriesManager() {
                       <td className="py-3 px-4">
                         <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-100 flex items-center justify-center shrink-0">
                           {cat.imageUrl ? (
-                            <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover" />
+                            <img src={resolvePublicImageUrl(cat.imageUrl)} alt={cat.name} className="w-full h-full object-cover" />
                           ) : (
                             <ImageIcon size={18} className="text-slate-400" />
                           )}
@@ -412,9 +433,9 @@ export default function CategoriesManager() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {filtered.map(cat => (
             <div key={cat.id} className="group relative rounded-2xl overflow-hidden border bg-white shadow-sm flex flex-col hover:shadow-md transition-all">
-              <div className="aspect-[4/3] relative overflow-hidden bg-slate-100">
+              <div className="aspect-[4/3] relative overflow-hidden" style={{ backgroundColor: theme.colors.surfaceSoft }}>
                 {cat.imageUrl ? (
-                  <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={resolvePublicImageUrl(cat.imageUrl)} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-slate-300">
                     <ImageIcon size={36} />
@@ -486,27 +507,23 @@ export default function CategoriesManager() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Image URL</label>
-                <input
-                  type="text"
-                  value={form.imageUrl || ''}
-                  onChange={e => set('imageUrl', e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  placeholder="https://..."
-                />
-              </div>
+              <ImagePickerField
+                label="Category Card Image"
+                value={form.imageUrl || ''}
+                onChange={url => set('imageUrl', url)}
+                recommendedAspect="1:1"
+                previewShape="square"
+                helperText="Displayed in category cards on the homepage & collections page."
+              />
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Category Banner Image URL</label>
-                <input
-                  type="text"
-                  value={form.bannerImageUrl || ''}
-                  onChange={e => set('bannerImageUrl', e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  placeholder="Images/category-banner.png"
-                />
-              </div>
+              <ImagePickerField
+                label="Category Banner Image"
+                value={form.bannerImageUrl || ''}
+                onChange={url => set('bannerImageUrl', url)}
+                recommendedAspect="16:9"
+                previewShape="wide"
+                helperText="Wide backdrop used on the category detail header."
+              />
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Description</label>
@@ -575,6 +592,14 @@ export default function CategoriesManager() {
           </div>
         </div>
       )}
+      <ImagePickerModal
+        isOpen={inlinePickerOpen}
+        onClose={() => setInlinePickerOpen(false)}
+        onSelect={url => setInlineForm(f => ({ ...f, imageUrl: url }))}
+        currentValue={inlineForm.imageUrl}
+        recommendedAspect="1:1"
+        title="Pick Category Image"
+      />
     </div>
   );
 }
