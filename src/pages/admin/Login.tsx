@@ -39,7 +39,7 @@ export default function AdminLogin() {
           <h1 className="heading-serif text-3xl font-semibold text-espresso mb-2">
             Admin Access
           </h1>
-          <p className="text-taupe text-sm">Mimiko Studio Management Panel</p>
+          <p className="text-taupe text-sm">Shivam Electronics Management Panel</p>
         </div>
 
         <div className="bg-white p-8 shadow-sm border border-champagne/30">
@@ -64,7 +64,7 @@ export default function AdminLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full border border-champagne bg-ivory px-4 py-3 text-sm text-espresso rounded-sm focus:border-light-gold focus:outline-none transition-colors"
-                placeholder="admin@mimikostudio.com"
+                placeholder="admin@shivamelectronics.com"
                 required
               />
             </div>

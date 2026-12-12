@@ -27,7 +27,6 @@ import {
 
 export default function UsersManager() {
   const { hasPermission } = useAuth();
-  const { currentTheme } = useAdminTheme();
   const [users, setUsers] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

@@ -373,7 +373,7 @@ export const siteSettingsApi = {
   async getAll() {
     let localData: Record<string, string> = {};
     try {
-      const saved = localStorage.getItem('mimiko_site_settings_kv');
+      const saved = localStorage.getItem('shivam_site_settings_kv');
       if (saved) localData = JSON.parse(saved);
     } catch (e) {
       // ignore
@@ -398,10 +398,10 @@ export const siteSettingsApi = {
   async update(key: string, value: string) {
     // Always persist to local cache first
     try {
-      const saved = localStorage.getItem('mimiko_site_settings_kv');
+      const saved = localStorage.getItem('shivam_site_settings_kv');
       const parsed = saved ? JSON.parse(saved) : {};
       parsed[key] = value;
-      localStorage.setItem('mimiko_site_settings_kv', JSON.stringify(parsed));
+      localStorage.setItem('shivam_site_settings_kv', JSON.stringify(parsed));
     } catch (e) {
       // ignore
     }

@@ -719,13 +719,13 @@ export default function OrdersManager() {
                         <div className="min-w-0">
                           <h4 className="font-bold text-xs truncate">{item.name}</h4>
                           <span className="text-[10px] opacity-60">
-                            Qty: {item.quantity || 1} · Unit: ₹{formatINR(item.price)}
+                            Qty: {item.quantity || 1} · Unit: ₹{formatINR(item.price || item.sellingPrice)}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-right shrink-0 font-extrabold text-xs">
-                        ₹{formatINR((item.price || 0) * (item.quantity || 1))}
+                        ₹{formatINR((item.price || item.sellingPrice) * (item.quantity || 1))}
                       </div>
                     </div>
                   ))}
@@ -757,11 +757,11 @@ export default function OrdersManager() {
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl border" style={{ borderColor: theme.colors.border }}>
                   <span className="text-[10px] font-bold opacity-60 block uppercase">Fulfillment</span>
-                  <span className="font-bold">{selectedToken.fulfillment || 'Showroom Pickup (Jolva)'}</span>
+                  <span className="font-bold">{selectedToken.fulfillment || (selectedToken.fulfillmentType === 'DOORSTEP_DELIVERY' ? 'Doorstep Delivery' : 'Showroom Pickup (Jolva)')}</span>
                 </div>
                 <div className="p-3 rounded-xl border" style={{ borderColor: theme.colors.border }}>
                   <span className="text-[10px] font-bold opacity-60 block uppercase">Payment Mode</span>
-                  <span className="font-bold">{selectedToken.paymentMode || 'Pay at Showroom'}</span>
+                  <span className="font-bold">{selectedToken.paymentMode || (selectedToken.paymentPreference === 'ZERO_COST_EMI' ? 'Zero-Cost EMI' : selectedToken.paymentPreference === 'UPI_ONLINE' ? 'UPI / Online' : 'Pay at Showroom')}</span>
                 </div>
               </div>
 

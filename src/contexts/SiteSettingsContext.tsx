@@ -18,15 +18,15 @@ interface SiteSettings {
 }
 
 const defaultSettings: SiteSettings = {
-  siteName: 'Mimiko Studio',
-  siteTagline: 'Crafted to Adorn. Designed to Remember.',
+  siteName: 'Shivam Electronics',
+  siteTagline: 'Appliances & Furniture • Surat',
   logoUrl: '',
   logoDarkUrl: '',
   faviconUrl: '',
-  contactEmail: 'hello@mimikostudio.com',
+  contactEmail: 'info@shivamelectronicsjolva.com',
   contactPhone: '',
   contactWhatsapp: '',
-  instagramUrl: 'https://instagram.com/mimikostudio',
+  instagramUrl: 'https://instagram.com/shivamelectronicsjolva',
   facebookUrl: '',
   youtubeUrl: '',
   pinterestUrl: '',
@@ -50,7 +50,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
 
   const loadSettings = async () => {
     // Try localStorage first
-    const saved = localStorage.getItem('mimiko_site_settings');
+    const saved = localStorage.getItem('shivam_site_settings');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -67,7 +67,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     if (res.success && res.data) {
       const merged = { ...defaultSettings, ...res.data };
       setSettings(merged);
-      localStorage.setItem('mimiko_site_settings', JSON.stringify(merged));
+      localStorage.setItem('shivam_site_settings', JSON.stringify(merged));
     }
     setLoading(false);
   };
@@ -75,7 +75,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const updateSettings = async (newSettings: Partial<SiteSettings>) => {
     const updated: SiteSettings = { ...settings, ...newSettings } as SiteSettings;
     setSettings(updated);
-    localStorage.setItem('mimiko_site_settings', JSON.stringify(updated));
+    localStorage.setItem('shivam_site_settings', JSON.stringify(updated));
 
     // Try to save to Supabase
     for (const [key, value] of Object.entries(newSettings)) {

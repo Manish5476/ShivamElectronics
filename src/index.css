@@ -46,7 +46,7 @@
   --color-brand-dark: var(--color-primary-dark);
   --color-brand-light: var(--color-primary-light);
   --color-bg: var(--color-background);
-  --color-bg-soft: #EEF3FB;
+  --color-bg-soft: var(--se-cream-soft);
 }
 
 /* ============ EXTRA TOKENS (used by pages/components) ============ */
@@ -56,8 +56,8 @@
   --font-body: 'Inter', system-ui, sans-serif;
 
   /* Soft surfaces */
-  --color-surface-soft: #EEF3FB;
-  --color-accent-soft: #E0F2FE;
+  --color-surface-soft: var(--se-cream);
+  --color-accent-soft: var(--se-cream);
 
   /* Radii */
   --radius-sm: 0.75rem;
@@ -272,3 +272,122 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===== Shivam-wide semantic utility remapping =====
+   Existing components keep their utility structure while all visual
+   families resolve through the reusable theme tokens. */
+:root {
+  --se-space-section: clamp(32px, 5vw, 64px);
+  --se-space-card: clamp(16px, 2.2vw, 24px);
+  --se-container-max: 1280px;
+  --se-radius-sm: 8px;
+  --se-radius-md: 14px;
+  --se-radius-lg: 20px;
+  --se-radius-pill: 999px;
+  --se-shadow-soft: 0 4px 20px rgba(59, 16, 4, 0.06);
+  --se-shadow-medium: 0 8px 30px rgba(59, 16, 4, 0.10);
+  --se-shadow-strong: 0 20px 60px rgba(59, 16, 4, 0.16);
+  --se-focus-ring: color-mix(in srgb, var(--action-accent) 28%, transparent);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+body, button, input, select, textarea { font-family: var(--font-body); }
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: var(--font-heading);
+}
+
+.bg-\[\#FAF9F6\] { background: var(--surface-page) !important; }
+.bg-white, .bg-\[\#fff\], .bg-\[\#ffffff\] { background: var(--surface-card) !important; }
+.text-slate-950, .text-slate-900, .text-slate-800 { color: var(--text-primary) !important; }
+.text-slate-700, .text-slate-600 { color: var(--text-muted) !important; }
+.text-slate-500, .text-slate-400 { color: var(--text-muted) !important; }
+.text-slate-300, .text-slate-200 { color: var(--text-on-dark) !important; }
+
+.bg-slate-950 { background: var(--surface-dark) !important; }
+.bg-slate-900 { background: var(--surface-dark) !important; }
+.bg-slate-800 { background: var(--se-espresso-muted) !important; }
+.bg-slate-50, .bg-slate-100 { background: var(--surface-card-muted) !important; }
+.bg-slate-200 { background: var(--card-border) !important; }
+
+.border-slate-950, .border-slate-900, .border-slate-800 { border-color: var(--surface-dark) !important; }
+.border-slate-200, .border-slate-100, .border-slate-50 { border-color: var(--border-default) !important; }
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-default) !important; }
+
+.text-indigo-900, .text-indigo-800, .text-indigo-700, .text-indigo-600,
+.text-blue-700, .text-blue-600 { color: var(--action-primary) !important; }
+.text-indigo-500, .text-indigo-400 { color: var(--action-accent) !important; }
+.bg-indigo-900, .bg-indigo-800, .bg-indigo-700, .bg-indigo-600,
+.bg-blue-700, .bg-blue-600 { background: var(--action-primary) !important; }
+.bg-indigo-50, .bg-indigo-100, .bg-blue-50, .bg-blue-100 {
+  background: var(--card-surface-alt) !important;
+}
+.border-indigo-400, .border-indigo-200, .border-indigo-100,
+.border-blue-200, .border-blue-100 { border-color: var(--action-accent) !important; }
+.ring-indigo-400 { --tw-ring-color: var(--action-accent) !important; }
+.ring-indigo-400\/30 { --tw-ring-color: var(--se-focus-ring) !important; }
+
+.hover\:text-indigo-600:hover, .hover\:text-slate-900:hover,
+.hover\:text-slate-800:hover { color: var(--action-primary) !important; }
+.hover\:bg-indigo-600:hover, .hover\:bg-indigo-700:hover,
+.hover\:bg-slate-900:hover { background: var(--action-primary-hover) !important; }
+.hover\:bg-indigo-100:hover, .hover\:bg-slate-50:hover,
+.hover\:bg-slate-100:hover, .hover\:bg-slate-200:hover {
+  background: var(--surface-card-muted) !important;
+}
+.hover\:border-indigo-600:hover { border-color: var(--action-primary) !important; }
+
+.text-emerald-800, .text-emerald-700, .text-emerald-600,
+.text-green-700, .text-green-600 { color: var(--color-success) !important; }
+.bg-emerald-600, .bg-emerald-500, .bg-green-600 {
+  background: var(--color-success) !important;
+}
+.bg-emerald-50, .bg-green-50 { background: color-mix(in srgb, var(--color-success) 10%, var(--surface-card)) !important; }
+
+.text-amber-800, .text-amber-700, .text-amber-600,
+.text-yellow-700, .text-yellow-600 { color: var(--color-warning) !important; }
+.bg-amber-100, .bg-amber-50, .bg-yellow-50 { background: var(--card-surface-alt) !important; }
+.bg-amber-400, .bg-amber-500 { background: var(--color-warning) !important; }
+
+.text-rose-800, .text-rose-700, .text-rose-600,
+.text-red-700, .text-red-600 { color: var(--color-danger) !important; }
+.bg-rose-50, .bg-red-50 { background: color-mix(in srgb, var(--color-danger) 8%, var(--surface-card)) !important; }
+.bg-rose-100, .bg-red-100 { background: color-mix(in srgb, var(--color-danger) 14%, var(--surface-card)) !important; }
+.bg-rose-500, .bg-red-500, .bg-red-600 { background: var(--color-danger) !important; }
+.border-rose-200, .border-red-200 { border-color: color-mix(in srgb, var(--color-danger) 35%, var(--border-default)) !important; }
+
+.shadow-soft { box-shadow: var(--se-shadow-soft) !important; }
+.shadow-medium { box-shadow: var(--se-shadow-medium) !important; }
+.shadow-strong { box-shadow: var(--se-shadow-strong) !important; }
+.glass, .glass-panel, .glass-card, .glass-pill {
+  background: color-mix(in srgb, var(--surface-card) 88%, transparent) !important;
+  border-color: var(--border-default) !important;
+  box-shadow: var(--se-shadow-soft) !important;
+}
+.glass-input {
+  background: var(--surface-card) !important;
+  border-color: var(--border-default) !important;
+  color: var(--text-primary) !important;
+}
+.btn-primary {
+  background: var(--action-primary) !important;
+  color: var(--text-on-dark) !important;
+  border-radius: var(--radius-btn) !important;
+}
+.btn-accent {
+  background: var(--gradient-accent) !important;
+  color: var(--text-on-dark) !important;
+}
+.btn-outline {
+  border-color: var(--action-primary) !important;
+  color: var(--action-primary) !important;
+  border-radius: var(--radius-btn) !important;
+}
+.badge-accent { background: var(--action-accent) !important; color: var(--text-on-dark) !important; }
+.badge-muted { background: var(--surface-card-muted) !important; color: var(--text-muted) !important; }
+.price { color: var(--action-primary) !important; }

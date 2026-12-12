@@ -478,8 +478,8 @@ export default function BookingsManager() {
               <div>
                 <span className="text-[10px] font-bold opacity-60 uppercase block mb-1">Requested Product</span>
                 <p className="font-bold">{selectedBooking.productName || 'General Consultation'}</p>
-                {selectedBooking.notes && (
-                  <p className="opacity-75 mt-1">{selectedBooking.notes}</p>
+                {(selectedBooking.notes || selectedBooking.internalNotes) && (
+                  <p className="opacity-75 mt-1">{selectedBooking.notes || selectedBooking.internalNotes}</p>
                 )}
               </div>
 

@@ -54,12 +54,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       try {
         const res = await siteSettingsApi.getAll();
         if (res.success && res.data) {
-          const preset = res.data.theme_preset || defaultTheme.theme_preset;
-          const font = res.data.font_family || defaultTheme.font_family;
-          
-          const newTheme = { theme_preset: preset, font_family: font };
-          setThemeState(newTheme);
-          localStorage.setItem('shivam_theme_v2', JSON.stringify(newTheme));
+          const preset = res.data.theme_preset;
+          const font = res.data.font_family;
+          if (preset && preset !== 'pearl-commerce' && preset !== 'arctic-silver') {
+            const newTheme = {
+              theme_preset: preset,
+              font_family: font || defaultTheme.font_family,
+            };
+            setThemeState(newTheme);
+            localStorage.setItem('shivam_theme_v2', JSON.stringify(newTheme));
+          } else {
+            setThemeState(defaultTheme);
+            localStorage.setItem('shivam_theme_v2', JSON.stringify(defaultTheme));
+          }
         }
       } catch (e) {
         // Fallback to default
@@ -94,6 +101,35 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Apply Gradients
     root.style.setProperty('--gradient-hero', preset.gradients.hero);
     root.style.setProperty('--gradient-accent', preset.gradients.accent);
+
+    root.style.setProperty('--se-terracotta-deep', preset.colors.primary);
+    root.style.setProperty('--se-terracotta-warm', preset.colors.accent);
+    root.style.setProperty('--se-terracotta-gradient', preset.gradients.accent);
+    root.style.setProperty('--se-cream', preset.colors.accentSoft);
+    root.style.setProperty('--se-cream-soft', preset.colors.background);
+    root.style.setProperty('--se-espresso-dark', preset.colors.text);
+    root.style.setProperty('--se-espresso-muted', preset.colors.secondary);
+
+    root.style.setProperty('--card-bg', preset.gradients.hero);
+    root.style.setProperty('--card-surface-alt', preset.colors.accentSoft);
+    root.style.setProperty('--card-text', preset.colors.surface);
+    root.style.setProperty('--card-text-on-cream', preset.colors.primary);
+    root.style.setProperty('--card-border', preset.colors.border);
+    root.style.setProperty('--icon-well-bg', preset.colors.accentSoft);
+    root.style.setProperty('--cta-bg', preset.colors.accentSoft);
+    root.style.setProperty('--cta-text', preset.colors.primary);
+    root.style.setProperty('--surface-page', preset.colors.background);
+    root.style.setProperty('--surface-card', preset.colors.surface);
+    root.style.setProperty('--surface-card-muted', preset.colors.surfaceSoft);
+    root.style.setProperty('--surface-nav', preset.colors.surface);
+    root.style.setProperty('--surface-dark', preset.colors.text);
+    root.style.setProperty('--text-primary', preset.colors.text);
+    root.style.setProperty('--text-muted', preset.colors.muted);
+    root.style.setProperty('--text-on-dark', preset.colors.surface);
+    root.style.setProperty('--action-primary', preset.colors.primary);
+    root.style.setProperty('--action-primary-hover', preset.colors.secondary);
+    root.style.setProperty('--action-accent', preset.colors.accent);
+    root.style.setProperty('--border-default', preset.colors.border);
 
     // Apply Typography
     root.style.setProperty('--font-heading', `"${validFont}", sans-serif`);

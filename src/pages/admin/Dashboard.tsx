@@ -410,10 +410,11 @@ export default function Dashboard() {
           <div className="space-y-3 flex-1">
             {recentEnquiries.length > 0 ? (
               recentEnquiries.map(enquiry => {
-                const isToken = enquiry.message && enquiry.message.includes('[PURCHASE TOKEN:');
+                const message = enquiry.message || '';
+                const isToken = message.includes('[PURCHASE TOKEN:');
                 let tokenCode = '';
                 if (isToken) {
-                  const match = enquiry.message.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
+                  const match = message.match(/\[PURCHASE TOKEN:\s*([^\]]+)\]/);
                   tokenCode = match ? match[1].trim() : '';
                 }
 

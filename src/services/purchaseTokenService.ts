@@ -22,6 +22,8 @@ export interface PurchaseToken {
   estimatedMonthlyEmi: number | null;
   fulfillmentType: 'SHOWROOM_PICKUP' | 'DOORSTEP_DELIVERY';
   paymentPreference: 'PAY_AT_SHOWROOM' | 'ZERO_COST_EMI' | 'UPI_ONLINE';
+  fulfillment?: 'SHOWROOM_PICKUP' | 'DOORSTEP_DELIVERY';
+  paymentMode?: 'PAY_AT_SHOWROOM' | 'ZERO_COST_EMI' | 'UPI_ONLINE';
   notes?: string;
 }
 

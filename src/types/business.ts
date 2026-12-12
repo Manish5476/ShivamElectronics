@@ -210,6 +210,7 @@ export interface Booking {
   alternateDate?: string;
   alternateTime?: string;
   message?: string;
+  notes?: string;
   status: BookingStatus;
   assignedTo?: string;
   internalNotes?: string;

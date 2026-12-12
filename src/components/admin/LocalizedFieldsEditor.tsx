@@ -9,8 +9,9 @@ interface LocalizedField {
 }
 
 interface Props {
-  fields: LocalizedField[];
+  fields?: LocalizedField[];
   value?: LocalizedContent;
+  translations?: LocalizedContent;
   onChange: (value: LocalizedContent) => void;
 }
 
@@ -20,14 +21,19 @@ const languages: Array<{ code: Exclude<Language, 'en'>; label: string }> = [
   { code: 'mr', label: 'मराठी' },
 ];
 
-export default function LocalizedFieldsEditor({ fields, value = {}, onChange }: Props) {
+export default function LocalizedFieldsEditor({ fields, value, translations, onChange }: Props) {
+  const resolvedValue = translations || value || {};
+  const resolvedFields = fields || [
+    { key: 'name', label: 'Name' },
+    { key: 'description', label: 'Description', multiline: true },
+  ];
   const [language, setLanguage] = useState<Exclude<Language, 'en'>>('gu');
 
   const updateField = (field: string, text: string) => {
     onChange({
-      ...value,
+      ...resolvedValue,
       [field]: {
-        ...value[field],
+        ...resolvedValue[field],
         [language]: text,
       },
     });
@@ -61,8 +67,8 @@ export default function LocalizedFieldsEditor({ fields, value = {}, onChange }: 
         ))}
       </div>
 
-      {fields.map(field => {
-        const fieldValue = value[field.key]?.[language] || '';
+      {resolvedFields.map(field => {
+        const fieldValue = resolvedValue[field.key]?.[language] || '';
         const commonProps = {
           value: fieldValue,
           onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
