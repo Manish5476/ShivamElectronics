@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -23,25 +23,26 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import CartDrawer from './components/CartDrawer';
 
 // Admin pages
-import AdminLogin from './pages/admin/Login';
-import AdminLayout from './pages/admin/AdminLayout';
-import Dashboard from './pages/admin/Dashboard';
-import ProductsManager from './pages/admin/ProductsManager';
-import CategoriesManager from './pages/admin/CategoriesManager';
-import BrandsManager from './pages/admin/BrandsManager';
-import EnquiriesManager from './pages/admin/EnquiriesManager';
-import BookingsManager from './pages/admin/BookingsManager';
-import InventoryManager from './pages/admin/InventoryManager';
-import CompanyManager from './pages/admin/CompanyManager';
-import DocumentsManager from './pages/admin/DocumentsManager';
-import SetupGuide from './pages/admin/SetupGuide';
-import AppearanceStudio from './pages/admin/AppearanceStudio';
-import MediaLibrary from './pages/admin/MediaLibrary';
-import UsersManager from './pages/admin/UsersManager';
-import ActivityLog from './pages/admin/ActivityLog';
-import SiteSettingsManager from './pages/admin/SiteSettingsManager';
-import OrdersManager from './pages/admin/OrdersManager';
-import HeroSlidesManager from './pages/admin/HeroSlidesManager';
+const AdminLogin = lazy(() => import('./pages/admin/Login'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const ProductsManager = lazy(() => import('./pages/admin/ProductsManager'));
+const CategoriesManager = lazy(() => import('./pages/admin/CategoriesManager'));
+const BrandsManager = lazy(() => import('./pages/admin/BrandsManager'));
+const EnquiriesManager = lazy(() => import('./pages/admin/EnquiriesManager'));
+const BookingsManager = lazy(() => import('./pages/admin/BookingsManager'));
+const InventoryManager = lazy(() => import('./pages/admin/InventoryManager'));
+const CompanyManager = lazy(() => import('./pages/admin/CompanyManager'));
+const DocumentsManager = lazy(() => import('./pages/admin/DocumentsManager'));
+const SetupGuide = lazy(() => import('./pages/admin/SetupGuide'));
+const AppearanceStudio = lazy(() => import('./pages/admin/AppearanceStudio'));
+const MediaLibrary = lazy(() => import('./pages/admin/MediaLibrary'));
+const UsersManager = lazy(() => import('./pages/admin/UsersManager'));
+const ActivityLog = lazy(() => import('./pages/admin/ActivityLog'));
+const SiteSettingsManager = lazy(() => import('./pages/admin/SiteSettingsManager'));
+const OrdersManager = lazy(() => import('./pages/admin/OrdersManager'));
+const HomepageBuilder = lazy(() => import('./pages/admin/HomepageBuilder'));
+const HeroSlidesManager = lazy(() => import('./pages/admin/HeroSlidesManager'));
 
 export default function App() {
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
@@ -58,7 +59,8 @@ export default function App() {
         <LanguageProvider>
           <SiteSettingsProvider>
             <CartProvider>
-              <HashRouter>
+              <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <Suspense fallback={<div role="status" className="min-h-dvh grid place-items-center">Loading page…</div>}>
               <Routes>
                 {/* Admin Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />
@@ -80,6 +82,7 @@ export default function App() {
                   <Route path="users" element={<UsersManager />} />
                   <Route path="activity" element={<ActivityLog />} />
                   <Route path="settings" element={<SiteSettingsManager />} />
+                  <Route path="homepage" element={<HomepageBuilder />} />
                   <Route path="slides" element={<HeroSlidesManager />} />
                 </Route>
 
@@ -107,6 +110,7 @@ export default function App() {
                   </ElectronicsLayout>
                 } />
               </Routes>
+              </Suspense>
               <CartDrawer />
               <EnquiryModal
                 isOpen={isEnquiryModalOpen}

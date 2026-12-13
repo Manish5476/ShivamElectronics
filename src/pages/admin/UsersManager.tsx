@@ -67,7 +67,7 @@ export default function UsersManager() {
 
   const startEdit = (user: any) => {
     setEditingId(user.id);
-    setEditRole(user.roles?.[0]?.id || (roles[0]?.id ?? ''));
+    setEditRole(user.roles?.[0]?.id || '');
     setEditStatus(user.status || 'ACTIVE');
   };
 
@@ -81,10 +81,12 @@ export default function UsersManager() {
     if (!editingId) return;
     
     if (editRole) {
-      await usersApi.updateUserRole(editingId, editRole);
+      const result = await usersApi.updateUserRole(editingId, editRole);
+      if (!result.success) { window.alert(result.error); return; }
     }
     if (editStatus) {
-      await usersApi.updateUserStatus(editingId, editStatus);
+      const result = await usersApi.updateUserStatus(editingId, editStatus);
+      if (!result.success) { window.alert(result.error); return; }
     }
     
     await usersApi.logAuditEvent('UPDATE', 'users', 'user', editingId, {
@@ -164,7 +166,7 @@ CREATE POLICY "Allow super admin delete users" ON public.users FOR DELETE TO aut
       (u.name || '').toLowerCase().includes(search.toLowerCase()) || 
       (u.email || '').toLowerCase().includes(search.toLowerCase());
     
-    const roleName = u.roles?.[0]?.name || 'SUPER_ADMIN';
+    const roleName = u.roles?.[0]?.name || 'Unassigned';
     const matchesRole = roleFilter === 'ALL' || roleName === roleFilter;
     const matchesStatus = statusFilter === 'ALL' || u.status === statusFilter;
 
@@ -173,7 +175,7 @@ CREATE POLICY "Allow super admin delete users" ON public.users FOR DELETE TO aut
 
   const totalUsers = users.length;
   const activeUsers = users.filter(u => u.status === 'ACTIVE').length;
-  const superAdmins = users.filter(u => u.roles?.[0]?.name === 'SUPER_ADMIN' || !u.roles?.length).length;
+  const superAdmins = users.filter(u => u.roles?.[0]?.name === 'SUPER_ADMIN').length;
 
   return (
     <PermissionGuard permission={PERMISSIONS.USERS_VIEW}>
@@ -382,7 +384,7 @@ CREATE POLICY "Allow super admin delete users" ON public.users FOR DELETE TO aut
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
               {filtered.map(user => {
-                const userRole = user.roles?.[0]?.name || 'SUPER_ADMIN';
+                const userRole = user.roles?.[0]?.name || 'Unassigned';
                 const isSelected = selectedUser?.id === user.id;
 
                 return (
@@ -612,7 +614,7 @@ CREATE POLICY "Allow super admin delete users" ON public.users FOR DELETE TO aut
                       style={{ backgroundColor: 'var(--color-brand-light)', color: 'var(--color-brand)' }}
                     >
                       <Shield size={12} />
-                      {selectedUser.roles?.[0]?.name?.replace('_', ' ') || 'SUPER_ADMIN'}
+                      {selectedUser.roles?.[0]?.name?.replace('_', ' ') || 'Unassigned'}
                     </span>
                   </div>
 

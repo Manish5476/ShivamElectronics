@@ -181,8 +181,8 @@ export default function HomepageBuilder() {
 
   const addSection = async (type: string) => {
     const newSection = {
-      id: `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      homepage_id: '00000000-0000-0000-0000-000000000002',
+      id: crypto.randomUUID(),
+      homepage_id: sections.find(s => s.homepage_id)?.homepage_id || null,
       type,
       enabled: true,
       sort_order: sections.length + 1,
@@ -199,10 +199,10 @@ export default function HomepageBuilder() {
       const finalSections = updatedSections.map(s => s.id === newSection.id ? res.data : s);
       saveToLocalStorage(finalSections);
       setSections(finalSections);
-    }
+    } else { await loadSections(); window.alert(res.error || "Could not create section"); }
     
     setShowAddMenu(false);
-    setEditingId(newSection.id);
+    setEditingId(res.success && res.data ? res.data.id : null);
     setEditConfig(newSection.config);
   };
 
@@ -213,7 +213,8 @@ export default function HomepageBuilder() {
     saveToLocalStorage(updatedSections);
     setSections(updatedSections);
     if (editingId === id) setEditingId(null);
-    await homepageApi.deleteSection(id);
+    const result = await homepageApi.deleteSection(id);
+    if (!result.success) { window.alert(result.error); await loadSections(); }
   };
 
   const toggleEnabled = async (section: any, e: React.MouseEvent) => {
@@ -222,7 +223,8 @@ export default function HomepageBuilder() {
     const updatedSections = sections.map(s => s.id === section.id ? updatedSection : s);
     saveToLocalStorage(updatedSections);
     setSections(updatedSections);
-    await homepageApi.updateSection(section.id, { enabled: updatedSection.enabled });
+    const result = await homepageApi.updateSection(section.id, { enabled: updatedSection.enabled });
+    if (!result.success) { window.alert(result.error); await loadSections(); }
   };
 
   const startEdit = (section: any, e?: React.MouseEvent) => {
@@ -241,7 +243,8 @@ export default function HomepageBuilder() {
     saveToLocalStorage(updatedSections);
     setSections(updatedSections);
     
-    await homepageApi.updateSection(editingId, { config: editConfig });
+    const result = await homepageApi.updateSection(editingId, { config: editConfig });
+    if (!result.success) { window.alert(result.error); await loadSections(); }
     
     setSaving(false);
   };
@@ -282,7 +285,8 @@ export default function HomepageBuilder() {
     setDraggedIndex(null);
     saveToLocalStorage(sections);
     const ids = sections.map(s => s.id);
-    await homepageApi.reorderSections(ids);
+    const result = await homepageApi.reorderSections(ids);
+    if (!result.success) { window.alert(result.error); await loadSections(); }
   };
 
   if (loading) return <div className="py-20 text-center text-gray-500 font-medium">Loading Visual CMS...</div>;

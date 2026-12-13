@@ -202,27 +202,12 @@ export const mediaApi = {
   },
 
   async uploadFile(file: File): Promise<{ success: boolean; url?: string; storageKey?: string; error?: string }> {
-    // 1. Try Cloudinary first if configured (saves Supabase 1GB storage quota)
-    if (cloudinaryService.isConfigured()) {
-      const cRes = await cloudinaryService.uploadImage(file);
-      if (cRes.success && cRes.secureUrl) {
-        return { success: true, url: cRes.secureUrl, storageKey: cRes.publicId };
-      }
-      console.warn('Cloudinary upload warning, falling back to Supabase:', cRes.error);
-    }
-
-    // 2. Fallback to Supabase Storage
-    if (!isSupabaseConfigured()) {
-      return { success: true, url: URL.createObjectURL(file) };
-    }
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name}`;
-    const { data, error } = await supabase.storage
-      .from('media')
-      .upload(fileName, file, { cacheControl: '3600', upsert: false });
-    if (error) {
-      // Fallback to local URL if storage bucket doesn't exist
-      return { success: true, url: URL.createObjectURL(file) };
-    }
+    if (!isSupabaseConfigured()) return { success: false, error: 'Media storage is not configured' };
+    if (!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(file.type)) return { success: false, error: 'Unsupported image format' };
+    if (file.size > 10 * 1024 * 1024) return { success: false, error: 'Image exceeds 10 MB' };
+    const fileName = crypto.randomUUID() + '.' + file.type.split('/')[1];
+    const { data, error } = await supabase.storage.from('media').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (error) return { success: false, error: error.message };
     const { data: urlData } = supabase.storage.from('media').getPublicUrl(data.path);
     return { success: true, url: urlData.publicUrl, storageKey: data.path };
   },
@@ -251,7 +236,7 @@ export const homepageApi = {
   },
 
   async getSections(homepageId: string) {
-    if (!isSupabaseConfigured()) return { success: true, data: [] };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       const { data, error } = await supabase
@@ -261,17 +246,16 @@ export const homepageApi = {
         .order('sort_order');
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: [] };
         return { success: false, error: error.message };
       }
       return { success: true, data: data || [] };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message };
     }
   },
 
   async getAllSections() {
-    if (!isSupabaseConfigured()) return { success: true, data: [] };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       const { data, error } = await supabase
@@ -280,17 +264,16 @@ export const homepageApi = {
         .order('sort_order');
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: [] };
         return { success: false, error: error.message };
       }
       return { success: true, data: data || [] };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message };
     }
   },
 
   async createSection(section: any) {
-    if (!isSupabaseConfigured()) return { success: true, data: section };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       const { data, error } = await supabase
@@ -300,17 +283,16 @@ export const homepageApi = {
         .single();
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: section };
         return { success: false, error: error.message };
       }
       return { success: true, data };
     } catch (err: any) {
-      return { success: true, data: section };
+      return { success: false, error: err.message };
     }
   },
 
   async updateSection(id: string, updates: any) {
-    if (!isSupabaseConfigured()) return { success: true };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       const { data, error } = await supabase
@@ -321,32 +303,30 @@ export const homepageApi = {
         .single();
       
       if (error) {
-        if (isTableMissingError(error)) return { success: true };
         return { success: false, error: error.message };
       }
       return { success: true, data };
     } catch (err: any) {
-      return { success: true };
+      return { success: false, error: err.message };
     }
   },
 
   async deleteSection(id: string) {
-    if (!isSupabaseConfigured()) return { success: true };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       const { error } = await supabase.from('homepage_sections').delete().eq('id', id);
       if (error) {
-        if (isTableMissingError(error)) return { success: true };
         return { success: false, error: error.message };
       }
       return { success: true };
     } catch (err: any) {
-      return { success: true };
+      return { success: false, error: err.message };
     }
   },
 
   async reorderSections(sectionIds: string[]) {
-    if (!isSupabaseConfigured()) return { success: true };
+    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
       for (let i = 0; i < sectionIds.length; i++) {
@@ -355,13 +335,13 @@ export const homepageApi = {
           .update({ sort_order: i + 1 })
           .eq('id', sectionIds[i]);
         
-        if (error && !isTableMissingError(error)) {
+        if (error) {
           return { success: false, error: error.message };
         }
       }
       return { success: true };
     } catch (err: any) {
-      return { success: true };
+      return { success: false, error: err.message };
     }
   },
 

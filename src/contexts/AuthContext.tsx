@@ -44,14 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [customer, setCustomer] = useState<CustomerUser | null>(() => {
-    try {
-      const stored = localStorage.getItem(CUSTOMER_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [customer, setCustomer] = useState<CustomerUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const configured = isSupabaseConfigured();
@@ -75,50 +68,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Get initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        await loadProfile(session.user.id);
-        // Also map to customer if none set
-        if (!customer) {
-          const custUser: CustomerUser = {
-            id: session.user.id,
-            email: session.user.email || '',
-            name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Showroom Customer',
-            phone: session.user.user_metadata?.phone || '',
-            createdAt: session.user.created_at,
-          };
-          setCustomer(custUser);
-          localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(custUser));
+    let active = true;
+    let revision = 0;
+    localStorage.removeItem(CUSTOMER_STORAGE_KEY);
+    localStorage.removeItem(REGISTERED_USERS_KEY);
+    const applySession = (next: Session | null) => {
+      const version = ++revision;
+      setLoading(true);
+      setProfile(null);
+      setSession(next);
+      setUser(next?.user ?? null);
+      const u = next?.user;
+      setCustomer(u ? { id: u.id, email: u.email || '', name: u.user_metadata?.full_name || u.email?.split('@')[0] || 'Customer', phone: u.user_metadata?.phone || '', createdAt: u.created_at } : null);
+      // Auth callbacks must not await other Supabase operations.
+      setTimeout(async () => {
+        if (!active || version !== revision) return;
+        try {
+          if (u) {
+            const result = await usersApi.getCurrentUserProfile();
+            if (active && version === revision) setProfile(result.success && result.data?.id === u.id ? result.data : null);
+          }
+        } finally {
+          if (active && version === revision) setLoading(false);
         }
-      }
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } =     supabase.auth.onAuthStateChange(async (event, session) => {
+      }, 0);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setIsPasswordRecovery(true);
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        await loadProfile(session.user.id);
-        const custUser: CustomerUser = {
-          id: session.user.id,
-          email: session.user.email || '',
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Showroom Customer',
-          phone: session.user.user_metadata?.phone || '',
-          createdAt: session.user.created_at,
-        };
-        setCustomer(custUser);
-        localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(custUser));
-      } else {
-        setProfile(null);
-      }
+      applySession(next);
     });
-
-    return () => subscription.unsubscribe();
+    return () => { active = false; subscription.unsubscribe(); };
   }, [configured]);
 
   // Customer / Admin Sign In
@@ -147,22 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    // 2. Fallback to Local Verified Customer Registry (enables smooth client logins on GitHub Pages)
-    try {
-      const registryRaw = localStorage.getItem(REGISTERED_USERS_KEY);
-      const registry: Record<string, { passwordHash: string; customer: CustomerUser }> = registryRaw ? JSON.parse(registryRaw) : {};
-      
-      const found = registry[cleanEmail];
-      if (found && found.passwordHash === password) {
-        setCustomer(found.customer);
-        localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(found.customer));
-        return {};
-      }
-    } catch {
-      // ignore
-    }
-
-    return { error: 'Invalid email or password. Please check your credentials.' };
+    return { error: 'Authentication service is not configured.' };
   };
 
   const resetPassword = async (email: string): Promise<{ error?: string }> => {
@@ -230,8 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           createdAt: data.user.created_at || new Date().toISOString(),
         };
 
-        setCustomer(newCustomer);
-        localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(newCustomer));
+        if (data.session) setCustomer(newCustomer);
 
         if (!data.session) {
           return {
@@ -246,32 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Offline / non-Supabase fallback mode
-    const userId = 'cust-' + Math.random().toString(36).substring(2, 9);
-    const newCustomer: CustomerUser = {
-      id: userId,
-      email: cleanEmail,
-      name: cleanName,
-      phone: cleanPhone,
-      createdAt: new Date().toISOString(),
-    };
-
-    setCustomer(newCustomer);
-    localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(newCustomer));
-
-    try {
-      const registryRaw = localStorage.getItem(REGISTERED_USERS_KEY);
-      const registry = registryRaw ? JSON.parse(registryRaw) : {};
-      registry[cleanEmail] = {
-        passwordHash: password,
-        customer: newCustomer,
-      };
-      localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify(registry));
-    } catch {
-      // ignore
-    }
-
-    return { user: newCustomer };
+    return { error: 'Authentication service is not configured.' };
   };
 
   const signOut = async () => {
@@ -283,6 +221,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     setProfile(null);
+    setUser(null);
+    setSession(null);
     setCustomer(null);
     localStorage.removeItem(CUSTOMER_STORAGE_KEY);
     try {
@@ -316,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     permissions: profile?.permissions ?? [],
     role: profile?.role ?? null,
     loading,
-    isCustomerLoggedIn: !!customer,
+    isCustomerLoggedIn: !!session && !!customer,
     signIn,
     resetPassword,
     updatePassword,

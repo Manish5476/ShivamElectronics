@@ -30,7 +30,7 @@ type LandingSection = {
   config?: Record<string, any>;
 };
 
-const sectionSettings = (section: LandingSection) => section.settings || section.config || {};
+const sectionSettings = (section: LandingSection) => ({ ...section.settings, ...section.config });
 
 const DEFAULT_LANDING_SECTIONS: LandingSection[] = [
   { id: 'default-announcement', type: 'announcement', title: 'Announcement', active: true, sort_order: 1, settings: { text: 'Free Surat delivery & installation · 0% Easy EMI at Jolva Showroom', link: '/offers' } },
@@ -206,7 +206,7 @@ export default function ElectronicsHome() {
             onMouseLeave={() => setHeroPaused(false)}
           >
             <div
-              className="relative aspect-[16/9] min-h-[260px] overflow-hidden rounded-[var(--se-radius-lg)] border shadow-medium bg-[var(--surface-card-muted)]"
+              className="relative aspect-[16/10] sm:aspect-[16/9] overflow-hidden rounded-[var(--se-radius-lg)] border shadow-medium bg-[var(--surface-card-muted)]"
               style={{ borderColor: 'var(--border-default)' }}
             >
               {activeSlide.desktopImageUrl || activeSlide.mobileImageUrl ? (
@@ -220,9 +220,9 @@ export default function ElectronicsHome() {
                   <img
                     src={resolvePublicImageUrl(activeSlide.desktopImageUrl || activeSlide.mobileImageUrl)}
                     alt={activeSlide.heading || activeSlide.title}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain sm:object-cover"
                     loading="eager"
-                    fetchPriority="high"
+
                   />
                 </picture>
               ) : (
@@ -257,7 +257,7 @@ export default function ElectronicsHome() {
 
               {/* Compact Bottom Action Bar (leaves poster artwork unobstructed) */}
               <div className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="glass-pill rounded-full px-4 py-2 flex items-center gap-3 shadow-md max-w-full">
+                <div className="glass-pill rounded-xl px-3 py-2 flex items-center gap-2 shadow-md max-w-full">
                   <div className="min-w-0">
                     <p className="text-xs sm:text-sm font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>
                       {activeSlide.heading || activeSlide.title}
@@ -313,7 +313,7 @@ export default function ElectronicsHome() {
               ].map(badge => (
                 <div
                   key={badge.title}
-                  className="flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xs"
+                  className="flex items-center gap-3 px-2.5 sm:px-4 py-3 rounded-xl border shadow-2xs"
                   style={{
                     backgroundColor: 'var(--surface-card)',
                     borderColor: 'var(--border-default)',
@@ -368,8 +368,8 @@ export default function ElectronicsHome() {
                         <MissingImage label={category.name} />
                       )}
                     </div>
-                    <div className="flex items-center justify-between gap-2 p-4">
-                      <h3 className="font-display text-base sm:text-xl font-bold truncate">{category.name}</h3>
+                    <div className="flex items-center justify-between gap-2 p-2.5 sm:p-4">
+                      <h3 className="font-display text-sm sm:text-xl font-bold break-words">{category.name}</h3>
                       <span
                         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:translate-x-0.5"
                         style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-primary)' }}

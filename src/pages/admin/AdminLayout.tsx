@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation, Outlet } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Outlet, Navigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Package, FolderOpen, Layers, 
   MessageCircle, Palette, FileImage, 
@@ -45,7 +45,7 @@ function AdminLayoutInner() {
         { to: '/admin/products', icon: Package, label: 'Products', permission: PERMISSIONS.DESIGNS_VIEW },
         { to: '/admin/inventory', icon: Warehouse, label: 'Inventory & Stock', permission: PERMISSIONS.DESIGNS_VIEW },
         { to: '/admin/categories', icon: FolderOpen, label: 'Categories', permission: PERMISSIONS.COLLECTIONS_VIEW },
-        { to: '/admin/brands', icon: Layers, label: 'Brands', permission: PERMISSIONS.DASHBOARD_VIEW },
+        { to: '/admin/brands', icon: Layers, label: 'Brands', permission: PERMISSIONS.COLLECTIONS_VIEW },
       ]
     },
     {
@@ -59,19 +59,20 @@ function AdminLayoutInner() {
     {
       title: 'Content & Media',
       items: [
-        { to: '/admin/appearance', icon: Palette, label: 'Appearance Studio', permission: PERMISSIONS.APPEARANCE_VIEW },
+        { to: '/admin/appearance', icon: Palette, label: 'Appearance Studio', permission: PERMISSIONS.SETTINGS_VIEW },
+        { to: '/admin/homepage', icon: Palette, label: 'Homepage Builder', permission: PERMISSIONS.HOMEPAGE_VIEW },
         { to: '/admin/slides', icon: Monitor, label: 'Hero Slides', permission: PERMISSIONS.HOMEPAGE_EDIT },
         { to: '/admin/media', icon: FileImage, label: 'Media Library', permission: PERMISSIONS.MEDIA_VIEW },
-        { to: '/admin/documents', icon: FileText, label: 'Documents & Catalogues', permission: PERMISSIONS.DASHBOARD_VIEW },
+        { to: '/admin/documents', icon: FileText, label: 'Documents & Catalogues', permission: PERMISSIONS.SETTINGS_VIEW },
       ]
     },
     {
       title: 'Company & System',
       items: [
-        { to: '/admin/company', icon: Building2, label: 'Company Profile', permission: PERMISSIONS.DASHBOARD_VIEW },
+        { to: '/admin/company', icon: Building2, label: 'Company Profile', permission: PERMISSIONS.SETTINGS_VIEW },
         { to: '/admin/users', icon: Users, label: 'Users', permission: PERMISSIONS.USERS_VIEW },
         { to: '/admin/activity', icon: Activity, label: 'Activity Log', permission: PERMISSIONS.AUDIT_VIEW },
-        { to: '/admin/settings', icon: Globe, label: 'Site Settings', permission: PERMISSIONS.DASHBOARD_VIEW },
+        { to: '/admin/settings', icon: Globe, label: 'Site Settings', permission: PERMISSIONS.SETTINGS_VIEW },
         { to: '/admin/setup', icon: Settings, label: 'Setup Guide', permission: PERMISSIONS.DASHBOARD_VIEW },
       ]
     }
@@ -85,7 +86,7 @@ function AdminLayoutInner() {
   }
 
   const allNavItems: AdminNavItem[] = navGroups.flatMap(g => g.items as AdminNavItem[]);
-  const currentItem = allNavItems.find(i => i.to === location.pathname);
+  const currentItem = allNavItems.find(i => i.to === location.pathname.replace(/\/+$/, '').toLowerCase());
 
   const themeList: { id: AdminThemeMode; name: string; icon: string }[] = [
     { id: 'editorial', name: 'Editorial', icon: '📖' },
@@ -94,9 +95,16 @@ function AdminLayoutInner() {
     { id: 'ocean', name: 'Ocean', icon: '🌊' },
   ];
 
+  const required = currentItem?.permission || PERMISSIONS.DASHBOARD_VIEW;
+  if (loading) return <div role="status" className="min-h-dvh grid place-items-center">Verifying session…</div>;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!isConfigured || profile?.id !== user.id || profile.status !== 'ACTIVE' || !hasPermission(required)) {
+    return <main className="min-h-dvh grid place-items-center p-5"><section className="max-w-md rounded-2xl border p-6 space-y-4"><h1 className="text-2xl font-bold">Access denied</h1><p>Your account does not have the required administrative permission.</p><Link className="underline" to="/">Return to store</Link><button className="block underline" onClick={handleLogout}>Sign out</button></section></main>;
+  }
+
   return (
     <div 
-      className="h-screen w-screen overflow-hidden flex font-sans antialiased"
+      className="h-dvh w-full overflow-hidden flex font-sans antialiased"
       style={{ backgroundColor: theme.colors.bg, color: theme.colors.text }}
     >
       {/* ================== SIDEBAR (Desktop) ================== */}
@@ -160,9 +168,7 @@ function AdminLayoutInner() {
         {/* Scrollable Nav Items */}
         <div className="flex-1 overflow-y-auto py-4 px-3 space-y-5 hide-scrollbar min-h-0">
           {navGroups.map((group, idx) => {
-            const items = profile?.permissions?.length 
-              ? group.items.filter(item => hasPermission(item.permission))
-              : group.items;
+            const items = group.items.filter(item => hasPermission(item.permission));
 
             if (items.length === 0) return null;
 
@@ -267,7 +273,7 @@ function AdminLayoutInner() {
         <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setSidebarOpen(false)} />
           <aside 
-            className="relative w-72 h-full flex flex-col shadow-2xl animate-slide-right"
+            className="relative w-72 max-w-[90vw] h-full flex flex-col shadow-2xl animate-slide-right"
             style={{ backgroundColor: theme.colors.surface, color: theme.colors.text }}
           >
             <div className="h-16 flex items-center justify-between px-6 border-b shrink-0" style={{ borderColor: theme.colors.border }}>
@@ -284,7 +290,7 @@ function AdminLayoutInner() {
                     {group.title}
                   </h3>
                   <nav className="space-y-0.5">
-                    {group.items.map(item => {
+                    {group.items.filter(item => hasPermission(item.permission)).map(item => {
                       const isActive = location.pathname.startsWith(item.to);
                       return (
                         <Link
@@ -331,7 +337,7 @@ function AdminLayoutInner() {
       )}
 
       {/* ================== MAIN CONTENT COLUMN ================== */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+      <div className="flex-1 flex flex-col h-dvh overflow-hidden min-w-0">
         
         {/* Top Header - Fixed & Styled Like Reference Image 2 */}
         <header 

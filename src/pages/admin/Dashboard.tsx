@@ -100,7 +100,7 @@ export default function Dashboard() {
       <div className="flex-1 min-h-0 flex flex-col justify-center items-center h-64 gap-3">
         <div 
           className="w-8 h-8 border-3 border-t-transparent rounded-full animate-spin"
-          style={{ borderColor: theme.colors.border, borderTopColor: theme.colors.brand }}
+          style={{ borderLeftColor: theme.colors.border, borderRightColor: theme.colors.border, borderBottomColor: theme.colors.border, borderTopColor: theme.colors.brand }}
         />
         <p className="text-xs font-semibold opacity-60">Loading dashboard metrics...</p>
       </div>

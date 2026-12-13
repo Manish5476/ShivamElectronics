@@ -118,28 +118,6 @@ export const purchaseTokenService = {
         return { success: false, error: error.message };
       }
 
-      // Also create an enquiry CRM record for showroom staff visibility
-      const itemsSummary = payload.items
-        .map(i => `${i.name} (x${i.quantity}) - ₹${(i.sellingPrice * i.quantity).toLocaleString('en-IN')}`)
-        .join('\n');
-
-      await supabase.from('enquiries').insert({
-        customer_name: payload.customer.name,
-        customer_email: payload.customer.email,
-        customer_phone: payload.customer.phone || '9574219663',
-        enquiry_type: 'PRODUCT',
-        quantity: payload.items.reduce((acc, i) => acc + i.quantity, 0),
-        status: 'NEW',
-        message:
-          `[PURCHASE TOKEN: ${tokenCode}]\n` +
-          `Total: ₹${payload.totalAmount.toLocaleString('en-IN')} (Saved ₹${payload.totalSavings.toLocaleString('en-IN')})\n` +
-          `Fulfillment: ${payload.fulfillmentType === 'SHOWROOM_PICKUP' ? 'Showroom Pickup (Jolva)' : 'Doorstep Delivery'}\n` +
-          `Payment Mode: ${payload.paymentPreference}\n` +
-          (payload.deliveryAddress ? `Delivery Address: ${payload.deliveryAddress}\n` : '') +
-          `Items:\n${itemsSummary}`,
-        notes: `Token: ${tokenCode} | Valid until: ${expires.toLocaleDateString('en-IN')}`,
-      });
-
       return { success: true, token: mapRow(data) };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to save purchase token' };

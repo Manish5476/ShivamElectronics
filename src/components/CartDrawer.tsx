@@ -15,6 +15,7 @@ import { resolvePublicImageUrl } from '../lib/publicImages';
 export default function CartDrawer() {
   const {
     items,
+    syncError,
     isCartDrawerOpen,
     closeCart,
     removeFromCart,
@@ -117,6 +118,7 @@ export default function CartDrawer() {
             )}
             <button
               onClick={closeCart}
+              aria-label="Close cart"
               className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors"
             >
               <X size={16} />
@@ -124,6 +126,7 @@ export default function CartDrawer() {
           </div>
         </div>
 
+        {syncError && <p role="alert" className="px-4 py-2 text-sm bg-amber-50 text-amber-900">{syncError}</p>}
         {/* Scrollable Items Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 divide-y divide-slate-100">
           {items.length === 0 ? (

@@ -157,9 +157,9 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </div>
 
       {/* ── Floating Architectural Luxury Header ───────────────── */}
-      <header className="sticky top-1.5 z-50 px-3 sm:px-6 md:px-8 lg:px-10 transition-all duration-300">
+      <header className="sticky top-0 z-50 px-2 sm:px-5 lg:px-8 transition-all duration-300">
         <div
-          className={`max-w-7xl mx-auto rounded-[2rem] sm:rounded-full transition-all duration-300 border ${
+          className={`max-w-7xl mx-auto rounded-b-2xl transition-all duration-300 border ${
             isScrolled
               ? 'backdrop-blur-2xl shadow-[0_12px_40px_rgba(59,16,4,0.10)] py-2.5 px-3.5 sm:px-5'
               : 'backdrop-blur-xl shadow-soft py-2.5 px-3.5 sm:px-5'
@@ -174,19 +174,19 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
           <div className="flex items-center justify-between gap-2 sm:gap-4 h-12 sm:h-14">
 
             {/* Brand Logo */}
-            <Link to="/" className="flex items-center gap-2 sm:gap-3 flex-shrink-0 group min-w-0">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 shrink min-w-0 group">
               <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-white p-1 border shadow-xs shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300" style={{ borderColor: 'var(--border-default)' }}>
                 <img src={brandLogoSrc} alt={`${siteSettings.siteName} logo`} className="h-full w-full object-contain" />
               </div>
               <div className="flex min-w-0 flex-col">
                 <span
-                  className="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-none whitespace-nowrap transition-colors"
+                  className="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-none truncate transition-colors"
                   style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}
                 >
                   {siteSettings.siteName || 'SHIVAM ELECTRONICS'}
                 </span>
                 <span
-                  className="text-[8px] sm:text-[10px] font-extrabold tracking-[0.18em] uppercase mt-1 whitespace-nowrap truncate"
+                  className="hidden min-[375px]:block text-[8px] sm:text-[10px] font-extrabold tracking-[0.12em] uppercase mt-1 whitespace-nowrap truncate"
                   style={{ color: 'var(--action-primary)' }}
                 >
                   {siteSettings.siteTagline || t('Jolva Flagship Showroom')}
@@ -296,7 +296,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               >
                 <ShoppingBag size={17} />
                 {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--action-primary)] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white">
                     {totalItems}
                   </span>
                 )}
@@ -311,7 +311,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                       className="flex items-center gap-1.5 py-1 px-2 sm:px-2.5 rounded-full hover:bg-slate-100 border border-slate-200 transition-colors"
                       title="Customer Profile & Tokens"
                     >
-                      <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                      <div className="w-6 h-6 rounded-full bg-[var(--action-primary)] text-white flex items-center justify-center font-bold text-xs">
                         {customer.name.charAt(0).toUpperCase()}
                       </div>
                       <span className="hidden sm:inline text-xs font-bold text-slate-800 max-w-[80px] truncate">
@@ -362,7 +362,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               {/* Book Showroom Visit CTA */}
               <Link
                 to="/contact?tab=booking"
-                className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full whitespace-nowrap bg-indigo-600 text-white hover:bg-slate-900 hover:shadow-md transition-all active:scale-95 shadow-sm"
+                className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full whitespace-nowrap bg-[var(--action-primary)] text-white hover:bg-slate-900 hover:shadow-md transition-all active:scale-95 shadow-sm"
               >
                 <span>{t('header.bookShort')}</span>
                 <ArrowRight size={13} />
@@ -401,7 +401,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     placeholder={t('header.searchPlaceholder')}
-                    className="w-full pl-12 pr-28 py-3 text-sm focus:outline-none border border-slate-200 rounded-full bg-slate-50 text-slate-900 focus:border-indigo-500 focus:bg-white shadow-xs transition-colors"
+                    className="w-full pl-12 pr-28 py-3 text-sm focus:outline-none border border-slate-200 rounded-full bg-slate-50 text-slate-900 focus:border-[var(--action-primary)] focus:bg-white shadow-xs transition-colors"
                   />
                   <button
                     type="submit"
@@ -488,7 +488,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                     <Ticket size={16} className="text-indigo-600" />
                     {t('nav.tokens')}
                   </span>
-                  <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-indigo-600 text-white">
+                  <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[var(--action-primary)] text-white">
                     {t('Vouchers')}
                   </span>
                 </Link>
@@ -498,7 +498,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                   {isCustomerLoggedIn && customer ? (
                     <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                        <div className="w-8 h-8 rounded-full bg-[var(--action-primary)] text-white flex items-center justify-center font-bold text-xs">
                           {customer.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -534,7 +534,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                   <Link
                     to="/contact?tab=booking"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-2 w-full py-3.5 text-sm font-bold rounded-full bg-indigo-600 text-white shadow-soft hover:bg-slate-900 transition-colors"
+                    className="flex items-center justify-center gap-2 w-full py-3.5 text-sm font-bold rounded-full bg-[var(--action-primary)] text-white shadow-soft hover:bg-slate-900 transition-colors"
                   >
                     <span>{t('header.bookVisit')}</span>
                     <ArrowRight size={14} />
@@ -828,7 +828,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
           <div className="relative">
             <ShoppingBag size={18} />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white">
+              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-[var(--action-primary)] text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white">
                 {totalItems}
               </span>
             )}

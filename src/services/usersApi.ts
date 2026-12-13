@@ -54,72 +54,21 @@ export const usersApi = {
         .eq('id', user.id)
         .single();
 
-      // If users table doesn't exist, return default profile
-      if (profileError) {
-        if (isTableMissingError(profileError)) {
-          // Table doesn't exist - user gets SUPER_ADMIN by default (first user)
-          return {
-            success: true,
-            data: {
-              id: user.id,
-              email: user.email || '',
-              name: null,
-              role: 'SUPER_ADMIN',
-              permissions: ROLE_PERMISSIONS.SUPER_ADMIN,
-              status: 'ACTIVE',
-            },
-          };
-        }
-        
-        // User doesn't exist in users table yet - create with SUPER_ADMIN role
-        const { error: insertError } = await supabase
-          .from('users')
-          .insert({
-            id: user.id,
-            email: user.email,
-            status: 'ACTIVE',
-          });
-
-        if (insertError) {
-          if (isTableMissingError(insertError)) {
-            return {
-              success: true,
-              data: {
-                id: user.id,
-                email: user.email || '',
-                name: null,
-                role: 'SUPER_ADMIN',
-                permissions: ROLE_PERMISSIONS.SUPER_ADMIN,
-                status: 'ACTIVE',
-              },
-            };
-          }
-          return { success: false, error: insertError.message };
-        }
-
-        return {
-          success: true,
-          data: {
-            id: user.id,
-            email: user.email || '',
-            name: null,
-            role: 'SUPER_ADMIN',
-            permissions: ROLE_PERMISSIONS.SUPER_ADMIN,
-            status: 'ACTIVE',
-          },
-        };
-      }
-
-      const role = (profile as any).roles?.[0]?.name as Role || 'SUPER_ADMIN';
-      const permissions = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.SUPER_ADMIN;
-
+      if (profileError || !profile) return { success: false, error: profileError?.message || 'No staff profile' };
+      const relation = (profile as any).roles;
+      const role = (Array.isArray(relation) ? relation[0]?.name : relation?.name) as Role | undefined;
+      const { data: grants, error: grantsError } = await supabase.rpc('get_user_permissions', { user_id: user.id });
+      if (grantsError) return { success: false, error: grantsError.message };
+      const permissions = profile.status === 'ACTIVE' && role
+        ? (Array.isArray(grants) ? grants.map((entry: any) => typeof entry === 'string' ? entry : entry.permission_name || entry.name).filter(Boolean) : []) as Permission[]
+        : [];
       return {
         success: true,
         data: {
           id: profile.id,
           email: profile.email,
           name: profile.name,
-          role,
+          role: role || null,
           permissions,
           status: profile.status as any,
         },
@@ -142,26 +91,12 @@ export const usersApi = {
         .order('created_at', { ascending: false });
 
       if (error) {
-        if (isTableMissingError(error)) {
-          const isRec = error.code === '42P17' || (error.message || '').toLowerCase().includes('recursion');
-          const { data: { user } } = await supabase.auth.getUser();
-          const fallback = [{
-            id: user?.id || '895fb93e-e82b-44b8-90bb-8454edc9ef47',
-            email: user?.email || 'admin@shivamelectronics.com',
-            name: user?.user_metadata?.name || 'Administrator',
-            status: 'ACTIVE',
-            last_login: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-            roles: [{ id: 'super_admin', name: 'SUPER_ADMIN' }]
-          }];
-          return { success: true, data: fallback, isRecursionError: isRec };
-        }
         return { success: false, error: error.message };
       }
 
-      return { success: true, data: data || [] };
+      return { success: true, data: (data || []).map(u => ({ ...u, roles: Array.isArray(u.roles) ? u.roles : u.roles ? [u.roles] : [] })) };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message };
     }
   },
 
@@ -173,10 +108,9 @@ export const usersApi = {
       const { error } = await supabase
         .from('users')
         .update({ role_id: roleId })
-        .eq('id', userId);
+        .eq('id', userId).select('id').single();
 
       if (error) {
-        if (isTableMissingError(error)) return { success: true };
         return { success: false, error: error.message };
       }
       return { success: true };
@@ -193,10 +127,9 @@ export const usersApi = {
       const { error } = await supabase
         .from('users')
         .update({ status })
-        .eq('id', userId);
+        .eq('id', userId).select('id').single();
 
       if (error) {
-        if (isTableMissingError(error)) return { success: true };
         return { success: false, error: error.message };
       }
       return { success: true };
@@ -218,22 +151,12 @@ export const usersApi = {
         .order('name');
 
       if (error) {
-        if (isTableMissingError(error)) {
-          // Return default roles if table doesn't exist
-          const defaultRoles = Object.entries(ROLES).map(([key, name]) => ({
-            id: key.toLowerCase(),
-            name,
-            description: '',
-            is_system: true,
-          }));
-          return { success: true, data: defaultRoles };
-        }
         return { success: false, error: error.message };
       }
 
       return { success: true, data: data || [] };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message };
     }
   },
 
@@ -285,13 +208,12 @@ export const usersApi = {
         .limit(limit);
 
       if (error) {
-        if (isTableMissingError(error)) return { success: true, data: [] };
         return { success: false, error: error.message };
       }
 
       return { success: true, data: data || [] };
     } catch (err: any) {
-      return { success: true, data: [] };
+      return { success: false, error: err.message };
     }
   },
 };
