@@ -1,3 +1,4 @@
+import { supabase as usageClient } from '../../lib/supabase';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Upload,
@@ -149,6 +150,11 @@ export default function MediaLibrary() {
     );
   };
 
+  const inspectUsage = async (id:string) => {
+    const {data,error}=await usageClient.rpc('media_usage',{p_asset:id});
+    if(error){alert(error.message);return;}
+    alert(data?.length ? 'Referenced by: '+data.join(', ') : 'No exact URL references found. Physical file retained for safety.');
+  };
   const handleDelete = async (id: string) => {
     const asset = assets.find(item => item.id === id);
     if (!asset) return;
@@ -522,10 +528,11 @@ export default function MediaLibrary() {
                         >
                           <ExternalLink size={14} />
                         </a>
-                        <button
+                        <button title="Check references" className="p-2 bg-white rounded-lg text-slate-700 shadow-sm" onClick={()=>inspectUsage(asset.id)}>Usage</button>
+                          <button
                           onClick={() => handleDelete(asset.id)}
                           className="p-2 bg-white rounded-lg text-rose-600 hover:bg-rose-50 shadow-sm"
-                          title="Delete image"
+                          title="Remove asset metadata"
                         >
                           <Trash2 size={14} />
                         </button>

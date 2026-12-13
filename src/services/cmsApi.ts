@@ -337,8 +337,14 @@ export const homepageApi = {
 };
 
 // ============ SITE SETTINGS ============
+let settingsRequest: Promise<{success:boolean;data:Record<string,string>;error?:string}>|null=null;
 export const siteSettingsApi = {
-  async getAll() {
+  getAll() {
+    if(settingsRequest)return settingsRequest;
+    settingsRequest=this.fetchAll().finally(()=>{settingsRequest=null});
+    return settingsRequest;
+  },
+  async fetchAll() {
     if (!isSupabaseConfigured()) return { success: true, data: {} as Record<string, string> };
     
     try {

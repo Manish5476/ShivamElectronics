@@ -1,3 +1,4 @@
+import { storefrontData } from '../services/storefrontData';
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -69,7 +70,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
     companyApi.getProfile().then(res => {
       if (res.data) setProfile(res.data);
     });
-    categoriesApi.getAll().then(result => {
+    storefrontData.categories().then(result => {
       if (result.success) {
         setCategoryLinks((result.data || [])
           .filter(category => category.status === 'ACTIVE' && category.showOnLanding !== false)
@@ -157,9 +158,9 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </div>
 
       {/* ── Floating Architectural Luxury Header ───────────────── */}
-      <header className="sticky top-0 z-50 px-2 sm:px-5 lg:px-8 transition-all duration-300">
+      <header className="showroom-header sticky top-0 z-50 transition-all duration-300">
         <div
-          className={`max-w-7xl mx-auto rounded-b-2xl transition-all duration-300 border ${
+          className={`max-w-7xl mx-auto transition-all duration-300 ${
             isScrolled
               ? 'backdrop-blur-2xl shadow-[0_12px_40px_rgba(59,16,4,0.10)] py-2.5 px-3.5 sm:px-5'
               : 'backdrop-blur-xl shadow-soft py-2.5 px-3.5 sm:px-5'

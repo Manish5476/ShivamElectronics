@@ -1,3 +1,5 @@
+import ShowroomPageHero from '../components/ShowroomPageHero';
+import {PUBLIC_IMAGE_ASSETS} from '../lib/publicImages';
 import { Link } from 'react-router-dom';
 import { useBrands } from '../hooks/useElectronicsData';
 import { Award, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
@@ -23,24 +25,7 @@ export default function Brands() {
     <div className="bg-[var(--color-bg)] min-h-screen py-6 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Editorial Brand Hero */}
-        <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-20 mb-12 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-hero)' }}>
-          <div aria-hidden className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full blur-3xl opacity-40 bg-[var(--color-primary)]" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-20 -right-20 w-80 h-80 rounded-full blur-3xl opacity-30 bg-[var(--color-accent)]" />
-
-          <div className="relative z-10 max-w-3xl">
-            <span className="glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-[var(--color-primary)] mb-5 shadow-sm">
-              <ShieldCheck size={13} className="text-emerald-600" />
-              {t('100% Authorized Retailer')}
-            </span>
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              {t('World-Class')} <span className="text-gradient">{t('Brand Partners')}</span>
-            </h1>
-            <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)]">
-              {t('Direct Tier-1 relationships with leading global innovators: Sony, LG, Samsung, Haier, Godrej, and handcrafted home furnishings with authentic manufacturer warranties.')}
-            </p>
-          </div>
-        </section>
+        <ShowroomPageHero title="Trusted brands" eyebrow="Brand partners" description="Explore genuine electronics and home appliance brands. Browse each collection for available models." image={PUBLIC_IMAGE_ASSETS.find(a=>a.title==='Trusted Since Day One - Genuine Brands')?.path}><Link to="/products" className="showroom-hero-cta">Explore collection <ArrowRight size={15}/></Link><Link to="/contact" className="showroom-hero-secondary">Visit showroom</Link></ShowroomPageHero>
 
         {/* Curved Glassmorphic Brand Pedestals Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-16">

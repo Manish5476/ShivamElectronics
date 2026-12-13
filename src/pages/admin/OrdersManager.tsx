@@ -273,7 +273,7 @@ export default function OrdersManager() {
       >
         {/* Status Pills */}
         <div 
-          className="flex items-center p-1 rounded-full border gap-1 overflow-x-auto hide-scrollbar"
+          className="flex items-center p-1 rounded-full border gap-1 overflow-x-auto min-w-0"
           style={{ backgroundColor: theme.colors.surfaceSoft, borderColor: theme.colors.border }}
         >
           {[
@@ -306,7 +306,7 @@ export default function OrdersManager() {
 
         {/* Search input & View switchers */}
         <div className="flex items-center gap-2">
-          <div className="relative min-w-[240px]">
+          <div className="relative flex-1 min-w-0 sm:min-w-[180px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
             <input
               type="text"

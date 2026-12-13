@@ -394,6 +394,8 @@ h1, h2, h3, h4, h5, h6, .font-display {
 
 /* ===== Shivam Admin + commerce detail polish ===== */
 .admin-theme-wrapper {
+  --font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: var(--font-body);
   --admin-radius: var(--se-radius-md);
   background: var(--admin-bg, var(--surface-page));
 }
@@ -536,6 +538,8 @@ dialog::backdrop {
   --color-accent: var(--admin-brand);
   font-family: Inter, system-ui, sans-serif;
 }
+.admin-theme-wrapper :where(button,input,textarea,select,h1,h2,h3,h4,h5,h6,.font-display,.font-sans) { font-family:var(--font-body); }
+.admin-theme-wrapper { --surface-page:var(--admin-bg); --surface-card:var(--admin-surface); --surface-card-muted:var(--admin-surface-soft); --text-primary:var(--admin-text); --text-muted:var(--admin-text-muted); }
 .erp-page { flex:1; min-height:0; min-width:0; overflow-y:auto; padding:clamp(12px,2.3vw,28px); display:flex; flex-direction:column; gap:18px; background:var(--admin-bg); color:var(--admin-text); }
 .erp-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
 .erp-heading h1 { font-size:clamp(1.35rem,2vw,1.9rem); font-weight:750; letter-spacing:-.045em; line-height:1.2; }
@@ -558,6 +562,86 @@ dialog::backdrop {
 @media(max-width:640px) {
   .erp-page { gap:12px; }
   .erp-table { min-width:480px; }
+  .dashboard-workspace .erp-table { min-width:0; table-layout:fixed; }
+  .dashboard-workspace .erp-table th:first-child { width:56%; }
+  .dashboard-workspace .erp-table th,.dashboard-workspace .erp-table td { padding:9px 5px; font-size:11px; white-space:normal; overflow-wrap:anywhere; }
+  .dashboard-workspace .erp-table td p { font-size:10px; }
+  .dashboard-workspace .erp-panel { min-width:0; }
+  .dashboard-workspace .dashboard-stock-summary > div { padding:8px 5px; }
+  .dashboard-workspace .dashboard-stock-summary p { overflow-wrap:anywhere; }
   .admin-theme-wrapper main { min-width:0; }
   .admin-theme-wrapper input:not([type=checkbox]):not([type=radio]),.admin-theme-wrapper select,.admin-theme-wrapper textarea { max-width:100%; }
 }
+/* Consistent ERP presentation for legacy pages without replacing their business logic. */
+.erp-shell-content > div { min-width:0; }
+.erp-shell-content h1 { font-size:clamp(1.15rem,2vw,1.65rem); letter-spacing:-.035em; line-height:1.25; }
+.erp-shell-content h2 { letter-spacing:-.02em; }
+.erp-shell-content :where(input,select,textarea):not([type=checkbox]):not([type=radio]) { border-color:var(--admin-border); max-width:100%; }
+.erp-shell-content :where(input,select,textarea):focus-visible { outline-color:var(--admin-brand); }
+.erp-shell-content table { font-variant-numeric:tabular-nums; }
+.erp-shell-content th { font-weight:650; }
+.erp-shell-content :where(.overflow-x-auto,.erp-table-wrap) { scrollbar-width:thin; overscroll-behavior-inline:contain; }
+.erp-shell-content :where([role=dialog]) { max-width:100%; max-height:calc(100dvh - 1rem); }
+.erp-shell-content .erp-primary,.erp-shell-content .erp-secondary { min-height:40px; }
+@media(max-width:640px) {
+ .erp-shell-content > div { padding-inline:12px; }
+ .erp-shell-content :where(.fixed.inset-0) > :where(div,section) { max-width:calc(100vw - 16px); }
+ .erp-shell-content :where(.erp-heading) { align-items:flex-start; }
+ .erp-shell-content :where(.erp-input) { font-size:16px; }
+}
+/* Showroom merchandising direction: cream navigation, terracotta commerce bands and product-led tiles. */
+.showroom-header { background:#f7e8cd; border-bottom:1px solid #c9a46c; box-shadow:0 2px 10px #3b100411; }
+.showroom-header > div { background:transparent!important; box-shadow:none!important; backdrop-filter:none!important; }
+.showroom-hero { background:#a63012; color:#fff2d9; border-bottom:3px solid #d6ae72; }
+.showroom-hero-inner { max-width:1280px; margin:auto; display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); align-items:center; gap:24px; padding:clamp(22px,4vw,58px) clamp(16px,4vw,60px); }
+.showroom-hero-copy { min-width:0; }
+.showroom-kicker { font-size:.73rem; letter-spacing:.15em; text-transform:uppercase; font-weight:700; color:#ffe2ad; margin-bottom:12px; }
+.showroom-hero h1 { font-family:var(--font-heading), sans-serif; font-size:clamp(2rem,5.2vw,4.7rem); text-transform:uppercase; font-weight:700; line-height:1.04; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.showroom-hero-description { margin-top:15px; font-size:clamp(.87rem,1.6vw,1.12rem); line-height:1.5; color:#f9dfbd; }
+.showroom-hero-cta,.showroom-hero-secondary { display:inline-flex; gap:8px; align-items:center; padding:12px 18px; border-radius:6px; font-size:.85rem; font-weight:750; }
+.showroom-hero-cta { background:#f8e8c9; color:#641e0a; }
+.showroom-hero-secondary { border:1px solid #e0b57e; color:#fff1d7; }
+.showroom-hero-art { position:relative; overflow:hidden; border-radius:12px; background:#d9a77b; min-width:0; aspect-ratio:1.45; }
+.showroom-hero-art picture,.showroom-hero-art img { display:block; width:100%; height:100%; object-fit:contain; }
+.showroom-hero-art-crop picture { width:172%; margin-left:-72%; }
+.showroom-hero-art-crop img { object-fit:cover; }
+.showroom-trust { padding:12px 16px; background:#f7e9d1; color:#64210c; }
+.showroom-trust > div { background:transparent!important; border-color:#d8bc91!important; box-shadow:none; }
+.showroom-category-section { background:#94280e; border-bottom:3px solid #d6ae72; color:#fff0d3; }
+.showroom-category-section h2,.showroom-category-section h3 { color:#fff0d3!important; }
+.showroom-category-section p,.showroom-category-section a { color:#ffe4b6; }
+.showroom-category-tile { display:flex; flex-direction:column; min-width:0; overflow:hidden; border:1px solid #d8aa72; border-radius:10px; background:#b7421c; transition:transform .18s,box-shadow .18s; }
+.showroom-category-tile:hover { transform:translateY(-3px); box-shadow:0 7px 15px #46100755; }
+.showroom-category-image { height:clamp(100px,14vw,175px); overflow:hidden; background:#e6c5a0; }
+.showroom-category-image img { object-fit:contain!important; }
+.showroom-category-tile > div:last-child { min-height:56px; }
+.showroom-brand-hero { background:#a63012; color:#fff0d3; }
+.dashboard-metric { transition:border-color .16s, transform .16s; }
+.dashboard-metric:hover { border-color:var(--admin-brand); transform:translateY(-1px); }
+@media(max-width:767px) {
+ .showroom-hero-inner { grid-template-columns:1fr; gap:18px; }
+ .showroom-hero h1 { font-size:clamp(2rem,8vw,3rem); }
+ .showroom-hero-art { aspect-ratio:1.65; }
+ .showroom-hero-art-crop picture { width:160%; margin-left:-60%; }
+ .showroom-category-section h3 { font-size:1rem!important; }
+ .showroom-trust > div { padding:8px!important; }
+}
+/* Fine-tune the reference-inspired composition for real retail content. */
+.showroom-header,.showroom-hero-description,.showroom-hero-cta,.showroom-hero-secondary,.showroom-trust { font-family:Inter,system-ui,sans-serif; }
+.showroom-category-section :where(a.btn,a[class*="glass"],a[class*="rounded-full"]) { color:#631e0c!important; background:#f8e8c9; }
+.showroom-trust p { white-space:normal!important; overflow:visible!important; text-overflow:clip!important; overflow-wrap:anywhere; line-height:1.35; }
+@media(min-width:768px) {
+ .showroom-hero-inner { padding-block:32px; }
+ .showroom-hero-art { max-height:360px; aspect-ratio:1.7; }
+ .showroom-hero h1 { font-size:clamp(2.6rem,4.8vw,4.2rem); }
+}
+@media(max-width:640px) {
+ .showroom-trust > div { align-items:flex-start; }
+ .showroom-trust > div > div:first-child { width:26px;height:26px; }
+ .showroom-trust p { font-size:10px; }
+}
+.showroom-page-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.95fr); gap:24px; align-items:center; padding:clamp(18px,3.5vw,44px); background:#a63012; color:#fff0d3; border-radius:12px; margin-bottom:28px; border:1px solid #bb642c; }
+.showroom-page-copy h1 { font-family:var(--font-heading); font-size:clamp(2rem,4vw,3.7rem); font-weight:700; text-transform:uppercase; line-height:1.08; }
+.showroom-page-art { min-width:0; overflow:hidden; border-radius:9px; background:#f0d9ba; }
+.showroom-page-art img { height:clamp(145px,23vw,290px); width:100%; object-fit:contain; }
+@media(max-width:767px){.showroom-page-hero{grid-template-columns:1fr;gap:16px}.showroom-page-art img{height:180px}}

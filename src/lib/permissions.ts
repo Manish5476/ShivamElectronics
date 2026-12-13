@@ -7,6 +7,7 @@ export const PERMISSIONS = {
   VARIANTS_VIEW: 'variants.view',
   VARIANTS_MANAGE: 'variants.manage',
   CUSTOMERS_VIEW: 'customers.view',
+  CUSTOMERS_EDIT: 'customers.edit',
   
   // Homepage
   HOMEPAGE_VIEW: 'homepage.view',

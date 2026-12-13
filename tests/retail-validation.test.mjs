@@ -13,3 +13,6 @@ test('variant options retain category-specific names',()=>assert.deepEqual({...v
 test('variant rejects missing and duplicate options',()=>{for(const s of ['', 'Color', 'Color: ', 'Color: Red\nColor: Blue'])assert.throws(()=>v.parseVariantAttributes(s))});
 test('variant price and stock validation',()=>{assert.equal(v.validVariantPricing('49999.99','0'),true);for(const a of [['','1'],['-1','1'],['1','1.5'],['1','-1']])assert.equal(v.validVariantPricing(...a),false)});
 test('permissions fail closed for unknown roles and limited grants',()=>{assert.deepEqual(p.getPermissionsForRole('UNKNOWN'),[]);assert.equal(p.hasPermission([],p.PERMISSIONS.HOMEPAGE_PUBLISH),false);assert.equal(p.hasAllPermissions([p.PERMISSIONS.INVENTORY_VIEW],[p.PERMISSIONS.INVENTORY_VIEW,p.PERMISSIONS.INVENTORY_ADJUST]),false)});
+
+test('cart keys isolate variants of the same product',()=>{assert.notEqual(v.cartLineKey({productId:'p',variantId:'a'}),v.cartLineKey({productId:'p',variantId:'b'}));assert.equal(v.cartLineKey({productId:'p'}),'p')});
+test('cart quantities respect stock and maximum',()=>{assert.equal(v.capCartQuantity(25,4),4);assert.equal(v.capCartQuantity(150),99);assert.equal(v.capCartQuantity(2,2),2)});

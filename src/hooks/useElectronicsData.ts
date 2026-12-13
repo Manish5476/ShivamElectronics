@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
-import { productsApi, categoriesApi, brandsApi, bannersApi } from '../services/electronicsApi';
-import type { Product, Category, Brand, Banner } from '../types/electronics';
+import { storefrontData } from '../services/storefrontData';
+import type { Product, Category, Brand, Banner, ProductFilters } from '../types/electronics';
 
-export function useProducts(filters?: any) {
+export function useProducts(filters?: ProductFilters) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const filterKey=JSON.stringify(filters||{});
   useEffect(() => {
     let cancelled = false;
     const fetchProducts = async () => {
       setLoading(true);
-      const res = await productsApi.getAll(filters);
+      const res = await storefrontData.products(filters);
       if (!cancelled) {
         if (res.success && res.data) {
           setProducts(res.data);
@@ -20,7 +21,7 @@ export function useProducts(filters?: any) {
     };
     fetchProducts();
     return () => { cancelled = true; };
-  }, [filters]);
+  }, [filterKey]);
 
   return { products, loading };
 }
@@ -33,7 +34,7 @@ export function useCategories() {
     let cancelled = false;
     const fetchCategories = async () => {
       setLoading(true);
-      const res = await categoriesApi.getAll();
+      const res = await storefrontData.categories();
       if (!cancelled) {
         if (res.success && res.data) {
           setCategories(res.data);
@@ -56,7 +57,7 @@ export function useBrands() {
     let cancelled = false;
     const fetchBrands = async () => {
       setLoading(true);
-      const res = await brandsApi.getAll();
+      const res = await storefrontData.brands();
       if (!cancelled) {
         if (res.success && res.data) {
           setBrands(res.data);
@@ -79,7 +80,7 @@ export function useBanners() {
     let cancelled = false;
     const fetchBanners = async () => {
       setLoading(true);
-      const res = await bannersApi.getAll();
+      const res = await storefrontData.banners();
       if (!cancelled) {
         if (res.success && res.data) {
           setBanners(res.data);

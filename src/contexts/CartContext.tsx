@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom';
+import type { Database } from '../types/database.generated';
+import { cartLineKey, capCartQuantity } from '../lib/retailValidation';
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import type { Product } from '../types/electronics';
 import { useAuth } from './AuthContext';
@@ -5,6 +8,9 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export interface CartItem {
   productId: string;
+  variantId?: string | null;
+  sku?: string;
+  availableQuantity?: number;
   name: string;
   translations?: Product['translations'];
   slug: string;
@@ -20,7 +26,7 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   syncError: string;
-  addToCart: (product: Product, quantity?: number) => void;
+  addToCart: (product: Product, quantity?: number, variant?: Database['public']['Tables']['product_variants']['Row']) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -78,6 +84,8 @@ function saveCartItemsForIdentity(userId: string | null, items: CartItem[]) {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const {pathname}=useLocation();
+  const storefront=!pathname.toLowerCase().startsWith('/admin');
   const { user, loading: authLoading } = useAuth();
   const currentUserId = user?.id || null;
   const activeUserIdRef = useRef<string | null>(null);
@@ -87,6 +95,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
 
   useEffect(() => {
+    if (!storefront) {setReadyIdentity(undefined);setIsCartDrawerOpen(false);return;}
     if (authLoading) return;
     let active = true;
     setReadyIdentity(undefined);
@@ -106,10 +115,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       const guest = loadCartItemsForIdentity(null);
       const base = Array.isArray(data?.items) ? data.items as CartItem[] : loadCartItemsForIdentity(id);
-      const map = new Map(base.map(item => [item.productId, item]));
+      const map = new Map(base.map(item => [cartLineKey(item), item]));
       for (const item of guest) {
-        const previous = map.get(item.productId);
-        map.set(item.productId, { ...item, quantity: Math.min(99, item.quantity + (previous?.quantity || 0)) });
+        const previous = map.get(cartLineKey(item));
+        map.set(cartLineKey(item), { ...item, quantity: capCartQuantity(item.quantity + (previous?.quantity || 0), item.availableQuantity) });
       }
       const merged = Array.from(map.values());
       if (guest.length) {
@@ -124,10 +133,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
     void hydrate().catch(() => { if (active) setSyncError('Cart connection failed.'); });
     return () => { active = false; };
-  }, [currentUserId, authLoading]);
+  }, [currentUserId, authLoading, storefront]);
 
   useEffect(() => {
-    if (authLoading || readyIdentity !== currentUserId) return;
+    if (!storefront || authLoading || readyIdentity !== currentUserId) return;
     saveCartItemsForIdentity(currentUserId, items);
     if (!currentUserId) return;
     const timer = setTimeout(async () => {
@@ -136,25 +145,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
       else setSyncError('');
     }, 300);
     return () => clearTimeout(timer);
-  }, [items, currentUserId, readyIdentity, authLoading]);
+  }, [items, currentUserId, readyIdentity, authLoading,storefront]);
 
-  const addToCart = (product: Product, quantity: number = 1) => {
+  const addToCart = (product: Product, quantity: number = 1, variant?: Database['public']['Tables']['product_variants']['Row']) => {
     if (readyIdentity !== currentUserId || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return;
+    if (variant && (variant.product_id !== product.id || !variant.active)) return;
+    const availableQuantity = variant ? variant.stock_quantity : product.stockQuantity;
+    if (availableQuantity !== undefined && availableQuantity !== null && availableQuantity < quantity) { setSyncError('Requested quantity exceeds available stock.');setIsCartDrawerOpen(true);return; }
     const primaryImg =
+      variant?.image_url ||
       product.images?.find(i => i.isPrimary)?.imageUrl ||
       product.images?.[0]?.imageUrl ||
       'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=700&q=80';
 
-    const price = product.sellingPrice || product.mrp || 0;
-    const mrp = product.mrp || price;
+    const price = variant?.price ?? product.sellingPrice ?? product.mrp ?? 0;
+    const mrp = variant ? price : product.mrp || price;
 
     setItems(prev => {
-      const existingIdx = prev.findIndex(item => item.productId === product.id);
+      const existingIdx = prev.findIndex(item => cartLineKey(item) === cartLineKey({productId:product.id,variantId:variant?.id}));
       if (existingIdx > -1) {
         const next = [...prev];
         next[existingIdx] = {
           ...next[existingIdx],
-          quantity: Math.min(99, next[existingIdx].quantity + quantity),
+          quantity: capCartQuantity(next[existingIdx].quantity + quantity, availableQuantity ?? undefined),
+          availableQuantity: availableQuantity ?? undefined,
         };
         return next;
       }
@@ -163,8 +177,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...prev,
         {
           productId: product.id,
-          name: product.name,
-          translations: product.translations,
+          variantId: variant?.id,
+          sku: variant?.sku || product.sku,
+          availableQuantity: availableQuantity ?? undefined,
+          name: variant ? product.name+' – '+variant.sku : product.name,
+          translations: variant ? undefined : product.translations,
           slug: product.slug,
           imageUrl: primaryImg,
           sellingPrice: price,
@@ -181,7 +198,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeFromCart = (productId: string) => {
     if (readyIdentity !== currentUserId) return;
-    setItems(prev => prev.filter(i => i.productId !== productId));
+    setItems(prev => prev.filter(i => cartLineKey(i) !== productId));
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -192,7 +209,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     setItems(prev =>
       prev.map(item =>
-        item.productId === productId ? { ...item, quantity } : item
+        cartLineKey(item) === productId ? { ...item, quantity: capCartQuantity(quantity,item.availableQuantity) } : item
       )
     );
   };

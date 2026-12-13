@@ -37,6 +37,7 @@ function AdminLayoutInner() {
       title: 'Overview',
       items: [
         { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard', permission: PERMISSIONS.DASHBOARD_VIEW },
+        { to: '/admin/analytics', icon: Activity, label: 'Analytics', permission: PERMISSIONS.DASHBOARD_VIEW },
       ]
     },
     {
@@ -344,14 +345,14 @@ function AdminLayoutInner() {
         
         {/* Top Header - Fixed & Styled Like Reference Image 2 */}
         <header 
-          className="h-16 border-b flex items-center justify-between px-4 sm:px-6 shrink-0 z-20"
+          className="h-16 border-b flex items-center justify-between gap-2 px-3 sm:px-6 shrink-0 z-20"
           style={{
             backgroundColor: theme.colors.surface,
             borderColor: theme.colors.border,
           }}
         >
           {/* Left Title & Mobile Toggle */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button 
               onClick={() => setSidebarOpen(true)} 
               className="lg:hidden p-1.5 rounded-lg border"
@@ -366,7 +367,7 @@ function AdminLayoutInner() {
                 <PanelLeft size={15} className="opacity-60" />
               </span>
               <h1 
-                className="text-base sm:text-lg font-bold tracking-tight"
+                className="text-sm sm:text-lg font-bold tracking-tight truncate"
                 style={{ 
                   fontFamily: mode === 'editorial' ? 'var(--font-heading)' : 'inherit',
                   color: theme.colors.text 
@@ -458,7 +459,7 @@ function AdminLayoutInner() {
         </header>
 
         {/* Main Workspace: Locked full height with internal scrolling */}
-        <main className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        <main className="erp-shell-content flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col">
           <Outlet />
         </main>
 

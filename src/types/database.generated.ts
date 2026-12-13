@@ -2118,6 +2118,7 @@ export type Database = {
         }
         Returns: Json
       }
+      current_staff_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       get_user_permissions: { Args: { user_id: string }; Returns: string[] }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       log_audit_event: {
@@ -2131,8 +2132,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      media_usage: { Args: { p_asset: string }; Returns: string[] }
       publish_homepage: { Args: { p_restore?: string }; Returns: string }
       reorder_homepage_draft: { Args: { p_ids: string[] }; Returns: undefined }
+      retail_analytics: { Args: { p_days?: number }; Returns: Json }
+      retail_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }
       user_has_permission: {
         Args: { permission_name: string; user_id: string }
         Returns: boolean

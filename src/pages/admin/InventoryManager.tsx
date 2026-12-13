@@ -1,3 +1,5 @@
+import { useAuth } from '../../contexts/AuthContext';
+import { PERMISSIONS } from '../../lib/permissions';
 import { useState, useEffect } from 'react';
 import { 
   Package, Warehouse, ArrowUpDown, AlertTriangle, 
@@ -10,6 +12,8 @@ import type { InventoryItem, InventoryLocation, StockMovement, MovementType } fr
 import type { Product } from '../../types/electronics';
 
 export default function InventoryManager() {
+  const { hasPermission }=useAuth();
+  const canAdjust=hasPermission(PERMISSIONS.INVENTORY_ADJUST);
   const [activeTab, setActiveTab] = useState<'stock' | 'movements'>('stock');
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [locations, setLocations] = useState<InventoryLocation[]>([]);
@@ -59,6 +63,7 @@ export default function InventoryManager() {
   };
 
   const handleOpenAdjust = (item?: InventoryItem) => {
+    if(!canAdjust)return;
     if (item) {
       setAdjustData({
         productId: item.productId,
@@ -83,6 +88,9 @@ export default function InventoryManager() {
 
   const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(!canAdjust)return;
+    if(adjustData.movementType==='OPENING_BALANCE'&&!window.confirm('Confirm opening balance at the selected physical location?'))return;
+    if(!adjustData.locationId){setError('Select the verified physical location first.');return;}
     setAdjusting(true);
     setError('');
 
@@ -108,6 +116,7 @@ export default function InventoryManager() {
     (i.productSku || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const unreconciled=products.filter(p=>(p.stockQuantity||0)>0&&!items.some(i=>i.productId===p.id));
   const lowStockCount = items.filter(i => i.quantityOnHand <= i.lowStockThreshold).length;
 
   if (loading) {
@@ -136,6 +145,7 @@ export default function InventoryManager() {
         </div>
 
         <button
+          disabled={!canAdjust}
           onClick={() => handleOpenAdjust()}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--color-brand)] text-white hover:opacity-90 transition-all shadow-sm"
         >
@@ -143,6 +153,7 @@ export default function InventoryManager() {
         </button>
       </div>
 
+      {unreconciled.length>0&&<section className="erp-panel"><div className="erp-heading"><div><p className="erp-eyebrow">Stock integrity</p><h2>{unreconciled.length} products require reconciliation</h2><p>Choose the verified physical location. Existing stock will not be changed.</p></div></div><div className="max-h-64 overflow-auto mt-3">{unreconciled.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-3"><div className="min-w-0"><p className="font-semibold break-words">{p.name}</p><p className="text-xs opacity-75">{p.sku} · {p.stockQuantity} units unallocated</p></div>{canAdjust&&<button className="erp-secondary" onClick={()=>{setError('');setAdjustData({productId:p.id,productName:p.name,locationId:'',movementType:'OPENING_BALANCE',quantity:p.stockQuantity||0,reason:'Verified physical opening balance'});setIsAdjustModalOpen(true);}}>Reconcile</button>}</div>)}</div></section>}
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="p-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
@@ -225,7 +236,8 @@ export default function InventoryManager() {
                 Record your first stock adjustment to initialize quantity tracking.
               </p>
               <button
-                onClick={() => handleOpenAdjust()}
+                disabled={!canAdjust}
+          onClick={() => handleOpenAdjust()}
                 className="btn btn-primary py-2 px-4 text-xs"
               >
                 Record Initial Stock
@@ -289,6 +301,7 @@ export default function InventoryManager() {
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <button
+                            disabled={!canAdjust}
                             onClick={() => handleOpenAdjust(item)}
                             className="px-3 py-1.5 rounded-lg border border-[var(--color-border)] text-[11px] font-bold hover:bg-[var(--color-surface-soft)] transition-colors"
                           >
@@ -417,7 +430,8 @@ export default function InventoryManager() {
                     onChange={e => setAdjustData({ ...adjustData, locationId: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-xs"
                   >
-                    {locations.map(l => (
+                    <option value="">Select physical location</option>
+                      {locations.map(l => (
                       <option key={l.id} value={l.id}>{l.name}</option>
                     ))}
                   </select>

@@ -305,7 +305,7 @@ export default function HomepageBuilder() {
   };
 
   const publish = async (id?: string) => {
-    if (id && !window.confirm('Restore this published version? Your draft remains unchanged.')) return;
+    if (!window.confirm(id ? 'Restore this published version? Your draft remains unchanged.' : 'Publish the current saved draft to the public storefront?')) return;
     setPublishing(true);
     const result = await homepageApi.publish(id);
     setPublishMessage(result.success ? 'Published successfully.' : result.error || 'Publish failed');

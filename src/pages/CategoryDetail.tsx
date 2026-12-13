@@ -1,3 +1,4 @@
+import ShowroomPageHero from '../components/ShowroomPageHero';
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useCategories, useProducts } from '../hooks/useElectronicsData';
@@ -9,8 +10,8 @@ import { resolvePublicImageUrl } from '../lib/publicImages';
 
 export default function CategoryDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { categories } = useCategories();
-  const { products } = useProducts();
+  const { categories,loading:categoryLoading } = useCategories();
+  const { products,loading:productsLoading } = useProducts();
   const { language, t } = useLanguage();
 
   const category = categories.find(c => c.slug === slug);
@@ -37,7 +38,7 @@ export default function CategoryDetail() {
         }
       });
     });
-    
+
     return Array.from(attributesMap.values()).map(attr => ({
       ...attr,
       values: Array.from(attr.values as Set<string>).sort()
@@ -95,6 +96,7 @@ export default function CategoryDetail() {
   const totalPages = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
   const paginatedProducts = sortedProducts.slice((page - 1) * pageSize, page * pageSize);
 
+  if (categoryLoading||productsLoading) return <div className="min-h-[50vh] grid place-items-center" role="status">Loading collection…</div>;
   if (!category) {
     return (
       <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center p-6">
@@ -109,41 +111,8 @@ export default function CategoryDetail() {
   return (
     <div className="bg-[var(--color-background)] min-h-screen py-6 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Editorial Showroom Hero Frame */}
-        <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-20 mb-10 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-hero)' }}>
-          {(category.bannerImageUrl || category.imageUrl) && (
-            <div className="absolute inset-0 z-0 pointer-events-none opacity-15">
-              <img
-                src={resolvePublicImageUrl(category.bannerImageUrl || category.imageUrl)}
-                alt={categoryName}
-                className="w-full h-full object-cover"
-                loading="eager"
-                fetchPriority="high"
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            </div>
-          )}
 
-          <div className="relative z-10 max-w-3xl">
-            <Link
-              to="/categories"
-              className="glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] hover:text-[var(--color-primary)] mb-6 transition-colors shadow-sm"
-            >
-              <ArrowLeft size={13} /> {t('All Collections')}
-            </Link>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              {categoryName}
-            </h1>
-
-            {categoryDescription && (
-              <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)] max-w-2xl">
-                {categoryDescription}
-              </p>
-            )}
-          </div>
-        </section>
+        <ShowroomPageHero title={categoryName} eyebrow="Showroom collections" description={categoryDescription} image={category.imageUrl||category.bannerImageUrl}><Link to="/categories" className="showroom-hero-cta"><ArrowLeft size={14}/> All collections</Link></ShowroomPageHero>
 
         {subcategories.length > 0 && (
           <section className="mb-8" aria-labelledby="subcategory-heading">
@@ -160,7 +129,7 @@ export default function CategoryDetail() {
 
         {/* Dynamic Filters Toolbar & Product Grid */}
         <div className="flex flex-col lg:flex-row gap-8 items-start mb-16">
-          
+
           {/* Sidebar / Filter Pills */}
           {filterableAttributes.length > 0 && (
             <aside className="w-full lg:w-72 flex-shrink-0">

@@ -1,3 +1,4 @@
+import { cartLineKey } from '../lib/retailValidation';
 import { useState } from 'react';
 import {
   X, Trash2, Plus, Minus, ShoppingBag, ArrowRight,
@@ -148,7 +149,7 @@ export default function CartDrawer() {
           ) : (
             <>
               {items.map(item => (
-                <div key={item.productId} className="pt-3.5 first:pt-0 flex items-center gap-3.5">
+                <div key={cartLineKey(item)} className="pt-3.5 first:pt-0 flex items-center gap-3.5">
                   <img
                     src={resolvePublicImageUrl(item.imageUrl) || resolvePublicImageUrl('Images/image copy 49.png')}
                     alt={item.name}
@@ -175,14 +176,17 @@ export default function CartDrawer() {
                     <div className="flex items-center gap-2 mt-2">
                       <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden bg-slate-50 text-xs">
                         <button
-                          onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                          aria-label="Decrease quantity"
+                          onClick={() => updateQuantity(cartLineKey(item), item.quantity - 1)}
                           className="w-6 h-6 flex items-center justify-center hover:bg-slate-200 text-slate-600"
                         >
                           <Minus size={11} />
                         </button>
                         <span className="px-2 font-bold text-slate-900">{item.quantity}</span>
                         <button
-                          onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                          disabled={item.availableQuantity !== undefined && item.quantity >= item.availableQuantity}
+                          aria-label="Increase quantity"
+                          onClick={() => updateQuantity(cartLineKey(item), item.quantity + 1)}
                           className="w-6 h-6 flex items-center justify-center hover:bg-slate-200 text-slate-600"
                         >
                           <Plus size={11} />
@@ -190,7 +194,7 @@ export default function CartDrawer() {
                       </div>
 
                       <button
-                        onClick={() => removeFromCart(item.productId)}
+                        onClick={() => removeFromCart(cartLineKey(item))}
                         className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
                         title={t('Remove item')}
                       >

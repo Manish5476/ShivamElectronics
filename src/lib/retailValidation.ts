@@ -17,3 +17,6 @@ export function parseVariantAttributes(text: string): Record<string,string> {
 export function validVariantPricing(price:string, stock:string):boolean {
   return !!price.trim() && !!stock.trim() && Number.isFinite(Number(price)) && Number(price)>=0 && Number.isSafeInteger(Number(stock)) && Number(stock)>=0;
 }
+
+export function cartLineKey(item:{productId:string;variantId?:string|null}):string {return item.productId+(item.variantId?':'+item.variantId:'');}
+export function capCartQuantity(quantity:number,stock?:number):number {return Math.max(1,Math.min(99,Number.isSafeInteger(quantity)?quantity:1,stock===undefined?99:Math.max(1,stock)));}

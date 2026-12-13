@@ -1,3 +1,5 @@
+import ShowroomPageHero from '../components/ShowroomPageHero';
+import {PUBLIC_IMAGE_ASSETS} from '../lib/publicImages';
 import { useState, useEffect } from 'react';
 import { Tag, Calendar, ShoppingBag, ArrowRight, Sparkles, Gift, Percent } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -35,24 +37,7 @@ export default function Offers() {
     <div className="bg-[var(--color-bg)] min-h-screen py-6 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Editorial Showroom Hero */}
-        <section className="relative overflow-hidden rounded-[2.5rem] md:rounded-[3.5rem] p-8 sm:p-14 lg:p-20 mb-12 border border-[var(--color-border)] shadow-soft" style={{ background: 'var(--gradient-hero)' }}>
-          <div aria-hidden className="pointer-events-none absolute -top-20 -left-20 w-80 h-80 rounded-full blur-3xl opacity-40 bg-[var(--color-primary)]" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-20 -right-20 w-80 h-80 rounded-full blur-3xl opacity-30 bg-rose-500" />
-
-          <div className="relative z-10 max-w-3xl">
-            <span className="glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest text-[var(--color-primary)] mb-5 shadow-sm">
-              <Gift size={13} className="text-rose-500" />
-              {t('Festive Season & Special Savings')}
-            </span>
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 text-[var(--color-text)]" style={{ fontFamily: 'var(--font-heading)' }}>
-              {t('Showroom')} <span className="text-gradient">{t('Promotions')}</span>
-            </h1>
-            <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--color-text-muted)]">
-              {t('Exclusive seasonal deals, instant exchange bonuses, and festive bank financing offers available across our electronics and home furniture collections.')}
-            </p>
-          </div>
-        </section>
+        <ShowroomPageHero title="Festive offers" eyebrow="Showroom promotions" description="Discover current showroom promotions and product collections. Contact us to confirm the latest offers." image={PUBLIC_IMAGE_ASSETS.find(a=>a.title==='Festive Mega Offer Hero Wide Banner')?.path}><Link to="/products" className="showroom-hero-cta">Explore collection <ArrowRight size={15}/></Link><Link to="/contact" className="showroom-hero-secondary">Visit showroom</Link></ShowroomPageHero>
 
         {/* Offers Grid */}
         {offers.length === 0 ? (

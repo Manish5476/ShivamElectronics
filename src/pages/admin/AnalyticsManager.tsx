@@ -1,0 +1,15 @@
+import {useEffect,useState} from 'react';
+import {supabase} from '../../lib/supabase';
+type Point={label?:string;day?:string;count:number};
+type Analytics={categories:Point[];availability:{inStock:number;low:number;out:number};requests:Point[]|null;movements:Point[]|null;customers:Point[]|null};
+function Bars({title,rows}:{title:string;rows:Point[]|null}){
+ const max=Math.max(1,...(rows||[]).map(x=>x.count));
+ return <section className="erp-panel"><h2>{title}</h2>{rows===null?<p className="text-sm mt-3 opacity-70">Permission required to view this data.</p>:rows.length===0?<p className="text-sm py-8 text-center opacity-70">No activity in the selected period.</p>:<div className="mt-4 space-y-3 max-h-[400px] overflow-auto">{rows.map((row,index)=><div key={row.label||row.day||index} className="grid grid-cols-[minmax(80px,1fr)_2fr_auto] items-center gap-2 text-xs"><span className="break-words">{row.label||row.day}</span><div className="h-3 rounded bg-[var(--admin-surface-soft)]"><div className="h-3 rounded bg-[var(--admin-brand)]" style={{width:100*row.count/max+'%'}}/></div><strong>{row.count}</strong></div>)}</div>}</section>;
+}
+export default function AnalyticsManager(){
+ const [days,setDays]=useState(30),[data,setData]=useState<Analytics|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,setRevision]=useState(0);
+ useEffect(()=>{let active=true;setLoading(true);setError('');supabase.rpc('retail_analytics',{p_days:days}).then(({data,error})=>{if(!active)return;setLoading(false);if(error){setError(error.message);setData(null);}else setData(data);});return()=>{active=false}},[days,revision]);
+ return <div className="erp-page"><header className="erp-heading"><div><p className="erp-eyebrow">Overview / Reporting</p><h1>Operational analytics</h1><p>Live catalogue and showroom activity. Requests are not recognized sales.</p></div><div className="flex flex-wrap gap-2"><select aria-label="Date range" className="erp-input" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,30,90,365].map(d=><option value={d} key={d}>Last {d} days</option>)}</select><button className="erp-secondary" onClick={()=>setRevision(r=>r+1)}>Refresh</button></div></header>
+ {loading?<p role="status">Loading analytics…</p>:error?<p role="alert" className="erp-error">{error}</p>:data&&<><div className="grid grid-cols-1 sm:grid-cols-3 gap-3">{Object.entries({'In stock (>3)':data.availability.inStock,'Low stock (1–3)':data.availability.low,'Out of stock':data.availability.out}).map(([label,value])=><div className="erp-panel" key={label}><p className="erp-eyebrow">{label}</p><strong className="text-3xl">{value}</strong></div>)}</div><div className="grid lg:grid-cols-2 gap-4"><Bars title="Catalogue distribution (current)" rows={data.categories}/><Bars title="Purchase requests by day" rows={data.requests}/><Bars title="Inventory movements by day" rows={data.movements}/><Bars title="New customer records by day" rows={data.customers}/></div></>}
+ </div>;
+}

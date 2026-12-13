@@ -94,7 +94,7 @@ export default function ProductDetail() {
     ? getLocalizedValue(product.brand.name, product.brand.translations, 'name', language)
     : '';
 
-  const images = (product.images || []).sort((a, b) => a.sortOrder - b.sortOrder);
+  const images = [...(product.images || [])].sort((a, b) => a.sortOrder - b.sortOrder);
 
   const handlePrevImage = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -108,16 +108,18 @@ export default function ProductDetail() {
     setActiveImage(prev => (prev + 1) % images.length);
   };
 
-  const discount = product.mrp && product.sellingPrice 
-    ? Math.round(((product.mrp - product.sellingPrice) / product.mrp) * 100)
+  const selectedPrice = variant?.price ?? product.sellingPrice;
+  const selectedMrp = variant ? variant.price : product.mrp;
+  const discount = selectedMrp && selectedPrice
+    ? Math.round(((selectedMrp - selectedPrice) / selectedMrp) * 100)
     : 0;
 
-  const savingsAmount = product.mrp && product.sellingPrice && product.mrp > product.sellingPrice
-    ? product.mrp - product.sellingPrice
+  const savingsAmount = selectedMrp && selectedPrice && selectedMrp > selectedPrice
+    ? selectedMrp - selectedPrice
     : 0;
 
-  const emiAmount = product.sellingPrice && product.sellingPrice >= 5000
-    ? Math.round(product.sellingPrice / 12)
+  const emiAmount = selectedPrice && selectedPrice >= 5000
+    ? Math.round(selectedPrice / 12)
     : null;
 
   const relatedProducts = products
@@ -125,8 +127,8 @@ export default function ProductDetail() {
     .slice(0, 4);
 
   const handleAddToCart = () => {
-    if (variant) {setIsEnquiryOpen(true);return;}
-    addToCart(product);
+    if ((variant ? variant.stock_quantity : product.stockQuantity ?? 0) <= 0) {setIsEnquiryOpen(true);return;}
+    addToCart(product,1,variant);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 2000);
     openCart();
@@ -148,12 +150,12 @@ export default function ProductDetail() {
 
   const waRaw = '9510082747';
   const waProductMessage = encodeURIComponent(
-    `${t('Hello Shivam Electronics Jolva,')}\n\n${t('I am interested in:')}\n*${productName}*\n${t('Price')}: ₹${(product.sellingPrice || product.mrp || 0).toLocaleString('en-IN')}\n\n${t('Please share stock status and best showroom festive deal.')}`
+    `${t('Hello Shivam Electronics Jolva,')}\n\n${t('I am interested in:')}\n*${productName}*\n${t('Price')}: ₹${(selectedPrice ?? selectedMrp ?? 0).toLocaleString('en-IN')}\n\n${t('Please share stock status and best showroom festive deal.')}`
   );
 
   return (
     <div data-product-detail className="min-h-screen pb-20 overflow-x-hidden">
-      
+
       {/* ── Cinematic Marquee Advertising Ribbon ───────────────────── */}
       <div className="bg-slate-950 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-[0.22em] py-2.5 px-4 overflow-hidden border-b border-white/10 flex items-center justify-center">
         <div className="flex items-center gap-6 animate-pulse text-center">
@@ -173,7 +175,7 @@ export default function ProductDetail() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
-        
+
         {/* ── Curved Navigation & Share Bar ────────────────────────── */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
           <nav className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-bold uppercase tracking-wider text-slate-500 border border-slate-200/80 shadow-xs">
@@ -216,10 +218,10 @@ export default function ProductDetail() {
             ULTRA-CURVED BENTO GRID PRODUCT ADVERTISEMENT STAGE
            ════════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-stretch mb-12">
-          
+
           {/* ── BENTO TILE 1: The Visual Billboard Showcase (7 Cols) ────── */}
           <div className="lg:col-span-7 bg-white rounded-[2.8rem] sm:rounded-[3.6rem] border border-slate-200/90 shadow-soft p-5 sm:p-9 flex flex-col justify-between relative overflow-hidden group">
-            
+
             {/* Ambient Spotlight Gradients */}
             <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-indigo-500/8 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-amber-400/8 blur-3xl pointer-events-none" />
@@ -258,11 +260,11 @@ export default function ProductDetail() {
             >
               {images.length ? (
                 <img
-                  src={resolvePublicImageUrl(images[activeImage]?.imageUrl)}
+                  src={resolvePublicImageUrl(variant?.image_url || images[activeImage]?.imageUrl)}
                   alt={images[activeImage]?.altText || productName}
                   className="w-full h-full object-contain filter drop-shadow-xl transition-transform duration-700 ease-out group-hover/stage:scale-105"
                   loading="eager"
-                  fetchPriority="high"
+
                   onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 />
               ) : (
@@ -350,7 +352,7 @@ export default function ProductDetail() {
 
           {/* ── BENTO TILE 2: Command & Price Lock Hub (5 Cols) ─────────── */}
           <div className="lg:col-span-5 flex flex-col justify-between gap-5 sm:gap-6 bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#0F172A] text-white rounded-[2.8rem] sm:rounded-[3.6rem] p-6 sm:p-9 shadow-strong border border-slate-800 relative overflow-hidden">
-            
+
             {/* Subtle Metallic Backlight */}
             <div className="absolute -top-16 -right-16 w-60 h-60 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
 
@@ -361,7 +363,7 @@ export default function ProductDetail() {
                   <Sparkles size={11} className="text-amber-400" />
                   {t('FLAGSHIP PRICE LOCK')}
                 </span>
-                
+
                 {product.rating > 0 && (
                   <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10">
                     <Star size={11} className="fill-amber-400 text-amber-400" />
@@ -383,13 +385,13 @@ export default function ProductDetail() {
               {/* ── The Pricing Bento Pod (Curved Pill Box) ────────────── */}
               <div className="p-5 sm:p-6 rounded-[2.2rem] bg-white/10 backdrop-blur-xl border border-white/15 space-y-3 mb-6 shadow-soft">
                 <div className="flex items-baseline gap-3 flex-wrap">
-                  {product.sellingPrice ? (
+                  {selectedPrice != null ? (
                     <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                      ₹{product.sellingPrice.toLocaleString('en-IN')}
+                      ₹{selectedPrice.toLocaleString('en-IN')}
                     </span>
-                  ) : product.mrp ? (
+                  ) : selectedMrp ? (
                     <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                      ₹{product.mrp.toLocaleString('en-IN')}
+                      ₹{selectedMrp.toLocaleString('en-IN')}
                     </span>
                   ) : (
                     <span className="text-xl font-bold text-amber-300">
@@ -397,9 +399,9 @@ export default function ProductDetail() {
                     </span>
                   )}
 
-                  {product.mrp && product.sellingPrice && product.mrp > product.sellingPrice && (
+                  {selectedMrp && selectedPrice && selectedMrp > selectedPrice && (
                     <span className="text-sm line-through text-slate-400 font-semibold">
-                      ₹{product.mrp.toLocaleString('en-IN')}
+                      ₹{selectedMrp.toLocaleString('en-IN')}
                     </span>
                   )}
 
@@ -427,7 +429,7 @@ export default function ProductDetail() {
 
             {/* ── High-Converting CTA Actions ────────────────────────── */}
             <div className="space-y-3">
-              
+
               {variants.length>0&&<div className="border border-[var(--color-border)] p-3 rounded-xl space-y-2">
                 <label htmlFor="product-variant" className="font-bold text-sm">Available configurations</label>
                 <select id="product-variant" className="w-full rounded-lg border p-2" value={selectedVariant} onChange={e=>setSelectedVariant(e.target.value)}><option value="">Standard product</option>{variants.map(v=><option key={v.id} value={v.id}>{v.sku} · {Object.entries(v.attributes as Record<string,string>).map(([k,val])=>k+': '+val).join(' / ')}</option>)}</select>
@@ -439,7 +441,7 @@ export default function ProductDetail() {
                 className="w-full py-4 px-6 rounded-full text-xs font-black tracking-wide uppercase bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-500 text-white shadow-xl hover:shadow-indigo-500/30 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/40"
               >
                 {justAdded ? <Check size={16} className="text-emerald-300" /> : <ShoppingBag size={16} />}
-                <span>{variant ? 'Enquire about this configuration' : justAdded ? t('Added to Cart') : t('Add to Showroom Cart')}</span>
+                <span>{variant && variant.stock_quantity<=0 ? 'Enquire about this configuration' : justAdded ? t('Added to Cart') : t('Add to Showroom Cart')}</span>
               </button>
 
               {/* SECONDARY ROW: WhatsApp + Demo */}
@@ -465,7 +467,7 @@ export default function ProductDetail() {
               {/* Showroom Live Readiness Status */}
               <div className="pt-2 flex items-center justify-center gap-2 text-[11px] font-semibold text-emerald-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{product.availability === 'IN_STOCK' ? t('Showroom stock status available') : t('Please confirm availability')}</span>
+                <span>{(variant ? variant.stock_quantity>0 : product.availability === 'IN_STOCK') ? t('Showroom stock status available') : t('Please confirm availability')}</span>
               </div>
             </div>
 
@@ -476,7 +478,7 @@ export default function ProductDetail() {
             MIDDLE 3-TIER BENTO VALUE STRIP (ALL ORGANIC SQUIRCLES)
            ════════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-12">
-          
+
           {/* Tile 3: Delivery */}
           <div className="bg-white rounded-[2.5rem] p-7 border border-slate-200/90 shadow-soft flex flex-col justify-between hover:shadow-medium transition-shadow">
             <div className="w-13 h-13 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
@@ -575,7 +577,7 @@ export default function ProductDetail() {
             BENTO TILE 7: THE JOLVA SHOWROOM ADVERTISEMENT BILLBOARD
            ════════════════════════════════════════════════════════════════ */}
         <div className="relative rounded-[2.8rem] sm:rounded-[3.6rem] bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white p-8 sm:p-14 shadow-strong overflow-hidden mb-16 border border-slate-800">
-          
+
           {/* Decorative Glow */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -583,11 +585,11 @@ export default function ProductDetail() {
             <span className="px-3.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-white/10 text-amber-300 border border-amber-300/30 inline-block mb-3">
               Live Showroom Invitation
             </span>
-            
+
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3" style={{ fontFamily: 'var(--font-heading)' }}>
               See and compare it at the Surat showroom.
             </h2>
-            
+
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-8">
               Visit Shivam Electronics to inspect the product, confirm specifications and ask about current stock, delivery and installation options.
             </p>
@@ -674,7 +676,7 @@ export default function ProductDetail() {
                 {images.length ? `Angle ${activeImage + 1} of ${images.length} · ${images[activeImage]?.altText || productName}` : 'No product images uploaded'}
               </p>
             </div>
-            
+
             <button
               onClick={() => setIsLightboxOpen(false)}
               className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all shadow-md active:scale-95"
@@ -710,7 +712,7 @@ export default function ProductDetail() {
 
             {images.length ? (
               <img
-                src={resolvePublicImageUrl(images[activeImage]?.imageUrl)}
+                src={resolvePublicImageUrl(variant?.image_url || images[activeImage]?.imageUrl)}
                 alt={images[activeImage]?.altText || productName}
                 className="max-w-full max-h-[72vh] object-contain drop-shadow-2xl rounded-3xl transition-transform duration-300"
               />

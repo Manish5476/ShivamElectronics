@@ -1,3 +1,4 @@
+import { storefrontData } from '../services/storefrontData';
 import StorefrontDataSection from '../components/StorefrontDataSection';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -80,9 +81,9 @@ export default function ElectronicsHome() {
     const configured = isSupabaseConfigured();
     Promise.all([
       homepageApi.getPublishedSections(),
-      bannersApi.getAll({ activeOnly: true }),
-      categoriesApi.getAll(),
-      productsApi.getAll(),
+      storefrontData.banners(),
+      storefrontData.categories(),
+      storefrontData.products(),
     ]).then(([sectionResult, slideResult, categoryResult, productResult]) => {
       if (!mounted) return;
       if (sectionResult.success) {
@@ -200,112 +201,24 @@ export default function ElectronicsHome() {
           );
         }
         return (
-          <section
-            className="mx-auto max-w-[1280px] px-4 pt-5 pb-4 sm:pt-8 sm:pb-6"
-            aria-label={activeSlide.heading || activeSlide.title}
-            onMouseEnter={() => setHeroPaused(true)}
-            onMouseLeave={() => setHeroPaused(false)}
-          >
-            <div
-              className="relative aspect-[16/10] sm:aspect-[16/9] overflow-hidden rounded-[var(--se-radius-lg)] border shadow-medium bg-[var(--surface-card-muted)]"
-              style={{ borderColor: 'var(--border-default)' }}
-            >
-              {activeSlide.desktopImageUrl || activeSlide.mobileImageUrl ? (
-                <picture>
-                  {activeSlide.mobileImageUrl && (
-                    <source
-                      media="(max-width: 640px)"
-                      srcSet={resolvePublicImageUrl(activeSlide.mobileImageUrl)}
-                    />
-                  )}
-                  <img
-                    src={resolvePublicImageUrl(activeSlide.desktopImageUrl || activeSlide.mobileImageUrl)}
-                    alt={activeSlide.heading || activeSlide.title}
-                    className="h-full w-full object-contain sm:object-cover"
-                    loading="eager"
-
-                  />
-                </picture>
-              ) : (
-                <div className="grid h-full place-items-center text-sm text-[var(--text-muted)]">
-                  Missing hero image
+          <section className="showroom-hero" aria-label={activeSlide.heading || activeSlide.title} onMouseEnter={()=>setHeroPaused(true)} onMouseLeave={()=>setHeroPaused(false)}>
+            <div className="showroom-hero-inner">
+              <div className="showroom-hero-copy">
+                <p className="showroom-kicker">Shivam Electronics · Jolva Showroom</p>
+                <h1>{activeSlide.heading || activeSlide.title}</h1>
+                <p className="showroom-hero-description">{activeSlide.subheading || activeSlide.subtitle || 'Explore our electronics and home appliance collection.'}</p>
+                <div className="flex flex-wrap items-center gap-3 mt-5">
+                  <Link className="showroom-hero-cta" to={activeSlide.ctaLink||'/products'}>{activeSlide.ctaText||'Explore collection'} <ArrowRight size={16}/></Link>
+                  <Link className="showroom-hero-secondary" to="/contact">Visit showroom</Link>
                 </div>
-              )}
-
-              {/* Prev / Next Navigation Controls */}
-              {scheduledSlides.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={prevSlide}
-                    aria-label="Previous slide"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full glass-pill flex items-center justify-center shadow-md hover:scale-105 transition-transform cursor-pointer"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextSlide}
-                    aria-label="Next slide"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full glass-pill flex items-center justify-center shadow-md hover:scale-105 transition-transform cursor-pointer"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                </>
-              )}
-
-              {/* Compact Bottom Action Bar (leaves poster artwork unobstructed) */}
-              <div className="absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="glass-pill rounded-xl px-3 py-2 flex items-center gap-2 shadow-md max-w-full">
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-extrabold truncate" style={{ color: 'var(--text-primary)' }}>
-                      {activeSlide.heading || activeSlide.title}
-                    </p>
-                  </div>
-                  {activeSlide.ctaText && (
-                    <Link
-                      to={activeSlide.ctaLink || '/categories'}
-                      className="btn btn-primary py-1.5 px-3.5 text-[11px] sm:text-xs shrink-0"
-                    >
-                      <span>{activeSlide.ctaText}</span>
-                      <ArrowRight size={13} />
-                    </Link>
-                  )}
-                </div>
-
-                {scheduledSlides.length > 1 && (
-                  <div
-                    className="glass-pill px-3 py-2 rounded-full flex items-center gap-1.5 shadow-sm"
-                    role="tablist"
-                    aria-label="Hero slides"
-                  >
-                    {scheduledSlides.map((slide, index) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={slideIndex === index}
-                        aria-label={`Show ${slide.heading || slide.title}`}
-                        onClick={() => setSlideIndex(index)}
-                        className="h-2 rounded-full transition-all cursor-pointer"
-                        style={{
-                          width: slideIndex === index ? '24px' : '8px',
-                          backgroundColor:
-                            slideIndex === index
-                              ? 'var(--action-primary, #9E2A0B)'
-                              : 'color-mix(in srgb, var(--text-primary, #3B1004) 28%, transparent)',
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
+                {scheduledSlides.length>1&&<div className="flex items-center gap-2 mt-4"><button aria-label="Previous slide" onClick={prevSlide}><ChevronLeft/></button>{scheduledSlides.map((slide,i)=><button key={slide.id} aria-label={'Slide '+(i+1)} aria-pressed={slideIndex===i} className={'rounded-full h-3 w-3 border border-white '+(slideIndex===i?'bg-white':'')} onClick={()=>setSlideIndex(i)}/>)}<button aria-label="Next slide" onClick={nextSlide}><ChevronRight/></button></div>}
+              </div>
+              <div className={'showroom-hero-art '+(activeSlide.desktopImageUrl?.includes('image copy 57.png')?'showroom-hero-art-crop':'')}>
+                <picture>{activeSlide.mobileImageUrl&&<source media="(max-width:640px)" srcSet={resolvePublicImageUrl(activeSlide.mobileImageUrl)}/>}<img src={resolvePublicImageUrl(activeSlide.desktopImageUrl||activeSlide.mobileImageUrl)} alt={activeSlide.heading||activeSlide.title} loading="eager"/></picture>
               </div>
             </div>
-
             {/* Quick Showroom Trust Strip */}
-            <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="showroom-trust mx-auto max-w-[1280px] grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
               {[
                 { icon: Store, title: 'Jolva Flagship Showroom', sub: 'Live in-store appliance demo' },
                 { icon: CreditCard, title: '0% Easy EMI', sub: 'Instant Bajaj & bank finance' },
@@ -342,7 +255,8 @@ export default function ElectronicsHome() {
         const count = Number(settingsForSection.count || categories.length);
         const visibleCategories = categories.slice(0, count);
         return (
-          <section className="mx-auto max-w-[1280px] px-4 py-[var(--se-space-section)]">
+          <section className="showroom-category-section">
+            <div className="mx-auto max-w-[1280px] px-4 py-8">
             <SectionHeading
               title={section.title || settingsForSection.heading || 'Shop by Category'}
               label={settingsForSection.label || 'Departments'}
@@ -355,9 +269,9 @@ export default function ElectronicsHome() {
                   <Link
                     key={category.id}
                     to={`/category/${category.slug}`}
-                    className="group overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--surface-card)] shadow-2xs hover:shadow-medium hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                    className="showroom-category-tile group"
                   >
-                    <div className="aspect-square overflow-hidden bg-[var(--surface-card-muted)]">
+                    <div className="showroom-category-image">
                       {category.imageUrl ? (
                         <img
                           src={resolvePublicImageUrl(category.imageUrl)}
@@ -384,6 +298,7 @@ export default function ElectronicsHome() {
             ) : (
               <EmptyState title="No categories on landing" />
             )}
+            </div>
           </section>
         );
       }

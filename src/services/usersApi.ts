@@ -42,37 +42,9 @@ export const usersApi = {
     }
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        return { success: false, error: 'Not authenticated' };
-      }
-
-      // Try to get user profile from users table
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select(`id, email, name, status, roles(id, name)`)
-        .eq('id', user.id)
-        .single();
-
-      if (profileError || !profile) return { success: false, error: profileError?.message || 'No staff profile' };
-      const relation = (profile as any).roles;
-      const role = (Array.isArray(relation) ? relation[0]?.name : relation?.name) as Role | undefined;
-      const { data: grants, error: grantsError } = await supabase.rpc('get_user_permissions', { user_id: user.id });
-      if (grantsError) return { success: false, error: grantsError.message };
-      const permissions = profile.status === 'ACTIVE' && role
-        ? (Array.isArray(grants) ? grants.map((entry: any) => typeof entry === 'string' ? entry : entry.permission_name || entry.name).filter(Boolean) : []) as Permission[]
-        : [];
-      return {
-        success: true,
-        data: {
-          id: profile.id,
-          email: profile.email,
-          name: profile.name,
-          role: role || null,
-          permissions,
-          status: profile.status as any,
-        },
-      };
+      const {data,error}=await supabase.rpc('current_staff_profile');
+      if(error||!data) return {success:false,error:error?.message||'No staff profile'};
+      return {success:true,data:{id:data.id,email:data.email,name:data.name,role:data.role||null,status:data.status,permissions:Array.isArray(data.permissions)?data.permissions:[]}};
     } catch (error: any) {
       return { success: false, error: error.message };
     }

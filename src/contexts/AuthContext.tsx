@@ -70,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let active = true;
     let revision = 0;
+    let lastIdentity: string|null|undefined=undefined;
     localStorage.removeItem(CUSTOMER_STORAGE_KEY);
     localStorage.removeItem(REGISTERED_USERS_KEY);
     const applySession = (next: Session | null) => {
@@ -95,6 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setIsPasswordRecovery(true);
+      const identity=next?.user.id||null;
+      if (event === 'SIGNED_IN' && lastIdentity===identity) {setSession(next);return;}
+      lastIdentity=identity;
       applySession(next);
     });
     return () => { active = false; subscription.unsubscribe(); };

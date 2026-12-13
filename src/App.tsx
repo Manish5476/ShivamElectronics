@@ -29,6 +29,7 @@ const RolesManager = lazy(() => import('./pages/admin/RolesManager'));
 const CustomersManager = lazy(() => import('./pages/admin/CustomersManager'));
 const AdminLogin = lazy(() => import('./pages/admin/Login'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AnalyticsManager = lazy(() => import('./pages/admin/AnalyticsManager'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const ProductsManager = lazy(() => import('./pages/admin/ProductsManager'));
 const CategoriesManager = lazy(() => import('./pages/admin/CategoriesManager'));
@@ -63,8 +64,8 @@ export default function App() {
       <ThemeProvider>
         <LanguageProvider>
           <SiteSettingsProvider>
-            <CartProvider>
-              <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <CartProvider>
               <Suspense fallback={<div role="status" className="min-h-dvh grid place-items-center">Loading page…</div>}>
               <Routes>
                 {/* Admin Routes */}
@@ -72,6 +73,7 @@ export default function App() {
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<Dashboard />} />
                   <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="analytics" element={<AnalyticsManager />} />
                   <Route path="orders" element={<OrdersManager />} />
                   <Route path="products" element={<ProductsManager />} />
                   <Route path="variants" element={<VariantsManager />} />
@@ -125,8 +127,8 @@ export default function App() {
                 onClose={() => setIsEnquiryModalOpen(false)}
                 prefillProduct={enquiryPrefill}
               />
-            </HashRouter>
-          </CartProvider>
+            </CartProvider>
+          </HashRouter>
         </SiteSettingsProvider>
         </LanguageProvider>
       </ThemeProvider>
