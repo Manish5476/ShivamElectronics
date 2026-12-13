@@ -521,3 +521,43 @@ dialog::backdrop {
 :where(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 :where(img,video) { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+/* ERP surfaces stay independent of the consumer storefront theme. */
+.admin-theme-wrapper {
+  --color-bg: var(--admin-bg);
+  --color-background: var(--admin-bg);
+  --color-surface: var(--admin-surface);
+  --color-surface-soft: var(--admin-surface-soft);
+  --color-border: var(--admin-border);
+  --color-text: var(--admin-text);
+  --color-text-muted: var(--admin-text-muted);
+  --color-brand: var(--admin-brand);
+  --color-primary: var(--admin-brand);
+  --color-brand-light: var(--admin-brand-light);
+  --color-accent: var(--admin-brand);
+  font-family: Inter, system-ui, sans-serif;
+}
+.erp-page { flex:1; min-height:0; min-width:0; overflow-y:auto; padding:clamp(12px,2.3vw,28px); display:flex; flex-direction:column; gap:18px; background:var(--admin-bg); color:var(--admin-text); }
+.erp-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.erp-heading h1 { font-size:clamp(1.35rem,2vw,1.9rem); font-weight:750; letter-spacing:-.045em; line-height:1.2; }
+.erp-heading p:not(.erp-eyebrow) { font-size:.85rem; color:var(--admin-text-muted); margin-top:4px; }
+.erp-eyebrow { font-size:.65rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; color:var(--admin-brand); margin-bottom:7px; }
+.erp-panel { padding:clamp(12px,1.8vw,20px); background:var(--admin-surface); border:1px solid var(--admin-border); border-radius:12px; min-width:0; box-shadow:0 1px 3px #00000008; }
+.erp-panel h2 { font-weight:700; font-size:1rem; }
+.erp-panel label { font-size:.8rem; font-weight:600; display:block; }
+.erp-input,.erp-primary,.erp-secondary { border:1px solid var(--admin-border); padding:8px 12px; border-radius:8px; font-size:.8rem; min-height:38px; max-width:100%; }
+.erp-input { background:var(--admin-bg); color:var(--admin-text); }
+.erp-primary { background:var(--admin-brand); color:white; border-color:var(--admin-brand); font-weight:650; }
+.erp-secondary { background:var(--admin-surface); color:var(--admin-text); font-weight:600; }
+.erp-primary:disabled,.erp-secondary:disabled { opacity:.5; cursor:not-allowed; }
+.erp-table-wrap { overflow:auto; margin-top:12px; }
+.erp-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+.erp-table th { background:var(--admin-surface-soft); text-align:left; font-weight:650; color:var(--admin-text-muted); }
+.erp-table td,.erp-table th { padding:11px 12px; border-bottom:1px solid var(--admin-border); vertical-align:top; }
+.erp-table td { overflow-wrap:anywhere; }
+.erp-error { background:#fff0f0; color:#9b1c1c; padding:10px 14px; border-radius:8px; }
+@media(max-width:640px) {
+  .erp-page { gap:12px; }
+  .erp-table { min-width:480px; }
+  .admin-theme-wrapper main { min-width:0; }
+  .admin-theme-wrapper input:not([type=checkbox]):not([type=radio]),.admin-theme-wrapper select,.admin-theme-wrapper textarea { max-width:100%; }
+}

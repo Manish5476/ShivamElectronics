@@ -1,3 +1,4 @@
+import AppErrorBoundary from './components/AppErrorBoundary';
 import { useState, lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
@@ -23,6 +24,9 @@ import { LanguageProvider } from './contexts/LanguageContext';
 import CartDrawer from './components/CartDrawer';
 
 // Admin pages
+const VariantsManager = lazy(() => import('./pages/admin/VariantsManager'));
+const RolesManager = lazy(() => import('./pages/admin/RolesManager'));
+const CustomersManager = lazy(() => import('./pages/admin/CustomersManager'));
 const AdminLogin = lazy(() => import('./pages/admin/Login'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
@@ -54,6 +58,7 @@ export default function App() {
   };
 
   return (
+    <AppErrorBoundary>
     <AuthProvider>
       <ThemeProvider>
         <LanguageProvider>
@@ -69,6 +74,9 @@ export default function App() {
                   <Route path="dashboard" element={<Dashboard />} />
                   <Route path="orders" element={<OrdersManager />} />
                   <Route path="products" element={<ProductsManager />} />
+                  <Route path="variants" element={<VariantsManager />} />
+                  <Route path="roles" element={<RolesManager />} />
+                  <Route path="customers" element={<CustomersManager />} />
                   <Route path="inventory" element={<InventoryManager />} />
                   <Route path="categories" element={<CategoriesManager />} />
                   <Route path="brands" element={<BrandsManager />} />
@@ -123,5 +131,6 @@ export default function App() {
         </LanguageProvider>
       </ThemeProvider>
     </AuthProvider>
+    </AppErrorBoundary>
   );
 }

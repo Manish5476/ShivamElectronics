@@ -220,6 +220,7 @@ export interface Booking {
 
 // ─── INVENTORY & STOCK MOVEMENTS ────────────────────────────
 export type MovementType = 
+  | 'OPENING_BALANCE'
   | 'STOCK_IN' 
   | 'STOCK_OUT' 
   | 'SALE' 

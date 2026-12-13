@@ -43,7 +43,8 @@ function AdminLayoutInner() {
       title: 'Business & Inventory',
       items: [
         { to: '/admin/products', icon: Package, label: 'Products', permission: PERMISSIONS.DESIGNS_VIEW },
-        { to: '/admin/inventory', icon: Warehouse, label: 'Inventory & Stock', permission: PERMISSIONS.DESIGNS_VIEW },
+        { to: '/admin/variants', icon: Package, label: 'Product Variants', permission: PERMISSIONS.VARIANTS_VIEW },
+        { to: '/admin/inventory', icon: Warehouse, label: 'Inventory & Stock', permission: PERMISSIONS.INVENTORY_VIEW },
         { to: '/admin/categories', icon: FolderOpen, label: 'Categories', permission: PERMISSIONS.COLLECTIONS_VIEW },
         { to: '/admin/brands', icon: Layers, label: 'Brands', permission: PERMISSIONS.COLLECTIONS_VIEW },
       ]
@@ -51,6 +52,7 @@ function AdminLayoutInner() {
     {
       title: 'Customer & Sales',
       items: [
+        { to: '/admin/customers', icon: Users, label: 'Customers', permission: PERMISSIONS.CUSTOMERS_VIEW },
         { to: '/admin/orders', icon: ShoppingBag, label: 'Orders & Tokens', permission: PERMISSIONS.BOOKINGS_VIEW },
         { to: '/admin/enquiries', icon: MessageCircle, label: 'Enquiries', permission: PERMISSIONS.BOOKINGS_VIEW },
         { to: '/admin/bookings', icon: Calendar, label: 'Showroom Bookings', permission: PERMISSIONS.BOOKINGS_VIEW },
@@ -71,6 +73,7 @@ function AdminLayoutInner() {
       items: [
         { to: '/admin/company', icon: Building2, label: 'Company Profile', permission: PERMISSIONS.SETTINGS_VIEW },
         { to: '/admin/users', icon: Users, label: 'Users', permission: PERMISSIONS.USERS_VIEW },
+        { to: '/admin/roles', icon: Users, label: 'Roles & Permissions', permission: PERMISSIONS.USERS_VIEW },
         { to: '/admin/activity', icon: Activity, label: 'Activity Log', permission: PERMISSIONS.AUDIT_VIEW },
         { to: '/admin/settings', icon: Globe, label: 'Site Settings', permission: PERMISSIONS.SETTINGS_VIEW },
         { to: '/admin/setup', icon: Settings, label: 'Setup Guide', permission: PERMISSIONS.DASHBOARD_VIEW },

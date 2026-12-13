@@ -2,6 +2,11 @@
 export const PERMISSIONS = {
   // Dashboard
   DASHBOARD_VIEW: 'dashboard.view',
+  INVENTORY_VIEW: 'inventory.view',
+  INVENTORY_ADJUST: 'inventory.adjust',
+  VARIANTS_VIEW: 'variants.view',
+  VARIANTS_MANAGE: 'variants.manage',
+  CUSTOMERS_VIEW: 'customers.view',
   
   // Homepage
   HOMEPAGE_VIEW: 'homepage.view',

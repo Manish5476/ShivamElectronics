@@ -187,18 +187,9 @@ export const mediaApi = {
   },
 
   async delete(id: string) {
-    if (!isSupabaseConfigured()) return { success: true };
-    
-    try {
-      const { error } = await supabase.from('media_assets').delete().eq('id', id);
-      if (error) {
-        if (isTableMissingError(error)) return { success: true };
-        return { success: false, error: error.message };
-      }
-      return { success: true };
-    } catch (err: any) {
-      return { success: true };
-    }
+    if (!isSupabaseConfigured()) return { success: false, error: 'Database connection required' };
+    const { error } = await supabase.from('media_assets').delete().eq('id', id).select('id').single();
+    return error ? { success: false, error: error.message } : { success: true };
   },
 
   async uploadFile(file: File): Promise<{ success: boolean; url?: string; storageKey?: string; error?: string }> {
@@ -240,7 +231,7 @@ export const homepageApi = {
     
     try {
       const { data, error } = await supabase
-        .from('homepage_sections')
+        .from('homepage_draft_sections')
         .select('*')
         .eq('homepage_id', homepageId)
         .order('sort_order');
@@ -259,7 +250,7 @@ export const homepageApi = {
     
     try {
       const { data, error } = await supabase
-        .from('homepage_sections')
+        .from('homepage_draft_sections')
         .select('*')
         .order('sort_order');
       
@@ -277,7 +268,7 @@ export const homepageApi = {
     
     try {
       const { data, error } = await supabase
-        .from('homepage_sections')
+        .from('homepage_draft_sections')
         .insert(section)
         .select()
         .single();
@@ -296,7 +287,7 @@ export const homepageApi = {
     
     try {
       const { data, error } = await supabase
-        .from('homepage_sections')
+        .from('homepage_draft_sections')
         .update(updates)
         .eq('id', id)
         .select()
@@ -315,7 +306,7 @@ export const homepageApi = {
     if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
     
     try {
-      const { error } = await supabase.from('homepage_sections').delete().eq('id', id);
+      const { error } = await supabase.from('homepage_draft_sections').delete().eq('id', id);
       if (error) {
         return { success: false, error: error.message };
       }
@@ -326,42 +317,22 @@ export const homepageApi = {
   },
 
   async reorderSections(sectionIds: string[]) {
-    if (!isSupabaseConfigured()) return { success: false, error: 'Not configured' };
-    
-    try {
-      for (let i = 0; i < sectionIds.length; i++) {
-        const { error } = await supabase
-          .from('homepage_sections')
-          .update({ sort_order: i + 1 })
-          .eq('id', sectionIds[i]);
-        
-        if (error) {
-          return { success: false, error: error.message };
-        }
-      }
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err.message };
-    }
+    if (!isSupabaseConfigured()) return { success: false, error: 'Database required' };
+    const {error}=await supabase.rpc('reorder_homepage_draft',{p_ids:sectionIds});
+    return error ? {success:false,error:error.message} : {success:true};
   },
 
-  async publish() {
-    if (!isSupabaseConfigured()) return { success: true };
-    
-    try {
-      const { error } = await supabase
-        .from('homepages')
-        .update({ status: 'published', published_at: new Date().toISOString() })
-        .eq('status', 'draft');
-      
-      if (error) {
-        if (isTableMissingError(error)) return { success: true };
-        return { success: false, error: error.message };
-      }
-      return { success: true };
-    } catch (err: any) {
-      return { success: true };
-    }
+  async getPublishedSections() {
+    const { data, error } = await supabase.from('homepage_releases').select('sections').eq('is_current', true).single();
+    return error ? { success: false, error: error.message, data: [] } : { success: true, data: Array.isArray(data.sections) ? data.sections : [] };
+  },
+  async getVersions() {
+    const { data, error } = await supabase.from('homepage_releases').select('id,created_at,is_current').order('created_at', { ascending: false }).limit(30);
+    return error ? { success: false, error: error.message, data: [] } : { success: true, data: data || [] };
+  },
+  async publish(restoreId?: string) {
+    const { data, error } = await supabase.rpc('publish_homepage', { p_restore: restoreId || null });
+    return error ? { success: false, error: error.message } : { success: true, data };
   },
 };
 

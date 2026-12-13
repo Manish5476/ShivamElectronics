@@ -1,3 +1,5 @@
+import { typedSupabase } from '../lib/supabase';
+import type { Database } from '../types/database.generated';
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
@@ -27,6 +29,11 @@ export default function ProductDetail() {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const product = products.find(p => p.slug === slug);
+  const [variants,setVariants] = useState<Database['public']['Tables']['product_variants']['Row'][]>([]);
+  const [selectedVariant,setSelectedVariant] = useState('');
+  useEffect(()=>{let active=true;setVariants([]);setSelectedVariant('');if(product?.id){typedSupabase.from('product_variants').select('*').eq('product_id',product.id).eq('active',true).order('sku').then(({data,error})=>{if(active&&!error)setVariants(data||[]);});}return()=>{active=false};},[product?.id]);
+  const variant = variants.find(v=>v.id===selectedVariant);
+
 
   useEffect(() => {
     if (!product) return;
@@ -118,6 +125,7 @@ export default function ProductDetail() {
     .slice(0, 4);
 
   const handleAddToCart = () => {
+    if (variant) {setIsEnquiryOpen(true);return;}
     addToCart(product);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 2000);
@@ -420,13 +428,18 @@ export default function ProductDetail() {
             {/* ── High-Converting CTA Actions ────────────────────────── */}
             <div className="space-y-3">
               
+              {variants.length>0&&<div className="border border-[var(--color-border)] p-3 rounded-xl space-y-2">
+                <label htmlFor="product-variant" className="font-bold text-sm">Available configurations</label>
+                <select id="product-variant" className="w-full rounded-lg border p-2" value={selectedVariant} onChange={e=>setSelectedVariant(e.target.value)}><option value="">Standard product</option>{variants.map(v=><option key={v.id} value={v.id}>{v.sku} · {Object.entries(v.attributes as Record<string,string>).map(([k,val])=>k+': '+val).join(' / ')}</option>)}</select>
+                {variant&&<div className="text-sm"><strong>₹{variant.price.toLocaleString('en-IN')}</strong><p>{variant.stock_quantity>0?'Available for showroom enquiry':'Currently unavailable — enquire for updates'}</p>{variant.image_url&&<img alt={variant.sku} className="max-h-28 object-contain" src={resolvePublicImageUrl(variant.image_url)}/>}</div>}
+              </div>}
               {/* PRIMARY ACTION: Add to Cart & Generate Token */}
               <button
                 onClick={handleAddToCart}
                 className="w-full py-4 px-6 rounded-full text-xs font-black tracking-wide uppercase bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-500 text-white shadow-xl hover:shadow-indigo-500/30 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2 border border-indigo-400/40"
               >
                 {justAdded ? <Check size={16} className="text-emerald-300" /> : <ShoppingBag size={16} />}
-                <span>{justAdded ? t('Added to Cart') : t('Add to Showroom Cart')}</span>
+                <span>{variant ? 'Enquire about this configuration' : justAdded ? t('Added to Cart') : t('Add to Showroom Cart')}</span>
               </button>
 
               {/* SECONDARY ROW: WhatsApp + Demo */}
@@ -636,7 +649,7 @@ export default function ProductDetail() {
       <EnquiryModal
         isOpen={isEnquiryOpen}
         onClose={() => setIsEnquiryOpen(false)}
-        prefillProduct={{ id: product.id, name: productName, sku: product.sku }}
+        prefillProduct={{ id: product.id, name: variant ? productName+' – '+variant.sku : productName, sku: variant?.sku || product.sku }}
       />
 
       {/* ── High-Resolution Fullscreen Gallery Lightbox Modal ──────── */}

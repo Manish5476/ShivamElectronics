@@ -35,6 +35,7 @@ export default function InventoryManager() {
     quantity: 1,
     reason: 'New showroom stock intake',
   });
+  const [error, setError] = useState('');
   const [adjusting, setAdjusting] = useState(false);
 
   useEffect(() => {
@@ -83,6 +84,7 @@ export default function InventoryManager() {
   const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdjusting(true);
+    setError('');
 
     const selectedProd = products.find(p => p.id === adjustData.productId);
     const res = await inventoryApi.adjustStock({
@@ -98,7 +100,7 @@ export default function InventoryManager() {
     if (res.success) {
       setIsAdjustModalOpen(false);
       await loadData();
-    }
+    } else setError(res.error || 'Adjustment failed');
   };
 
   const filteredItems = items.filter(i =>
@@ -378,6 +380,8 @@ export default function InventoryManager() {
             </div>
 
             <form onSubmit={handleAdjustSubmit} className="space-y-4 text-xs">
+                {error && <p role="alert" className="erp-error">{error}</p>}
+                <p className="text-xs opacity-75">For products with existing unallocated stock, select Opening balance and enter the current stock count at the verified location.</p>
               <div>
                 <label className="block font-bold uppercase tracking-wider mb-1.5 text-[var(--color-text-muted)]">
                   Select Product *
@@ -428,12 +432,13 @@ export default function InventoryManager() {
                     onChange={e => setAdjustData({ ...adjustData, movementType: e.target.value as MovementType })}
                     className="w-full px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-xs font-bold"
                   >
+                    <option value="OPENING_BALANCE">Opening balance (reconcile existing stock)</option>
                     <option value="STOCK_IN">Stock In (Intake)</option>
                     <option value="STOCK_OUT">Stock Out (Transfer)</option>
                     <option value="SALE">Sale (Dispatched)</option>
                     <option value="RETURN">Customer Return</option>
                     <option value="DAMAGE">Damaged Unit</option>
-                    <option value="ADJUSTMENT">Audit Correction</option>
+                    <option value="ADJUSTMENT">Set counted stock (positive)</option>
                   </select>
                 </div>
               </div>

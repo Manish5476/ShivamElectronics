@@ -56,7 +56,7 @@ export default function EnquiryModal({ isOpen, onClose, prefillProduct }: Enquir
       customerPhone: formData.customerPhone.trim(),
       productId: prefillProduct?.id,
       enquiryType: prefillProduct ? 'PRODUCT' : 'GENERAL',
-      message: formData.message.trim(),
+      message: [prefillProduct?.sku ? "Requested model/SKU: "+prefillProduct.sku : "", formData.message.trim()].filter(Boolean).join("\n"),
       quantity: Number.parseInt(formData.quantity, 10) || 1,
     });
     setLoading(false);

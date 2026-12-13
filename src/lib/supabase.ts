@@ -1,9 +1,13 @@
+import type { Database } from '../types/database.generated';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// The typed facade shares the existing session/client; legacy modules migrate incrementally.
+export const typedSupabase = supabase as SupabaseClient<Database>;
 
 // Check if Supabase is configured
 export const isSupabaseConfigured = () => {

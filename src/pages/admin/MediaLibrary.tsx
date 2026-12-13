@@ -154,7 +154,7 @@ export default function MediaLibrary() {
     if (!asset) return;
     if (
       !confirm(
-        `Delete "${asset.name || asset.alt_text || 'this image'}"? It may be used by categories, hero slides or products.`
+        `Delete "${asset.name || asset.alt_text || 'this image'}"? Referenced assets cannot be removed. The original stored file will be retained.`
       )
     )
       return;

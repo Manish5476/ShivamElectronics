@@ -1,3 +1,4 @@
+import StorefrontDataSection from '../components/StorefrontDataSection';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -78,7 +79,7 @@ export default function ElectronicsHome() {
     let mounted = true;
     const configured = isSupabaseConfigured();
     Promise.all([
-      homepageApi.getAllSections(),
+      homepageApi.getPublishedSections(),
       bannersApi.getAll({ activeOnly: true }),
       categoriesApi.getAll(),
       productsApi.getAll(),
@@ -589,8 +590,14 @@ export default function ElectronicsHome() {
           </section>
         );
 
-      case 'footer':
+      case 'brands':
+      case 'faqs':
+      case 'testimonials':
+      case 'festival_promotions':
+        return <StorefrontDataSection kind={section.type} title={section.title || settingsForSection.heading || section.type.replace(/_/g,' ')} />;
       case 'contact':
+        return <section className="mx-auto max-w-[1280px] px-4 py-8"><div className="rounded-xl p-6 border bg-[var(--surface-card)]"><h2 className="font-display text-2xl">{section.title || 'Visit the showroom'}</h2><Link to="/contact" className="btn btn-primary mt-4">Contact & directions</Link></div></section>;
+      case 'footer':
         return null;
       default:
         return null;

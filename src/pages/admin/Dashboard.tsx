@@ -1,3 +1,5 @@
+import { typedSupabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -14,6 +16,9 @@ import { useAdminTheme } from '../../contexts/AdminThemeContext';
 import { resolvePublicImageUrl } from '../../lib/publicImages';
 
 export default function Dashboard() {
+  const { hasPermission } = useAuth();
+  const [operational,setOperational]=useState<{customers:number|null;out:number|null;low:number|null;requests:number|null}>({customers:null,out:null,low:null,requests:null});
+  const [loadError,setLoadError]=useState('');
   const { theme, mode } = useAdminTheme();
   const [stats, setStats] = useState<DashboardStats>({
     totalProducts: 0,
@@ -45,6 +50,14 @@ export default function Dashboard() {
 
   const loadData = async () => {
     try {
+      const [customers,out,low,requests] = await Promise.all([
+        hasPermission('bookings.view') ? typedSupabase.from('customers').select('id',{count:'exact',head:true}) : Promise.resolve({count:null,error:null}),
+        typedSupabase.from('products').select('id',{count:'exact',head:true}).eq('stock_quantity',0),
+        typedSupabase.from('products').select('id',{count:'exact',head:true}).gt('stock_quantity',0).lte('stock_quantity',3),
+        hasPermission('bookings.view') ? typedSupabase.from('purchase_tokens').select('id',{count:'exact',head:true}).eq('status','ACTIVE') : Promise.resolve({count:null,error:null})
+      ]);
+      setOperational({customers:customers.error?null:customers.count,out:out.error?null:out.count,low:low.error?null:low.count,requests:requests.error?null:requests.count});
+      if([customers,out,low,requests].some(r=>r.error))setLoadError('Some operational metrics could not be loaded.');
       const tokens = await purchaseTokenService.getAllTokens();
       setOrderTokensCount(tokens.length);
       const activeGmv = tokens
@@ -65,7 +78,7 @@ export default function Dashboard() {
         setRecentProducts(prodRes.data);
       }
     } catch {
-      // silently fail
+      setLoadError('Some dashboard data could not be loaded. Refresh to retry.');
     } finally {
       setLoading(false);
     }
@@ -185,6 +198,10 @@ export default function Dashboard() {
       </div>
 
       {/* 2. CORE KPI METRICS GRID */}
+      {loadError&&<p role="alert" className="erp-error">{loadError}</p>}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Operational metrics">
+        {Object.entries({Customers:operational.customers,'Out of stock':operational.out,'Low stock (1–3)':operational.low,'Active purchase requests':operational.requests}).map(([label,value])=><div key={label} className="erp-panel"><p className="erp-eyebrow">{label}</p><strong className="text-2xl font-bold">{value??'—'}</strong></div>)}
+      </section>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         
         {/* Orders & Tokens */}

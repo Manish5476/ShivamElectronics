@@ -1,3 +1,5 @@
+import { useAuth } from '../../contexts/AuthContext';
+import { PERMISSIONS } from '../../lib/permissions';
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Eye, EyeOff, Save, X, GripVertical, Monitor, Smartphone, ChevronLeft } from 'lucide-react';
 import { homepageApi } from '../../services/cmsApi';
@@ -15,6 +17,9 @@ const SECTION_TYPES = [
   { type: 'promo_banner', label: 'Promotional Banner', icon: '🎉' },
   { type: 'furniture_showcase', label: 'Furniture Showcase', icon: '🛋️' },
   { type: 'electronics_showcase', label: 'Electronics Showcase', icon: '💻' },
+  { type: 'faqs', label: 'FAQs', icon: '?' },
+  { type: 'festival_promotions', label: 'Festival promotions', icon: '★' },
+  { type: 'contact', label: 'Store information', icon: '⌂' },
   { type: 'testimonials', label: 'Testimonials', icon: '💬' },
   // Legacy support
   { type: 'collection_grid', label: 'Collection Grid', icon: '📦' },
@@ -154,6 +159,10 @@ const PreviewRenderer = ({ section }: { section: any }) => {
 };
 
 export default function HomepageBuilder() {
+  const { hasPermission } = useAuth();
+  const [versions,setVersions] = useState<any[]>([]);
+  const [publishMessage,setPublishMessage] = useState('');
+  const [publishing,setPublishing] = useState(false);
   const [sections, setSections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -170,14 +179,12 @@ export default function HomepageBuilder() {
     const res = await homepageApi.getAllSections();
     if (res.success && res.data) {
       setSections(res.data);
-      localStorage.setItem('shivam_homepage_sections', JSON.stringify(res.data));
     }
+    const history = await homepageApi.getVersions();
+    if(history.success) setVersions(history.data);
     setLoading(false);
   };
 
-  const saveToLocalStorage = (newSections: any[]) => {
-    localStorage.setItem('shivam_homepage_sections', JSON.stringify(newSections));
-  };
 
   const addSection = async (type: string) => {
     const newSection = {
@@ -191,13 +198,13 @@ export default function HomepageBuilder() {
     };
     
     const updatedSections = [...sections, newSection];
-    saveToLocalStorage(updatedSections);
+
     setSections(updatedSections);
     
     const res = await homepageApi.createSection(newSection);
     if (res.success && res.data) {
       const finalSections = updatedSections.map(s => s.id === newSection.id ? res.data : s);
-      saveToLocalStorage(finalSections);
+
       setSections(finalSections);
     } else { await loadSections(); window.alert(res.error || "Could not create section"); }
     
@@ -206,11 +213,19 @@ export default function HomepageBuilder() {
     setEditConfig(newSection.config);
   };
 
+  const duplicateSection=async(section:any,e:React.MouseEvent)=>{
+    e.stopPropagation();
+    const {id,created_at,updated_at,...copy}=section;
+    const result=await homepageApi.createSection({...copy,id:crypto.randomUUID(),sort_order:sections.length+1,title:section.title?section.title+' (copy)':null});
+    if(!result.success)window.alert(result.error||'Could not duplicate section');
+    await loadSections();
+  };
+
   const deleteSection = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!confirm('Delete this section?')) return;
     const updatedSections = sections.filter(s => s.id !== id);
-    saveToLocalStorage(updatedSections);
+
     setSections(updatedSections);
     if (editingId === id) setEditingId(null);
     const result = await homepageApi.deleteSection(id);
@@ -221,7 +236,7 @@ export default function HomepageBuilder() {
     e.stopPropagation();
     const updatedSection = { ...section, enabled: !section.enabled };
     const updatedSections = sections.map(s => s.id === section.id ? updatedSection : s);
-    saveToLocalStorage(updatedSections);
+
     setSections(updatedSections);
     const result = await homepageApi.updateSection(section.id, { enabled: updatedSection.enabled });
     if (!result.success) { window.alert(result.error); await loadSections(); }
@@ -230,7 +245,7 @@ export default function HomepageBuilder() {
   const startEdit = (section: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setEditingId(section.id);
-    setEditConfig(JSON.parse(JSON.stringify(section.config || {})));
+    setEditConfig(JSON.parse(JSON.stringify({ ...section.settings, ...section.config })));
   };
 
   const saveEdit = async () => {
@@ -240,7 +255,7 @@ export default function HomepageBuilder() {
     const updatedSections = sections.map(s => 
       s.id === editingId ? { ...s, config: editConfig } : s
     );
-    saveToLocalStorage(updatedSections);
+
     setSections(updatedSections);
     
     const result = await homepageApi.updateSection(editingId, { config: editConfig });
@@ -283,10 +298,19 @@ export default function HomepageBuilder() {
 
   const handleDragEnd = async () => {
     setDraggedIndex(null);
-    saveToLocalStorage(sections);
+
     const ids = sections.map(s => s.id);
     const result = await homepageApi.reorderSections(ids);
     if (!result.success) { window.alert(result.error); await loadSections(); }
+  };
+
+  const publish = async (id?: string) => {
+    if (id && !window.confirm('Restore this published version? Your draft remains unchanged.')) return;
+    setPublishing(true);
+    const result = await homepageApi.publish(id);
+    setPublishMessage(result.success ? 'Published successfully.' : result.error || 'Publish failed');
+    if (result.success) { const history = await homepageApi.getVersions(); if (history.success) setVersions(history.data); }
+    setPublishing(false);
   };
 
   if (loading) return <div className="py-20 text-center text-gray-500 font-medium">Loading Visual CMS...</div>;
@@ -295,12 +319,18 @@ export default function HomepageBuilder() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 hide-scrollbar">
-    <div className="max-w-7xl mx-auto h-[84vh] flex flex-col">
-      <div className="flex items-center justify-between mb-4 px-2">
+    <div className="max-w-7xl mx-auto min-h-[75vh] flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-2">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brand, #111827)' }}>Visual Homepage Builder</h1>
-          <p className="text-sm opacity-70">Design your storefront with drag-and-drop sections.</p>
+          <p className="text-sm opacity-70">Edit a draft, preview changes, and publish a new immutable release.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md border px-3 py-2 text-xs">Draft workspace</span>
+          {hasPermission(PERMISSIONS.HOMEPAGE_PUBLISH) && <><button disabled={publishing} onClick={() => publish()} className="erp-primary">Publish draft</button>
+          <select aria-label="Restore published version" value="" disabled={publishing} onChange={e => { if(e.target.value) void publish(e.target.value); }} className="erp-input"><option value="">Version history</option>{versions.map(v => <option key={v.id} value={v.id} disabled={v.is_current}>{new Date(v.created_at).toLocaleString()} {v.is_current ? '(Live)' : ''}</option>)}</select></>}
+        </div>
+        {publishMessage && <p role="status" className="w-full text-sm">{publishMessage}</p>}
       </div>
 
       <div className="flex-1 flex flex-col md:flex-row rounded-xl overflow-hidden shadow-lg border" style={{ borderColor: 'var(--color-border, #e5e7eb)', backgroundColor: 'var(--color-surface, #ffffff)' }}>
@@ -457,7 +487,7 @@ export default function HomepageBuilder() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1 ml-2">
-                        <button onClick={(e) => toggleEnabled(sec, e)} className="p-1.5 opacity-40 hover:opacity-100 rounded hover:bg-black/5 transition-all">
+                        <button title="Duplicate section" aria-label="Duplicate section" onClick={e=>duplicateSection(sec,e)} className="p-1.5 rounded hover:bg-black/5">+</button><button onClick={(e) => toggleEnabled(sec, e)} className="p-1.5 opacity-40 hover:opacity-100 rounded hover:bg-black/5 transition-all">
                           {sec.enabled ? <Eye size={14}/> : <EyeOff size={14}/>}
                         </button>
                         <button onClick={(e) => deleteSection(sec.id, e)} className="p-1.5 opacity-40 hover:opacity-100 hover:text-red-500 rounded hover:bg-red-50 transition-all">
