@@ -51,11 +51,11 @@ export default function ProductCard({ product }: Props) {
   };
 
   return (
-    <div className="group relative flex flex-col p-3 rounded-[2rem] transition-all duration-300 hover:-translate-y-1 hover:shadow-medium border border-transparent hover:border-[var(--color-border)] hover:bg-[var(--color-surface)]">
+    <div className="showroom-product-card group relative min-w-0 flex flex-col p-3 rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-medium border border-[var(--color-border)] bg-[var(--color-surface)]">
       {/* Curved Image Showcase */}
       <Link
         to={`/products/${product.slug}`}
-        className="block relative overflow-hidden mb-4 rounded-[1.6rem] aspect-[4/5] bg-[var(--color-surface-soft)]"
+        className="block relative overflow-hidden mb-4 rounded-xl aspect-[4/5] bg-[var(--color-surface-soft)]"
         aria-label={`${t('View')} ${productName}`}
       >
         {primaryImage ? (
@@ -201,7 +201,7 @@ export default function ProductCard({ product }: Props) {
         )}
 
         {/* Quick Action: Add to Cart */}
-        <div className="flex items-center justify-between mt-auto pt-3 border-t border-[var(--color-border)]/40">
+        <div className="flex flex-wrap gap-2 items-center justify-between mt-auto pt-3 border-t border-[var(--color-border)]/40">
           <div className="text-[10px] font-semibold text-emerald-700 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>{t('Showroom Ready')}</span>

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Eye, EyeOff, Save, X, GripVertical, Monitor, Smartphone, ChevronLeft } from 'lucide-react';
 import { homepageApi } from '../../services/cmsApi';
 import ImagePickerField from '../../components/admin/ImagePickerField';
-import { resolvePublicImageUrl } from '../../lib/publicImages';
+import ElectronicsHome from '../ElectronicsHome';
 
 const SECTION_TYPES = [
   { type: 'announcement', label: 'Announcement Bar', icon: '📣' },
@@ -56,106 +56,6 @@ const DEFAULT_CONFIGS: Record<string, any> = {
   benefits: { heading: 'Why Shop With Us', items: [] },
   newsletter: { heading: 'Stay Updated', placeholder: 'Enter your email address' },
   footer: { footerText: 'Appliances & Furniture • Surat' },
-};
-
-const PreviewRenderer = ({ section }: { section: any }) => {
-  const { type, config, theme } = section;
-  const isDark = theme === 'dark';
-  const bgClass = isDark ? 'bg-gray-900 text-white' : 'bg-white text-gray-900';
-  const bgImg = resolvePublicImageUrl(config.backgroundImage?.url || config.image?.url);
-
-  switch (type) {
-    case 'hero':
-      return (
-        <div className={`relative flex items-center justify-center text-center p-12 min-h-[500px] ${bgClass} bg-cover bg-center`} style={bgImg ? { backgroundImage: `url(${bgImg})` } : {}}>
-          {bgImg && <div className="absolute inset-0 bg-black/40" />}
-          <div className="relative z-10 max-w-3xl flex flex-col items-center">
-            {config.label && <span className="uppercase tracking-[0.2em] text-sm mb-4 block font-semibold text-white/90">{config.label}</span>}
-            <h1 className="text-5xl md:text-6xl font-serif mb-6 text-white leading-tight">{config.heading}</h1>
-            <p className="text-lg mb-8 text-white/90 font-light max-w-xl">{config.description}</p>
-            <div className="flex justify-center gap-4">
-              {config.primaryButton?.text && <button className="bg-[var(--color-brand,#000)] text-white px-8 py-3 rounded-sm text-sm font-medium tracking-wide hover:bg-black/80 transition-colors">{config.primaryButton.text}</button>}
-              {config.secondaryButton?.text && <button className="bg-white/10 backdrop-blur-sm border border-white/30 text-white px-8 py-3 rounded-sm text-sm font-medium tracking-wide hover:bg-white/20 transition-colors">{config.secondaryButton.text}</button>}
-            </div>
-          </div>
-        </div>
-      );
-    case 'promo_banner':
-    case 'cta':
-    case 'booking_cta':
-      return (
-        <div className={`py-20 px-8 text-center ${bgClass} bg-cover bg-center relative`} style={bgImg ? { backgroundImage: `url(${bgImg})` } : {}}>
-          {bgImg && <div className="absolute inset-0 bg-black/60" />}
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <h2 className="text-3xl md:text-4xl font-serif mb-4 text-white">{config.heading}</h2>
-            <p className="mb-8 text-white/80 text-lg">{config.description}</p>
-            {(config.button?.text || config.primaryButton?.text) && (
-              <button className="bg-[var(--color-brand,#000)] text-white px-8 py-3 rounded-sm font-medium tracking-wider text-sm hover:opacity-90 transition-opacity">{config.button?.text || config.primaryButton?.text}</button>
-            )}
-          </div>
-        </div>
-      );
-    case 'split_content':
-    case 'furniture_showcase':
-    case 'electronics_showcase':
-      return (
-        <div className={`flex flex-col md:flex-row ${config.imagePosition === 'right' ? 'md:flex-row-reverse' : ''} ${bgClass}`}>
-          <div className="w-full md:w-1/2 min-h-[400px] bg-gray-100 bg-cover bg-center" style={{ backgroundImage: `url(${bgImg})` }} />
-          <div className="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center">
-            {config.label && <span className="text-sm font-medium uppercase tracking-[0.2em] mb-4 opacity-70 text-[var(--color-brand,#000)]">{config.label}</span>}
-            <h2 className="text-4xl font-serif mb-6">{config.heading}</h2>
-            <p className="opacity-80 mb-8 text-lg leading-relaxed">{config.description}</p>
-            {config.primaryButton?.text && (
-              <button className="self-start text-[var(--color-brand,#000)] font-semibold border-b-2 border-[var(--color-brand,#000)] pb-1 hover:opacity-70 transition-opacity uppercase tracking-wider text-sm">
-                {config.primaryButton.text}
-              </button>
-            )}
-          </div>
-        </div>
-      );
-    case 'featured_products':
-    case 'featured_designs':
-    case 'collection_grid':
-    case 'categories':
-      return (
-        <div className={`py-20 px-8 ${bgClass}`}>
-          <div className="text-center mb-16">
-            {config.label && <span className="text-sm font-medium uppercase tracking-[0.2em] mb-3 block opacity-70 text-[var(--color-brand,#000)]">{config.label}</span>}
-            <h2 className="text-4xl font-serif">{config.heading}</h2>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-7xl mx-auto">
-            {Array.from({ length: config.count || 4 }).map((_, i) => (
-              <div key={i} className="group cursor-pointer">
-                <div className="aspect-[3/4] bg-gray-100 mb-4 rounded-sm overflow-hidden relative">
-                   <div className="absolute inset-0 bg-black/5 animate-pulse"></div>
-                </div>
-                <div className="h-4 bg-gray-200 w-3/4 mb-3 rounded-sm"></div>
-                <div className="h-3 bg-gray-100 w-1/2 rounded-sm"></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    case 'brands':
-    case 'testimonials':
-      return (
-        <div className={`py-20 px-8 ${bgClass} text-center`}>
-          <h2 className="text-3xl font-serif mb-12">{config.heading}</h2>
-          <div className="flex justify-center gap-12 flex-wrap opacity-40 max-w-5xl mx-auto">
-             {Array.from({ length: 5 }).map((_, i) => (
-               <div key={i} className="w-32 h-12 bg-gray-300 rounded-sm"></div>
-             ))}
-          </div>
-        </div>
-      );
-    default:
-      return (
-        <div className={`py-16 px-8 text-center ${bgClass} border-b border-gray-100`}>
-          <h2 className="text-2xl font-serif">{config.heading || type}</h2>
-          <p className="opacity-70 mt-3">{config.description || 'Live preview not fully supported for this component yet.'}</p>
-        </div>
-      );
-  }
 };
 
 export default function HomepageBuilder() {
@@ -245,20 +145,21 @@ export default function HomepageBuilder() {
   const startEdit = (section: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setEditingId(section.id);
-    setEditConfig(JSON.parse(JSON.stringify({ ...section.settings, ...section.config })));
+    setEditConfig(JSON.parse(JSON.stringify({ ...(section.type === 'hero' ? {} : { heading: section.title || '' }), ...section.settings, ...section.config })));
   };
 
   const saveEdit = async () => {
     if (!editingId) return;
     setSaving(true);
     
+    const title = typeof editConfig.heading === 'string' && editConfig.heading.trim() ? editConfig.heading.trim() : undefined;
     const updatedSections = sections.map(s => 
-      s.id === editingId ? { ...s, config: editConfig } : s
+      s.id === editingId ? { ...s, config: editConfig, ...(title ? {title} : {}) } : s
     );
 
     setSections(updatedSections);
     
-    const result = await homepageApi.updateSection(editingId, { config: editConfig });
+    const result = await homepageApi.updateSection(editingId, { config: editConfig, ...(title ? {title} : {}) });
     if (!result.success) { window.alert(result.error); await loadSections(); }
     
     setSaving(false);
@@ -353,7 +254,8 @@ export default function HomepageBuilder() {
                   <p className="font-medium text-lg">{SECTION_TYPES.find(s => s.type === editingSection.type)?.label || editingSection.type}</p>
                 </div>
 
-                <div className="space-y-4">
+                  {editingSection.type === 'hero' && <p className="text-xs leading-relaxed opacity-75">The hero uses the scheduled banners from Hero Slides. Use that module to edit the banner image, headline and enquiry action.</p>}
+                  <div className="space-y-4">
                   {editConfig.label !== undefined && (
                     <div>
                       <label className="block text-xs font-semibold mb-1 opacity-70">Label</label>
@@ -483,7 +385,7 @@ export default function HomepageBuilder() {
                         <GripVertical size={16} className="opacity-40 cursor-grab hover:opacity-100" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold truncate">{SECTION_TYPES.find(t => t.type === sec.type)?.label || sec.type}</p>
-                          <p className="text-xs opacity-60 truncate">{sec.config?.heading || 'No heading set'}</p>
+                          <p className="text-xs opacity-60 truncate">{sec.config?.heading || sec.title || sec.settings?.heading || 'No heading set'}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1 ml-2">
@@ -506,13 +408,13 @@ export default function HomepageBuilder() {
         <div className="flex-1 flex flex-col relative overflow-hidden" style={{ backgroundColor: 'var(--color-bg, #f3f4f6)' }}>
           {/* Device Toolbar */}
           <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 rounded-lg border shadow-sm z-20 backdrop-blur-sm" style={{ backgroundColor: 'var(--color-surface, rgba(255,255,255,0.9))', borderColor: 'var(--color-border, #e5e7eb)' }}>
-            <button onClick={() => setDevice('desktop')} className={`p-2 rounded-md transition-colors ${device === 'desktop' ? 'bg-black/5 text-[var(--color-brand,#000)]' : 'opacity-50 hover:opacity-100'}`}><Monitor size={18}/></button>
-            <button onClick={() => setDevice('mobile')} className={`p-2 rounded-md transition-colors ${device === 'mobile' ? 'bg-black/5 text-[var(--color-brand,#000)]' : 'opacity-50 hover:opacity-100'}`}><Smartphone size={18}/></button>
+            <button aria-label='Desktop preview' aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} className={`p-2 rounded-md transition-colors ${device === 'desktop' ? 'bg-black/5 text-[var(--color-brand,#000)]' : 'opacity-50 hover:opacity-100'}`}><Monitor size={18}/></button>
+            <button aria-label='Mobile preview' aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')} className={`p-2 rounded-md transition-colors ${device === 'mobile' ? 'bg-black/5 text-[var(--color-brand,#000)]' : 'opacity-50 hover:opacity-100'}`}><Smartphone size={18}/></button>
           </div>
           
           {/* Live Preview Container */}
           <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center pt-20">
-            <div className={`shadow-2xl transition-all duration-500 ease-out flex flex-col overflow-x-hidden ${device === 'mobile' ? 'w-[375px] rounded-3xl border-8 border-gray-900' : 'w-full max-w-[1400px] border border-[var(--color-border,#e5e7eb)]'}`} style={{ backgroundColor: 'var(--color-surface, #ffffff)', minHeight: '100%' }}>
+            <div className={`shadow-2xl transition-all duration-500 ease-out flex flex-col overflow-x-hidden ${device === 'mobile' ? 'w-[375px] max-w-full rounded-3xl border-8 border-gray-900' : 'w-full max-w-[1400px] border border-[var(--color-border,#e5e7eb)]'}`} style={{ backgroundColor: 'var(--color-surface, #ffffff)', minHeight: '100%' }}>
               {sections.length === 0 ? (
                 <div className="flex-1 flex items-center justify-center text-center p-12">
                   <div>
@@ -524,9 +426,9 @@ export default function HomepageBuilder() {
                   </div>
                 </div>
               ) : (
-                sections.filter(s => s.enabled).map(sec => (
-                  <PreviewRenderer key={sec.id} section={sec} />
-                ))
+                <div className={`cms-storefront-preview ${device === 'mobile' ? 'cms-preview-mobile' : ''}`} onClickCapture={event => { event.preventDefault(); event.stopPropagation(); }} onSubmitCapture={event => { event.preventDefault(); event.stopPropagation(); }}>
+                  <ElectronicsHome previewSections={sections.map(section => section.id === editingId ? {...section, config: editConfig, title: editConfig.heading || section.title} : section)} />
+                </div>
               )}
             </div>
           </div>

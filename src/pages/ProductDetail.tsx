@@ -256,7 +256,7 @@ export default function ProductDetail() {
             {/* High-Impact Centered Photo Billboard Stage */}
             <div
               onClick={() => setIsLightboxOpen(true)}
-              className="relative z-10 my-4 sm:my-8 aspect-[4/3] sm:aspect-[16/11] rounded-[2.2rem] sm:rounded-[3rem] bg-gradient-to-b from-slate-50/90 to-[#F4F6FB]/80 border border-slate-100/90 flex items-center justify-center p-6 sm:p-12 overflow-hidden shadow-inner cursor-zoom-in group/stage"
+              className="relative z-10 my-4 sm:my-8 aspect-[4/3] sm:aspect-[16/11] rounded-[2.2rem] sm:rounded-[3rem] bg-[var(--surface-card)]/80 border border-slate-100/90 flex items-center justify-center p-6 sm:p-12 overflow-hidden shadow-inner cursor-zoom-in group/stage"
             >
               {images.length ? (
                 <img
@@ -351,7 +351,7 @@ export default function ProductDetail() {
           </div>
 
           {/* ── BENTO TILE 2: Command & Price Lock Hub (5 Cols) ─────────── */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-5 sm:gap-6 bg-gradient-to-br from-[#0F172A] via-[#1E1B4B] to-[#0F172A] text-white rounded-[2.8rem] sm:rounded-[3.6rem] p-6 sm:p-9 shadow-strong border border-slate-800 relative overflow-hidden">
+          <div className="lg:col-span-5 flex flex-col justify-between gap-5 sm:gap-6 bg-[var(--surface-card-muted)] border border-[var(--border-default)] text-white rounded-[2.8rem] sm:rounded-[3.6rem] p-6 sm:p-9 shadow-strong border border-slate-800 relative overflow-hidden">
 
             {/* Subtle Metallic Backlight */}
             <div className="absolute -top-16 -right-16 w-60 h-60 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />

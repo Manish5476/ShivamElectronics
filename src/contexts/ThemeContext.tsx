@@ -73,12 +73,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     const preset = getThemePreset(theme.theme_preset);
+    const isShowroom = preset.id === 'shivam-showroom';
+    root.dataset.storefrontTheme = preset.id;
     
     // Validate font
     const validFont = ALLOWED_FONTS.find(f => f.id === theme.font_family)?.id || 'Oswald';
 
     // Apply Colors
-    root.style.setProperty('--color-primary', preset.colors.primary);
+    root.style.setProperty('--color-primary', isShowroom ? '#FFDBAC' : preset.colors.primary);
     root.style.setProperty('--color-secondary', preset.colors.secondary);
     root.style.setProperty('--color-accent', preset.colors.accent);
     root.style.setProperty('--color-accent-soft', preset.colors.accentSoft);
@@ -95,6 +97,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Apply Gradients
     root.style.setProperty('--gradient-hero', preset.gradients.hero);
     root.style.setProperty('--gradient-accent', preset.gradients.accent);
+    root.style.setProperty('--gradient-soft', preset.gradients.hero);
 
     root.style.setProperty('--se-terracotta-deep', preset.colors.primary);
     root.style.setProperty('--se-terracotta-warm', preset.colors.accent);
@@ -106,20 +109,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     root.style.setProperty('--card-bg', preset.gradients.hero);
     root.style.setProperty('--card-surface-alt', preset.colors.accentSoft);
-    root.style.setProperty('--card-text', preset.colors.surface);
-    root.style.setProperty('--card-text-on-cream', preset.colors.primary);
+    root.style.setProperty('--card-text', isShowroom ? preset.colors.text : preset.colors.surface);
+    root.style.setProperty('--card-text-on-cream', isShowroom ? '#68200E' : preset.colors.primary);
     root.style.setProperty('--card-border', preset.colors.border);
     root.style.setProperty('--icon-well-bg', preset.colors.accentSoft);
-    root.style.setProperty('--cta-bg', preset.colors.accentSoft);
+    root.style.setProperty('--cta-bg', isShowroom ? '#F8E3C4' : preset.colors.accentSoft);
     root.style.setProperty('--cta-text', preset.colors.primary);
     root.style.setProperty('--surface-page', preset.colors.background);
     root.style.setProperty('--surface-card', preset.colors.surface);
     root.style.setProperty('--surface-card-muted', preset.colors.surfaceSoft);
-    root.style.setProperty('--surface-nav', preset.colors.surface);
-    root.style.setProperty('--surface-dark', preset.colors.text);
+    root.style.setProperty('--surface-nav', isShowroom ? '#74270F' : preset.colors.surface);
+    root.style.setProperty('--surface-dark', isShowroom ? '#54200F' : preset.colors.text);
     root.style.setProperty('--text-primary', preset.colors.text);
     root.style.setProperty('--text-muted', preset.colors.muted);
-    root.style.setProperty('--text-on-dark', preset.colors.surface);
+    root.style.setProperty('--text-on-dark', isShowroom ? preset.colors.text : preset.colors.surface);
+    root.style.setProperty('--action-label', isShowroom ? '#FFDBAC' : preset.colors.primary);
     root.style.setProperty('--action-primary', preset.colors.primary);
     root.style.setProperty('--action-primary-hover', preset.colors.secondary);
     root.style.setProperty('--action-accent', preset.colors.accent);
@@ -127,7 +131,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     // Apply Typography
     root.style.setProperty('--font-heading', `"${validFont}", sans-serif`);
-    root.style.setProperty('--font-body', `"${validFont}", sans-serif`);
+    root.style.setProperty('--font-body', isShowroom ? 'Inter, system-ui, sans-serif' : `"${validFont}", sans-serif`);
     
     // Apply Geometry
     root.style.setProperty('--radius-sm', preset.radius.sm);

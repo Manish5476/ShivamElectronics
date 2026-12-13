@@ -64,7 +64,8 @@ const DEFAULT_LANDING_SLIDES: Banner[] = [
   { id: 'default-festive', title: 'Festive Offers & Warranty', heading: 'Festive Offers & Brand Warranty', subheading: 'Zero-Cost EMI, instant exchange bonuses & free Surat delivery', desktopImageUrl: 'Images/image copy 52.png', mobileImageUrl: 'Images/image copy 41.png', ctaText: 'View Offers', ctaLink: '/offers', status: 'ACTIVE', active: true, displayOrder: 5, sortOrder: 5, priority: 5, backgroundType: 'IMAGE', overlayOpacity: 0, createdAt: '', updatedAt: '' },
 ];
 
-export default function ElectronicsHome() {
+export default function ElectronicsHome({ previewSections }: { previewSections?: LandingSection[] } = {}) {
+  const isPreview = previewSections !== undefined;
   const [sections, setSections] = useState<LandingSection[]>([]);
   const [slides, setSlides] = useState<Banner[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -80,7 +81,7 @@ export default function ElectronicsHome() {
     let mounted = true;
     const configured = isSupabaseConfigured();
     Promise.all([
-      homepageApi.getPublishedSections(),
+      isPreview ? Promise.resolve({ success: true, data: [] }) : homepageApi.getPublishedSections(),
       storefrontData.banners(),
       storefrontData.categories(),
       storefrontData.products(),
@@ -118,7 +119,7 @@ export default function ElectronicsHome() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [isPreview]);
 
   const scheduledSlides = useMemo(() => {
     const now = new Date();
@@ -235,7 +236,7 @@ export default function ElectronicsHome() {
                 >
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-primary)' }}
+                    style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-label, var(--action-primary))' }}
                   >
                     <badge.icon size={17} />
                   </div>
@@ -287,7 +288,7 @@ export default function ElectronicsHome() {
                       <h3 className="font-display text-sm sm:text-xl font-bold break-words">{category.name}</h3>
                       <span
                         className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:translate-x-0.5"
-                        style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-primary)' }}
+                        style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-label, var(--action-primary))' }}
                       >
                         <ArrowRight size={15} />
                       </span>
@@ -432,7 +433,7 @@ export default function ElectronicsHome() {
                 >
                   <div
                     className="w-11 h-11 rounded-2xl flex items-center justify-center mb-4"
-                    style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-primary)' }}
+                    style={{ backgroundColor: 'var(--card-surface-alt)', color: 'var(--action-label, var(--action-primary))' }}
                   >
                     <item.icon size={22} />
                   </div>
@@ -464,6 +465,7 @@ export default function ElectronicsHome() {
                   className="flex w-full max-w-lg flex-col gap-2"
                   onSubmit={async event => {
                     event.preventDefault();
+                    if (isPreview) return;
                     const form = event.currentTarget;
                     const email = new FormData(form).get('email');
                     if (typeof email === 'string' && email.trim()) {
@@ -519,10 +521,11 @@ export default function ElectronicsHome() {
     }
   };
 
+  const visibleSections = isPreview ? previewSections.filter(section => section.active !== false && section.enabled !== false).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)) : sections;
   return (
     <main className="min-h-screen">
-      {sections.length ? (
-        sections.map(section => <div key={section.id}>{renderSection(section)}</div>)
+      {visibleSections.length ? (
+        visibleSections.map(section => <div key={section.id}>{renderSection(section)}</div>)
       ) : (
         <div className="mx-auto max-w-[1280px] px-4 py-12">
           <EmptyState title="Landing page is not configured" />

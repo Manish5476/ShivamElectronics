@@ -91,7 +91,7 @@ export default function CartDrawer() {
           />
 
       {/* Drawer Container */}
-      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden animate-slideLeft">
+      <div className="showroom-commerce-overlay fixed inset-y-0 right-0 z-[60] w-full max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden animate-slideLeft">
         
         {/* Top Header */}
         <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">

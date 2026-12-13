@@ -26,22 +26,22 @@ export interface AdminThemeConfig {
 export const ADMIN_THEMES: Record<AdminThemeMode, AdminThemeConfig> = {
   editorial: {
     id: 'editorial',
-    name: 'Editorial',
+    name: 'Terracotta',
     icon: '📖',
-    isDark: false,
+    isDark: true,
     colors: {
-      bg: '#F7F5F2',
-      surface: '#FFFFFF',
-      surfaceSoft: '#F4F0EB',
-      surfaceHover: '#EFD7B5',
-      border: '#E2DCD4',
-      borderSoft: '#EEE9E3',
-      text: '#292523',
-      textMuted: '#725044',
-      brand: '#9E2A0B',
-      brandHover: '#C84312',
-      brandLight: '#F6E4C8',
-      brandText: '#FFFFFF',
+      bg: '#6C220F',
+      surface: '#843019',
+      surfaceSoft: '#722410',
+      surfaceHover: '#96391E',
+      border: '#AA6645',
+      borderSoft: '#945034',
+      text: '#FFF1D9',
+      textMuted: '#F0CFB2',
+      brand: '#F4C48C',
+      brandHover: '#FFE0AE',
+      brandLight: '#9C3B1C',
+      brandText: '#54200F',
     },
   },
   light: {
@@ -141,12 +141,14 @@ export function AdminThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--admin-brand', theme.colors.brand);
     root.style.setProperty('--admin-brand-hover', theme.colors.brandHover);
     root.style.setProperty('--admin-brand-light', theme.colors.brandLight);
+    root.style.setProperty('--admin-brand-text', theme.colors.brandText);
   }, [theme]);
 
   return (
     <AdminThemeContext.Provider value={{ mode, theme, setMode }}>
       <div 
         className={`admin-theme-wrapper ${theme.isDark ? 'dark' : ''}`}
+        data-admin-theme={mode}
         style={{
           backgroundColor: theme.colors.bg,
           color: theme.colors.text,

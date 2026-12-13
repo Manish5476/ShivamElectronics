@@ -131,7 +131,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
   const waNumber = cleanWa.length === 10 ? `91${cleanWa}` : cleanWa;
 
   return (
-    <div className="min-h-screen flex flex-col font-sans" style={{ backgroundColor: 'var(--surface-page, #FFF9EF)', color: 'var(--text-primary, #3B1004)' }}>
+    <div className="storefront-theme min-h-screen flex flex-col font-sans" style={{ backgroundColor: 'var(--surface-page)', color: 'var(--text-primary)' }}>
       
       {/* ── Top Announcement Strip ───────────────────────────── */}
       <div
@@ -158,37 +158,27 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
       </div>
 
       {/* ── Floating Architectural Luxury Header ───────────────── */}
-      <header className="showroom-header sticky top-0 z-50 transition-all duration-300">
+      <header className={`showroom-header sticky z-50 ${isScrolled ? 'showroom-header-scrolled' : ''}`}>
         <div
-          className={`max-w-7xl mx-auto transition-all duration-300 ${
-            isScrolled
-              ? 'backdrop-blur-2xl shadow-[0_12px_40px_rgba(59,16,4,0.10)] py-2.5 px-3.5 sm:px-5'
-              : 'backdrop-blur-xl shadow-soft py-2.5 px-3.5 sm:px-5'
-          }`}
-          style={{
-            backgroundColor: isScrolled
-              ? 'color-mix(in srgb, var(--surface-card, #FFFDF8) 95%, transparent)'
-              : 'color-mix(in srgb, var(--surface-card, #FFFDF8) 90%, transparent)',
-            borderColor: 'var(--border-default, #DFCDAF)',
-          }}
+          className="showroom-nav-shell transition-shadow duration-300 py-2.5 px-3 sm:px-5"
         >
           <div className="flex items-center justify-between gap-2 sm:gap-4 h-12 sm:h-14">
 
             {/* Brand Logo */}
-            <Link to="/" className="flex items-center gap-2 sm:gap-3 shrink min-w-0 group">
-              <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-white p-1 border shadow-xs shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300" style={{ borderColor: 'var(--border-default)' }}>
+            <Link to="/" className="showroom-nav-brand flex items-center gap-2 sm:gap-3 shrink min-w-0 group">
+              <div className="showroom-nav-logo h-10 w-10 sm:h-12 sm:w-12 rounded-xl p-1 border shadow-xs shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300" style={{ borderColor: 'var(--border-default)' }}>
                 <img src={brandLogoSrc} alt={`${siteSettings.siteName} logo`} className="h-full w-full object-contain" />
               </div>
               <div className="flex min-w-0 flex-col">
                 <span
-                  className="font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-none truncate transition-colors"
+                  className="showroom-nav-name font-extrabold text-xs sm:text-base lg:text-lg tracking-tight leading-tight transition-colors"
                   style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}
                 >
                   {siteSettings.siteName || 'SHIVAM ELECTRONICS'}
                 </span>
                 <span
                   className="hidden min-[375px]:block text-[8px] sm:text-[10px] font-extrabold tracking-[0.12em] uppercase mt-1 whitespace-nowrap truncate"
-                  style={{ color: 'var(--action-primary)' }}
+                  style={{ color: 'var(--action-label, var(--action-primary))' }}
                 >
                   {siteSettings.siteTagline || t('Jolva Flagship Showroom')}
                 </span>
@@ -196,24 +186,25 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
             </Link>
 
             {/* Desktop Inline Navigation */}
-            <nav aria-label="Main navigation" className="hidden xl:flex items-center gap-1">
+            <nav aria-label="Main navigation" className="hidden min-[1440px]:flex items-center gap-1">
               {navLinks.map(link => {
                 const isActive = link.to === '/' ? location.pathname === '/' : location.pathname.startsWith(link.to);
                 return (
                   <Link
                     key={link.to}
                     to={link.to}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap"
+                    aria-current={isActive ? 'page' : undefined}
                     style={{
                       backgroundColor: isActive ? 'var(--card-surface-alt, #F6E4C8)' : 'transparent',
-                      color: isActive ? 'var(--action-primary, #9E2A0B)' : 'var(--text-primary, #3B1004)',
+                      color: isActive ? 'var(--action-label, var(--action-primary))' : 'var(--text-primary)',
                     }}
                   >
                     <span>{String(link.label)}</span>
                     {link.isBadge && (
                       <span
                         className="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase"
-                        style={{ backgroundColor: 'var(--action-accent, #C84312)', color: '#fff' }}
+                        style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-text)' }}
                       >
                         Hot
                       </span>
@@ -282,7 +273,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
                 }}
                 aria-label="Search Catalog"
                 aria-expanded={isSearchOpen}
-                className="hidden lg:flex w-9 h-9 items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
+                className="flex w-9 h-9 items-center justify-center rounded-full hover:bg-slate-100 text-slate-700 transition-colors"
                 title={t('header.search')}
               >
                 <Search size={17} />
@@ -363,7 +354,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               {/* Book Showroom Visit CTA */}
               <Link
                 to="/contact?tab=booking"
-                className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full whitespace-nowrap bg-[var(--action-primary)] text-white hover:bg-slate-900 hover:shadow-md transition-all active:scale-95 shadow-sm"
+                className="showroom-nav-cta hidden lg:inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-full whitespace-nowrap hover:shadow-md transition-all active:scale-95 shadow-sm"
               >
                 <span>{t('header.bookShort')}</span>
                 <ArrowRight size={13} />
@@ -391,7 +382,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className="border-t border-slate-200/80 bg-white/98 backdrop-blur-xl overflow-hidden rounded-b-[2rem] shadow-soft"
+              className="showroom-nav-popover absolute left-0 right-0 top-full mt-2 border backdrop-blur-xl overflow-hidden shadow-soft rounded-2xl"
             >
               <div className="max-w-7xl mx-auto px-6 md:px-10 py-4">
                 <form onSubmit={handleSearchSubmit} className="relative max-w-2xl mx-auto">
@@ -425,7 +416,7 @@ export default function ElectronicsLayout({ children }: LayoutProps) {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
               id="showroom-navigation"
-              className="absolute left-3 right-3 sm:left-6 sm:right-6 md:left-8 md:right-8 lg:left-10 lg:right-10 top-full mt-2 mx-auto max-w-7xl max-h-[calc(100vh-7rem)] border border-slate-200/80 bg-white/98 backdrop-blur-2xl overflow-y-auto shadow-strong rounded-[2rem]"
+              className="showroom-nav-popover absolute left-0 right-0 top-full mt-2 mx-auto max-h-[calc(100dvh-8rem)] border backdrop-blur-2xl overflow-y-auto shadow-strong rounded-2xl"
             >
               <nav className="max-w-7xl mx-auto px-6 py-6 flex flex-col gap-2">
                 

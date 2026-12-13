@@ -119,7 +119,7 @@ export default function DocumentsManager() {
 
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--color-border)] pb-px">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           {(['ALL', 'PUBLIC', 'PRIVATE', 'ADMIN_ONLY'] as const).map(vis => (
             <button
               key={vis}

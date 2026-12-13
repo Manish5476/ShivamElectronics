@@ -427,7 +427,7 @@ export default function ProductsManager() {
           style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.border }}
         >
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">Low / Out Stock</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-60">Low / Out Stock (≤5)</div>
             <div className="text-lg font-extrabold text-amber-600 leading-tight">{lowStockCount}</div>
           </div>
           <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">

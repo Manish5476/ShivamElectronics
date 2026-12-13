@@ -93,7 +93,7 @@ function AdminLayoutInner() {
   const currentItem = allNavItems.find(i => i.to === location.pathname.replace(/\/+$/, '').toLowerCase());
 
   const themeList: { id: AdminThemeMode; name: string; icon: string }[] = [
-    { id: 'editorial', name: 'Editorial', icon: '📖' },
+    { id: 'editorial', name: 'Terracotta', icon: '📖' },
     { id: 'light', name: 'Light', icon: '☀️' },
     { id: 'dark', name: 'Dark', icon: '🌙' },
     { id: 'ocean', name: 'Ocean', icon: '🌊' },
